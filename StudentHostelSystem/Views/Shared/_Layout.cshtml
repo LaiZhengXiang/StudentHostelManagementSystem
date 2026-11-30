@@ -1,0 +1,78 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Student Hostel</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">Student Hostel</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNav">
+                    @* LEFT: module links. Placeholders (#) for now - each owner points these to their controller later. *@
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Home</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">Announcements</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">Rooms</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">My Application</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">Bills</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">Visitors</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">Facilities</a></li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Admin</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="#">Students &amp; Admins</a></li>
+                                <li><a class="dropdown-item" href="#">Blocks, Units &amp; Rooms</a></li>
+                                <li><a class="dropdown-item" href="#">Room Applications</a></li>
+                                <li><a class="dropdown-item" href="#">Billing &amp; Payments</a></li>
+                                <li><a class="dropdown-item" href="#">Visitor Requests</a></li>
+                                <li><a class="dropdown-item" href="#">Facilities &amp; Bookings</a></li>
+                            </ul>
+                        </li>
+                    </ul>
+
+                    @* RIGHT: account links (Security module will replace these with real login/logout). *@
+                    <ul class="navbar-nav">
+                        <li class="nav-item"><a class="nav-link" href="#">Register</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#">Login</a></li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container pb-5">
+        @* Shared flash message: any controller can set TempData["Info"] = "..." before redirecting. *@
+        @if (TempData["Info"] != null)
+        {
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                @TempData["Info"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="border-top py-3 text-muted text-center small">
+        &copy; 2026 Student Hostel Management System
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
