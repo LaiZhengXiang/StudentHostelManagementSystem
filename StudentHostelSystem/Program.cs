@@ -1,5 +1,6 @@
 // "global using" = every .cs file in the project can use these namespaces without writing "using".
 global using StudentHostelSystem.Models;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
@@ -24,6 +25,37 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+// =====================================================================================
+// TEMPORARY - Development only. DELETE this block once the Security module (login) works.
+// Lets the team preview the Admin / Student layouts before real login exists:
+//   any page + ?previewRole=Admin | Student | Guest
+// It pretends a user is logged in with that role, so User.IsInRole("Admin") etc. work
+// exactly like they will with the real cookie login.
+// =====================================================================================
+if (app.Environment.IsDevelopment())
+{
+    app.Use(async (ctx, next) =>
+    {
+        var pick = ctx.Request.Query["previewRole"].ToString();
+        if (pick is "Admin" or "Student" or "Guest")
+        {
+            if (pick == "Guest") ctx.Response.Cookies.Delete("PreviewRole");
+            else ctx.Response.Cookies.Append("PreviewRole", pick);
+            ctx.Response.Redirect(ctx.Request.Path);
+            return;
+        }
+
+        var role = ctx.Request.Cookies["PreviewRole"];
+        if (role is "Admin" or "Student" && ctx.User.Identity?.IsAuthenticated != true)
+        {
+            Claim[] claims = [new(ClaimTypes.Name, $"Demo {role}"), new(ClaimTypes.Role, role)];
+            ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Preview"));
+        }
+        await next();
+    });
+}
+
 app.UseRouting();
 app.UseAuthorization();
 app.MapDefaultControllerRoute();

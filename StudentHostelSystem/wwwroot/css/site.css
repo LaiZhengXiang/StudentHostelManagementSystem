@@ -22,12 +22,38 @@
     --shms-c-purple: #7048e8; --shms-c-purple-bg: #f0ebff;
     --shms-c-orange: #f08c00; --shms-c-orange-bg: #fff3e3;
 
+    --hero-grad: linear-gradient(100deg, #0f2a6b 0%, #1d47b8 50%, #3b7bf0 100%);
+
     --bs-primary: var(--shms-blue);
     --bs-primary-rgb: 47, 111, 237;
+    --bs-link-color: var(--shms-blue);
+    --bs-link-color-rgb: 47, 111, 237;
+    --bs-link-hover-color: var(--shms-blue-dark);
+    --bs-link-hover-color-rgb: 27, 63, 148;
     --bs-body-font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --bs-body-color: var(--shms-text);
     --bs-body-bg: var(--shms-bg);
 }
+
+/* ---------- STUDENT theme: same layout, teal colours ----------
+   _Layout.cshtml puts class="theme-student" on <body> when a Student is logged in.
+   Admin (and guests) keep the blue theme above. */
+.theme-student {
+    --shms-navy: #0b3a3a;
+    --shms-navy-2: #12504e;
+    --shms-blue: #0e9f8f;
+    --shms-blue-dark: #0a7468;
+    --shms-c-blue: #0e9f8f; --shms-c-blue-bg: #e3f6f3;
+    --hero-grad: linear-gradient(100deg, #064e47 0%, #0b7d72 50%, #1bb5a3 100%);
+    --bs-primary: var(--shms-blue);
+    --bs-primary-rgb: 14, 159, 143;
+    --bs-link-color: var(--shms-blue);
+    --bs-link-color-rgb: 14, 159, 143;
+    --bs-link-hover-color: var(--shms-blue-dark);
+    --bs-link-hover-color-rgb: 10, 116, 104;
+}
+.theme-student .sidebar-link.active { box-shadow: 0 4px 12px rgba(14, 159, 143, .35); }
+.theme-student .shortcut.blue { border-color: #bfe8e1; }
 
 html { font-size: 15px; }
 body { background: var(--shms-bg); }
@@ -110,7 +136,7 @@ a { text-decoration: none; }
     color: #fff;
     background-color: #2a5bd7;
     /* The photo (wwwroot/images/hero.jpg) is added in Home/Index.cshtml only if the file exists */
-    background-image: linear-gradient(100deg, #0f2a6b 0%, #1d47b8 50%, #3b7bf0 100%);
+    background-image: var(--hero-grad);
     background-size: cover; background-position: right center;
 }
 .hero h1 { font-weight: 700; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.1; max-width: 620px; }
@@ -167,6 +193,32 @@ a { text-decoration: none; }
 .promo .big-icon { position: absolute; right: -10px; bottom: -25px; font-size: 8rem; color: var(--shms-blue); opacity: .25; }
 .feature { display: flex; align-items: center; justify-content: center; gap: .75rem; font-weight: 500; padding: .5rem; }
 .feature i { font-size: 1.6rem; }
+
+/* ---------- Top bar: role badge + dev preview switch ---------- */
+.role-badge { font-size: .7rem; font-weight: 600; padding: .2rem .55rem; border-radius: 999px; background: var(--shms-c-blue-bg); color: var(--shms-blue); }
+.preview-switch .btn { font-size: .75rem; padding: .2rem .6rem; }
+
+/* ---------- Dashboard: stat cards ---------- */
+/* <div class="stat"><span class="stat-icon blue"><i class="bi ..."></i></span><div><div class="stat-value">12</div><div class="stat-label">...</div></div></div> */
+.stat { display: flex; align-items: center; gap: 1rem; }
+.stat-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 1.5rem; flex-shrink: 0; }
+.stat-icon.blue { background: var(--shms-c-blue-bg); color: var(--shms-c-blue); }
+.stat-icon.green { background: var(--shms-c-green-bg); color: var(--shms-c-green); }
+.stat-icon.purple { background: var(--shms-c-purple-bg); color: var(--shms-c-purple); }
+.stat-icon.orange { background: var(--shms-c-orange-bg); color: var(--shms-c-orange); }
+.stat-value { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.stat-label { font-size: .85rem; color: var(--shms-muted); }
+
+/* Small key/value rows (e.g. "My Room" card) */
+.info-row { display: flex; justify-content: space-between; padding: .45rem 0; border-top: 1px dashed var(--shms-border); font-size: .92rem; }
+.info-row:first-of-type { border-top: 0; }
+.info-row span:first-child { color: var(--shms-muted); }
+.info-row span:last-child { font-weight: 500; text-align: right; }
+
+/* Hero variant for dashboards (shorter) */
+.hero.hero-sm { padding: 2rem 2.25rem; }
+.hero.hero-sm h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); }
+.hero.hero-sm p { margin: .5rem 0 0; }
 
 /* ---------- Mobile: sidebar slides in ---------- */
 .sidebar-backdrop { display: none; }

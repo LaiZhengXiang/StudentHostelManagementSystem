@@ -1,0 +1,147 @@
+@* ADMIN dashboard (blue theme). Shown by Index.cshtml.
+   ALL NUMBERS ARE SAMPLE DATA - each module owner replaces their card with real DB queries later. *@
+
+<section class="hero hero-sm mb-4">
+    <h1>Welcome back, @User.Identity?.Name</h1>
+    <p>Here is what is happening in the hostel today.</p>
+</section>
+
+@* ===== Stat cards ===== *@
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        @* PIC: Lai Zheng Xiang - occupied rooms / total rooms *@
+        <div class="shms-card stat">
+            <span class="stat-icon blue"><i class="bi bi-door-closed-fill"></i></span>
+            <div><div class="stat-value">78%</div><div class="stat-label">Occupancy (312 / 400 rooms)</div></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        @* PIC: Lai Zheng Xiang - RoomApplication with Status = Pending *@
+        <div class="shms-card stat">
+            <span class="stat-icon green"><i class="bi bi-clipboard-check-fill"></i></span>
+            <div><div class="stat-value">12</div><div class="stat-label">Pending Applications</div></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        @* PIC: Nelson Henry - unpaid / overdue bills *@
+        <div class="shms-card stat">
+            <span class="stat-icon orange"><i class="bi bi-receipt"></i></span>
+            <div><div class="stat-value">RM 8,450</div><div class="stat-label">Unpaid Bills (19)</div></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        @* PIC: Nelson Henry - approved visits today *@
+        <div class="shms-card stat">
+            <span class="stat-icon purple"><i class="bi bi-person-badge-fill"></i></span>
+            <div><div class="stat-value">7</div><div class="stat-label">Visitors Expected Today</div></div>
+        </div>
+    </div>
+</div>
+
+@* ===== Quick actions (admin-only pages) ===== *@
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut blue">
+            <i class="bi bi-building-fill-gear icon"></i>
+            <div><div class="name">Room Maintenance</div><div class="desc">Blocks, units and rooms</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut green">
+            <i class="bi bi-clipboard-check-fill icon"></i>
+            <div><div class="name">Review Applications</div><div class="desc">Approve or reject</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut purple">
+            <i class="bi bi-calendar2-week-fill icon"></i>
+            <div><div class="name">Facility Maintenance</div><div class="desc">Facilities and time slots</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut orange">
+            <i class="bi bi-cash-stack icon"></i>
+            <div><div class="name">Payment Records</div><div class="desc">Bills and payments</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    @* ===== Pending applications (PIC: Lai Zheng Xiang) ===== *@
+    <div class="col-xl-8">
+        <div class="shms-card h-100">
+            <div class="shms-card-title">
+                <i class="bi bi-hourglass-split"></i> Pending Room Applications
+                <a href="#" class="link">View All <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr><th>Student</th><th>Room</th><th>Contract</th><th>Applied</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Ali bin Ahmad<div class="small text-muted">2405123</div></td>
+                            <td>A-02-03-B</td><td>Jan - Jun 2027</td><td>30 Nov 2026</td>
+                            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-primary">Review</a></td>
+                        </tr>
+                        <tr>
+                            <td>Tan Mei Ling<div class="small text-muted">2405456</div></td>
+                            <td>B-01-02-A</td><td>Jan - Dec 2027</td><td>29 Nov 2026</td>
+                            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-primary">Review</a></td>
+                        </tr>
+                        <tr>
+                            <td>Ravi Kumar<div class="small text-muted">2405789</div></td>
+                            <td>A-03-01-C</td><td>Jan - Jun 2027</td><td>28 Nov 2026</td>
+                            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-primary">Review</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    @* ===== Room availability (PIC: Lai Zheng Xiang) ===== *@
+    <div class="col-xl-4">
+        <div class="shms-card h-100">
+            <div class="shms-card-title"><i class="bi bi-pie-chart-fill"></i> Room Availability</div>
+            <div class="d-flex align-items-center gap-4">
+                <div class="donut" style="--pct:78">
+                    <div class="value"><strong>78%</strong><small>Occupied</small></div>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="legend-row"><span class="swatch" style="background:var(--shms-c-green)"></span> Occupied <strong>312</strong></div>
+                    <div class="legend-row"><span class="swatch" style="background:#e4e9f2"></span> Available <strong>88</strong></div>
+                    <hr class="my-2" />
+                    <div class="legend-row">Block A (Male) <strong>210</strong></div>
+                    <div class="legend-row">Block B (Female) <strong>190</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    @* ===== Today's facility bookings (PIC: Desmond Ong Li Heng) ===== *@
+    <div class="col-lg-6">
+        <div class="shms-card h-100">
+            <div class="shms-card-title">
+                <i class="bi bi-calendar-check-fill"></i> Today's Facility Bookings
+                <a href="#" class="link">View All <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="info-row"><span>Washing Machine 1 · 8:00 - 8:45 PM</span><span><span class="badge text-bg-primary">Booked</span></span></div>
+            <div class="info-row"><span>Badminton Court · 6:00 - 7:00 PM</span><span><span class="badge text-bg-success">Checked In</span></span></div>
+            <div class="info-row"><span>Discussion Room 2 · 2:00 - 3:00 PM</span><span><span class="badge text-bg-secondary">Completed</span></span></div>
+            <div class="info-row"><span>Dryer 2 · 10:00 - 10:45 AM</span><span><span class="badge text-bg-danger">No-Show</span></span></div>
+        </div>
+    </div>
+
+    @* ===== Announcements (PIC: Tan Jun Yuing) ===== *@
+    <div class="col-lg-6">
+        <partial name="_AnnouncementsCard" />
+    </div>
+</div>

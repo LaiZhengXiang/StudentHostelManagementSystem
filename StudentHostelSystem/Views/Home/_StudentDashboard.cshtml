@@ -1,0 +1,94 @@
+@* STUDENT dashboard (teal theme). Shown by Index.cshtml.
+   ALL DATA IS SAMPLE DATA - each module owner replaces their card with the logged-in student's real records. *@
+
+<section class="hero hero-sm mb-4">
+    <h1>Hi, @User.Identity?.Name 👋</h1>
+    <p>Welcome to your hostel. Here is your room, bills and bookings at a glance.</p>
+</section>
+
+@* ===== Quick shortcuts (student pages) ===== *@
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut blue">
+            <i class="bi bi-door-open-fill icon"></i>
+            <div><div class="name">Browse Rooms</div><div class="desc">Find and apply for a room</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut green">
+            <i class="bi bi-calendar2-check-fill icon"></i>
+            <div><div class="name">Book a Facility</div><div class="desc">Laundry, courts, rooms</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut purple">
+            <i class="bi bi-person-badge-fill icon"></i>
+            <div><div class="name">Register Visitors</div><div class="desc">Get a QR visitor pass</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut orange">
+            <i class="bi bi-wallet2 icon"></i>
+            <div><div class="name">Pay Hostel Fees</div><div class="desc">Pay with PayPal</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    @* ===== My room (PIC: Lai Zheng Xiang - RoomApplication + Room) ===== *@
+    <div class="col-md-6 col-xl-4">
+        <div class="shms-card h-100">
+            <div class="shms-card-title">
+                <i class="bi bi-house-door-fill"></i> My Room
+                <a href="#" class="link">Details <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="info-row"><span>Room</span><span>A-02-03-B</span></div>
+            <div class="info-row"><span>Block</span><span>Block A (Male)</span></div>
+            <div class="info-row"><span>Size / Rent</span><span>Single · RM 450 / month</span></div>
+            <div class="info-row"><span>Contract</span><span>1 Jan 2027 - 30 Jun 2027</span></div>
+            <div class="info-row"><span>Status</span><span><span class="badge text-bg-success">Checked In</span></span></div>
+        </div>
+    </div>
+
+    @* ===== Current bill (PIC: Nelson Henry - Bill) ===== *@
+    <div class="col-md-6 col-xl-4">
+        <div class="shms-card h-100">
+            <div class="shms-card-title"><i class="bi bi-receipt"></i> Current Bill</div>
+            <div class="stat mb-3">
+                <span class="stat-icon orange"><i class="bi bi-cash-coin"></i></span>
+                <div><div class="stat-value">RM 450.00</div><div class="stat-label">December 2026 · Due 7 Dec 2026</div></div>
+            </div>
+            <div class="info-row"><span>Status</span><span><span class="badge text-bg-warning">Unpaid</span></span></div>
+            <div class="info-row"><span>Late fine</span><span>RM 0.00</span></div>
+            <a href="#" class="btn btn-primary w-100 mt-3"><i class="bi bi-paypal me-1"></i> Pay Now</a>
+        </div>
+    </div>
+
+    @* ===== Upcoming (PIC: Desmond Ong Li Heng - FacilityBooking, Nelson Henry - VisitRequest) ===== *@
+    <div class="col-xl-4">
+        <div class="shms-card h-100">
+            <div class="shms-card-title"><i class="bi bi-calendar-event-fill"></i> Upcoming</div>
+            <div class="stat mb-3">
+                <span class="stat-icon green"><i class="bi bi-calendar2-check-fill"></i></span>
+                <div>
+                    <div class="fw-semibold">Washing Machine 1</div>
+                    <div class="stat-label">Today · 8:00 - 8:45 PM · <span class="badge text-bg-primary">Booked</span></div>
+                </div>
+            </div>
+            <div class="stat">
+                <span class="stat-icon purple"><i class="bi bi-person-badge-fill"></i></span>
+                <div>
+                    <div class="fw-semibold">2 Visitors</div>
+                    <div class="stat-label">Sat, 6 Dec · 2:00 PM · <span class="badge text-bg-success">Approved</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* ===== Announcements (PIC: Tan Jun Yuing) ===== *@
+<partial name="_AnnouncementsCard" />

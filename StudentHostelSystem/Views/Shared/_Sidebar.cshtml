@@ -1,13 +1,18 @@
 @*
     Left sidebar menu (shown on every page by _Layout.cshtml).
-    - "#" links are placeholders: each module owner replaces them with asp-controller / asp-action.
-    - Menu trimming by role (Admin / Student) will be added by the Security module.
+    Three different menus: ADMIN, STUDENT and GUEST (not logged in).
+    - "#" links are placeholders: each module owner replaces their own links with asp-controller / asp-action.
+    - (PIC: ...) comments show who owns each menu item.
 *@
 @{
-    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
 
-    // Returns "active" when the current page belongs to the given controller(s)
+    // Returns "active" when the current page belongs to one of the given controllers
     string Active(params string[] names) => names.Contains(controller) ? "active" : "";
+
+    // Opens a sub-menu group when the current page is inside it
+    string Show(params string[] names) => names.Contains(controller) ? "show" : "";
+    string Expanded(params string[] names) => names.Contains(controller) ? "true" : "false";
 }
 
 <aside class="sidebar" id="sidebar">
@@ -20,56 +25,143 @@
     </a>
 
     <ul class="sidebar-menu">
-        <li><a class="sidebar-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door-fill"></i> Home</a></li>
-        <li><a class="sidebar-link" href="#"><i class="bi bi-megaphone-fill"></i> Announcements</a></li>
+        @if (User.IsInRole("Admin"))
+        {
+            @* ======================= ADMIN MENU ======================= *@
+            <li><a class="sidebar-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
+            <li><a class="sidebar-link" href="#"><i class="bi bi-megaphone-fill"></i> Announcements</a></li> @* PIC: Tan Jun Yuing *@
 
-        <li class="menu-label">Hostel</li>
-        <li>
-            <a class="sidebar-link" data-bs-toggle="collapse" href="#menuRooms" role="button" aria-expanded="false">
-                <i class="bi bi-door-closed-fill"></i> Rooms <i class="bi bi-chevron-right chevron"></i>
-            </a>
-            <ul class="sidebar-sub collapse" id="menuRooms">
-                <li><a href="#">Room Listing</a></li>
-                <li><a href="#">My Application</a></li>
-                <li><a href="#">Blocks &amp; Units</a></li>
-                <li><a href="#">Room Maintenance</a></li>
-                <li><a href="#">Applications</a></li>
-                <li><a href="#">Residents</a></li>
-            </ul>
-        </li>
-        <li>
-            <a class="sidebar-link" data-bs-toggle="collapse" href="#menuFacilities" role="button" aria-expanded="false">
-                <i class="bi bi-calendar2-week-fill"></i> Facilities <i class="bi bi-chevron-right chevron"></i>
-            </a>
-            <ul class="sidebar-sub collapse" id="menuFacilities">
-                <li><a href="#">Book a Facility</a></li>
-                <li><a href="#">My Bookings</a></li>
-                <li><a href="#">Facility Maintenance</a></li>
-                <li><a href="#">All Bookings</a></li>
-            </ul>
-        </li>
-        <li><a class="sidebar-link" href="#"><i class="bi bi-person-badge-fill"></i> Visitors</a></li>
+            <li class="menu-label">Hostel</li>
+            @* PIC: Lai Zheng Xiang - Block, Unit & Room Maintenance *@
+            <li>
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#mRoomMaint" role="button" aria-expanded="@Expanded("Block", "Unit", "Room")">
+                    <i class="bi bi-building-fill-gear"></i> Room Maintenance <i class="bi bi-chevron-right chevron"></i>
+                </a>
+                <ul class="sidebar-sub collapse @Show("Block", "Unit", "Room")" id="mRoomMaint">
+                    <li><a href="#">Blocks</a></li>
+                    <li><a href="#">Units</a></li>
+                    <li><a href="#">Rooms</a></li>
+                    <li><a href="#">Batch Upload (CSV)</a></li>
+                </ul>
+            </li>
+            @* PIC: Lai Zheng Xiang - Room Application & Check-In / Check-Out *@
+            <li>
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#mApplications" role="button" aria-expanded="false">
+                    <i class="bi bi-clipboard-check-fill"></i> Applications <i class="bi bi-chevron-right chevron"></i>
+                </a>
+                <ul class="sidebar-sub collapse" id="mApplications">
+                    <li><a href="#">Room Applications</a></li>
+                    <li><a href="#">Check-In / Check-Out</a></li>
+                    <li><a href="#">Contract Renewals</a></li>
+                    <li><a href="#">Room Swaps</a></li>
+                    <li><a href="#">Current Residents</a></li>
+                </ul>
+            </li>
+            @* PIC: Desmond Ong Li Heng - Facility Maintenance & Booking *@
+            <li>
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#mFacilities" role="button" aria-expanded="false">
+                    <i class="bi bi-calendar2-week-fill"></i> Facilities <i class="bi bi-chevron-right chevron"></i>
+                </a>
+                <ul class="sidebar-sub collapse" id="mFacilities">
+                    <li><a href="#">Facility Maintenance</a></li>
+                    <li><a href="#">Time Slots</a></li>
+                    <li><a href="#">All Bookings</a></li>
+                    <li><a href="#">Peak Hours Report</a></li>
+                </ul>
+            </li>
+            @* PIC: Nelson Henry - Visitor Management *@
+            <li>
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#mVisitors" role="button" aria-expanded="false">
+                    <i class="bi bi-person-badge-fill"></i> Visitors <i class="bi bi-chevron-right chevron"></i>
+                </a>
+                <ul class="sidebar-sub collapse" id="mVisitors">
+                    <li><a href="#">Visitor Requests</a></li>
+                    <li><a href="#">Scan Visitor Pass</a></li>
+                    <li><a href="#">Visitor Log</a></li>
+                </ul>
+            </li>
 
-        <li class="menu-label">Finance</li>
-        <li>
-            <a class="sidebar-link" data-bs-toggle="collapse" href="#menuPayments" role="button" aria-expanded="false">
-                <i class="bi bi-credit-card-2-front-fill"></i> Payments <i class="bi bi-chevron-right chevron"></i>
-            </a>
-            <ul class="sidebar-sub collapse" id="menuPayments">
-                <li><a href="#">My Bills</a></li>
-                <li><a href="#">Payment History</a></li>
-                <li><a href="#">Payment Records</a></li>
-                <li><a href="#">Revenue Report</a></li>
-            </ul>
-        </li>
+            <li class="menu-label">Finance</li>
+            @* PIC: Nelson Henry - Billing & Payment *@
+            <li>
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#mBilling" role="button" aria-expanded="false">
+                    <i class="bi bi-credit-card-2-front-fill"></i> Billing <i class="bi bi-chevron-right chevron"></i>
+                </a>
+                <ul class="sidebar-sub collapse" id="mBilling">
+                    <li><a href="#">Monthly Bills</a></li>
+                    <li><a href="#">Payment Records</a></li>
+                    <li><a href="#">Revenue Report</a></li>
+                </ul>
+            </li>
 
-        <li class="menu-label">Administration</li>
-        <li><a class="sidebar-link" href="#"><i class="bi bi-people-fill"></i> Students</a></li>
-        <li><a class="sidebar-link" href="#"><i class="bi bi-shield-lock-fill"></i> Admins</a></li>
+            <li class="menu-label">Users</li>
+            @* PIC: Tan Jun Yuing - Admin & Student Maintenance *@
+            <li><a class="sidebar-link" href="#"><i class="bi bi-people-fill"></i> Students</a></li>
+            <li><a class="sidebar-link" href="#"><i class="bi bi-shield-lock-fill"></i> Admins</a></li>
+        }
+        else if (User.IsInRole("Student"))
+        {
+            @* ======================= STUDENT MENU ======================= *@
+            <li><a class="sidebar-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
+            <li><a class="sidebar-link" href="#"><i class="bi bi-megaphone-fill"></i> Announcements</a></li> @* PIC: Tan Jun Yuing *@
+
+            <li class="menu-label">My Hostel</li>
+            @* PIC: Lai Zheng Xiang - Room Listing, Application, Renewal, Swap, Check-Out *@
+            <li>
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#sRoom" role="button" aria-expanded="false">
+                    <i class="bi bi-door-open-fill"></i> My Room <i class="bi bi-chevron-right chevron"></i>
+                </a>
+                <ul class="sidebar-sub collapse" id="sRoom">
+                    <li><a href="#">Browse Rooms</a></li>
+                    <li><a href="#">My Application</a></li>
+                    <li><a href="#">Contract Renewal</a></li>
+                    <li><a href="#">Room Swap</a></li>
+                    <li><a href="#">Check-Out Request</a></li>
+                </ul>
+            </li>
+            @* PIC: Desmond Ong Li Heng - Facility Booking *@
+            <li>
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#sFacilities" role="button" aria-expanded="false">
+                    <i class="bi bi-calendar2-week-fill"></i> Facilities <i class="bi bi-chevron-right chevron"></i>
+                </a>
+                <ul class="sidebar-sub collapse" id="sFacilities">
+                    <li><a href="#">Book a Facility</a></li>
+                    <li><a href="#">My Bookings</a></li>
+                </ul>
+            </li>
+            @* PIC: Nelson Henry - Visitor Management *@
+            <li>
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#sVisitors" role="button" aria-expanded="false">
+                    <i class="bi bi-person-badge-fill"></i> Visitors <i class="bi bi-chevron-right chevron"></i>
+                </a>
+                <ul class="sidebar-sub collapse" id="sVisitors">
+                    <li><a href="#">Register Visitors</a></li>
+                    <li><a href="#">Visit History</a></li>
+                </ul>
+            </li>
+
+            <li class="menu-label">Payments</li>
+            @* PIC: Nelson Henry - Billing & Payment *@
+            <li><a class="sidebar-link" href="#"><i class="bi bi-receipt"></i> My Bills</a></li>
+            <li><a class="sidebar-link" href="#"><i class="bi bi-clock-history"></i> Payment History</a></li>
+        }
+        else
+        {
+            @* ======================= GUEST MENU (not logged in) ======================= *@
+            <li><a class="sidebar-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door-fill"></i> Home</a></li>
+            <li class="menu-label">Account</li>
+            @* PIC: Tan Jun Yuing - Security *@
+            <li><a class="sidebar-link" href="#"><i class="bi bi-box-arrow-in-right"></i> Login</a></li>
+            <li><a class="sidebar-link" href="#"><i class="bi bi-person-plus-fill"></i> Register</a></li>
+        }
     </ul>
 
-    <div class="sidebar-footer">
-        <a class="sidebar-link" href="#"><i class="bi bi-box-arrow-right"></i> Logout</a>
-    </div>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="sidebar-footer">
+            <a class="sidebar-link" href="#"><i class="bi bi-person-circle"></i> My Profile</a>
+            <a class="sidebar-link" href="#"><i class="bi bi-box-arrow-right"></i> Logout</a>
+        </div>
+    }
 </aside>
 <div class="sidebar-backdrop" data-sidebar-toggle></div>

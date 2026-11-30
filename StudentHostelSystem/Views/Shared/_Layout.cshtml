@@ -1,4 +1,10 @@
-﻿<!DOCTYPE html>
+﻿@inject IWebHostEnvironment Env
+@{
+    // Student = teal theme, Admin / Guest = blue theme (see site.css .theme-student)
+    var role = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Student") ? "Student" : "Guest";
+    var themeClass = role == "Student" ? "theme-student" : "theme-admin";
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -11,7 +17,7 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
+<body class="@themeClass">
     @* LEFT: sidebar menu (Views/Shared/_Sidebar.cshtml) *@
     <partial name="_Sidebar" />
 
@@ -24,23 +30,45 @@
             <h1 class="page-title">@ViewData["Title"]</h1>
 
             <div class="topbar-actions">
-                @* Placeholder: notifications will come later *@
-                <a href="#" class="topbar-bell" aria-label="Notifications">
-                    <i class="bi bi-bell"></i>
-                    <span class="badge rounded-pill bg-danger">3</span>
-                </a>
+                @if (Env.IsDevelopment())
+                {
+                    @* TEMPORARY - Development only: switch preview role. Delete together with the block in Program.cs. *@
+                    <div class="preview-switch btn-group d-none d-md-inline-flex" role="group" aria-label="Preview as">
+                        <a class="btn btn-outline-secondary @(role == "Guest" ? "active" : "")" href="?previewRole=Guest">Guest</a>
+                        <a class="btn btn-outline-secondary @(role == "Student" ? "active" : "")" href="?previewRole=Student">Student</a>
+                        <a class="btn btn-outline-secondary @(role == "Admin" ? "active" : "")" href="?previewRole=Admin">Admin</a>
+                    </div>
+                }
 
-                @* Placeholder: Security module will show the logged-in user's name, role and photo here *@
-                <div class="dropdown">
-                    <a href="#" class="topbar-user dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="avatar"><i class="bi bi-person-fill"></i></span>
-                        <span class="d-none d-sm-inline">Guest</span>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    @* Placeholder: notifications will come later *@
+                    <a href="#" class="topbar-bell" aria-label="Notifications">
+                        <i class="bi bi-bell"></i>
+                        <span class="badge rounded-pill bg-danger">3</span>
                     </a>
-                    <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                        <li><a class="dropdown-item" href="#"><i class="bi bi-box-arrow-in-right me-2"></i>Login</a></li>
-                        <li><a class="dropdown-item" href="#"><i class="bi bi-person-plus me-2"></i>Register</a></li>
-                    </ul>
-                </div>
+
+                    @* Security module: show the user's real photo here (PhotoURL) *@
+                    <div class="dropdown">
+                        <a href="#" class="topbar-user dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                            <span class="avatar"><i class="bi bi-person-fill"></i></span>
+                            <span class="d-none d-sm-inline">
+                                @User.Identity.Name <span class="role-badge ms-1">@role</span>
+                            </span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-person-circle me-2"></i>My Profile</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="bi bi-key me-2"></i>Change Password</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                        </ul>
+                    </div>
+                }
+                else
+                {
+                    <a href="#" class="btn btn-outline-primary btn-sm">Login</a>
+                    <a href="#" class="btn btn-primary btn-sm">Register</a>
+                }
             </div>
         </header>
 
