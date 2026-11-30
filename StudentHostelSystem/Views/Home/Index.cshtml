@@ -1,8 +1,116 @@
+@inject IWebHostEnvironment Env
 @{
     ViewData["Title"] = "Home";
+
+    // If someone adds wwwroot/images/hero.jpg, show it on the right side of the banner.
+    var heroStyle = System.IO.File.Exists(System.IO.Path.Combine(Env.WebRootPath, "images", "hero.jpg"))
+        ? "background-image: linear-gradient(100deg, #0f2a6b 0%, #1d47b8 40%, rgba(47,111,237,.3) 70%, rgba(47,111,237,0) 100%), url('/images/hero.jpg')"
+        : "";
 }
 
-<div class="text-center py-5">
-    <h1 class="display-5">Student Hostel Management System</h1>
-    <p class="lead text-muted">Shared starter project. Each team member builds their modules from here.</p>
+@* ===== Hero banner ===== *@
+<section class="hero mb-4" style="@heroStyle">
+    <h1><span>Student Hostel</span><br />Management System</h1>
+    <p>Apply for rooms, pay hostel fees, book facilities and register visitors, all in one place.</p>
+    <a href="#" class="btn btn-light">Get Started <i class="bi bi-arrow-right ms-1"></i></a>
+    @if (heroStyle == "")
+    {
+        <i class="bi bi-buildings hero-icon"></i>
+    }
+</section>
+
+@* ===== Shortcut cards (placeholder links - owners point them to their pages) ===== *@
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut blue">
+            <i class="bi bi-door-open-fill icon"></i>
+            <div><div class="name">Find a Room</div><div class="desc">Browse and apply for rooms</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut green">
+            <i class="bi bi-calendar2-check-fill icon"></i>
+            <div><div class="name">Book Facilities</div><div class="desc">Laundry, courts, rooms</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut purple">
+            <i class="bi bi-person-badge-fill icon"></i>
+            <div><div class="name">Register Visitors</div><div class="desc">Get a QR visitor pass</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a href="#" class="shortcut orange">
+            <i class="bi bi-wallet2 icon"></i>
+            <div><div class="name">Pay Hostel Fees</div><div class="desc">View bills and pay online</div></div>
+            <i class="bi bi-chevron-right go"></i>
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    @* ===== Latest announcements (SAMPLE DATA - Announcement module will load from DB) ===== *@
+    <div class="col-lg-5">
+        <div class="shms-card h-100">
+            <div class="shms-card-title">
+                <i class="bi bi-megaphone-fill"></i> Latest Announcements
+                <a href="#" class="link">View All <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="announce-item">
+                <span class="dot"></span>
+                <div><div class="title">Hostel Registration for Next Semester</div><div class="text">Registration opens 1 Jan to 15 Jan 2027.</div></div>
+                <span class="date">1 Dec 2026</span>
+            </div>
+            <div class="announce-item">
+                <span class="dot"></span>
+                <div><div class="title">Water Supply Interruption</div><div class="text">Block A water cut on 5 Dec (9am - 12pm).</div></div>
+                <span class="date">28 Nov 2026</span>
+            </div>
+            <div class="announce-item">
+                <span class="dot"></span>
+                <div><div class="title">PayPal Payment Available</div><div class="text">Hostel fees can now be paid online with PayPal.</div></div>
+                <span class="date">20 Nov 2026</span>
+            </div>
+        </div>
+    </div>
+
+    @* ===== Room availability (SAMPLE DATA - Room module will calculate from DB) ===== *@
+    <div class="col-md-6 col-lg-4">
+        <div class="shms-card h-100">
+            <div class="shms-card-title"><i class="bi bi-door-closed-fill"></i> Room Availability</div>
+            <div class="d-flex align-items-center gap-4">
+                <div class="donut" style="--pct:78">
+                    <div class="value"><strong>78%</strong><small>Occupied</small></div>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="legend-row"><span class="swatch" style="background:var(--shms-c-green)"></span> Occupied <strong>312</strong></div>
+                    <div class="legend-row"><span class="swatch" style="background:#e4e9f2"></span> Available <strong>88</strong></div>
+                    <hr class="my-2" />
+                    <div class="legend-row">Total Rooms <strong>400</strong></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @* ===== Promo card ===== *@
+    <div class="col-md-6 col-lg-3">
+        <div class="shms-card promo h-100">
+            <h3>A Comfortable<br />&amp; Safe Stay</h3>
+            <p>Your home away from home.</p>
+            <i class="bi bi-house-heart-fill big-icon"></i>
+        </div>
+    </div>
+</div>
+
+@* ===== Feature strip ===== *@
+<div class="shms-card py-3">
+    <div class="row g-2">
+        <div class="col-6 col-md-3 feature"><i class="bi bi-shield-check text-primary"></i> Secure Access</div>
+        <div class="col-6 col-md-3 feature"><i class="bi bi-lightning-charge-fill text-warning"></i> Easy Management</div>
+        <div class="col-6 col-md-3 feature"><i class="bi bi-bar-chart-fill text-success"></i> Real-Time Updates</div>
+        <div class="col-6 col-md-3 feature"><i class="bi bi-envelope-check-fill" style="color:var(--shms-c-purple)"></i> Email Notifications</div>
+    </div>
 </div>

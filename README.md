@@ -28,6 +28,9 @@ BMIT2023 Web and Mobile Systems assignment — RSD2(S2) Group 1.
 - `Models/DB.cs`: the `DB` context class, its `DbSet`s, and all entity classes.
 - `Models/ViewModels.cs`: view models with validation attributes.
 - Client-side validation scripts are already loaded in `_Layout.cshtml`, so do **not** add `_ValidationScriptsPartial` again.
+- UI: wrap page content in `<div class="shms-card">` with a `<div class="shms-card-title">` heading. Use Bootstrap Icons (`<i class="bi bi-..."></i>`, see https://icons.getbootstrap.com). Theme colours live in `wwwroot/css/site.css` (`:root`).
+- Sidebar menu: `Views/Shared/_Sidebar.cshtml`. Replace your own `#` links with `asp-controller` / `asp-action`, and add your controller name to `Active(...)`.
+- Home banner photo: put a picture at `wwwroot/images/hero.jpg` and it shows up automatically.
 - Flash message: set `TempData["Info"] = "..."` before a redirect and the layout will show it.
 
 ## Working together (Git)

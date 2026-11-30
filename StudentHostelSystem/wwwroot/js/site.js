@@ -1,4 +1,11 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+﻿// Shared jQuery code for every page.
 
-// Write your JavaScript code.
+// Mobile: open / close the sidebar (menu button + dark backdrop)
+$(document).on('click', '[data-sidebar-toggle]', e => {
+    e.preventDefault();
+    $('body').toggleClass('sidebar-open');
+});
+
+// Keep a sidebar group open if one of its sub-links is the current page
+$('.sidebar-sub a.active').closest('.collapse').addClass('show')
+    .prev('.sidebar-link').attr('aria-expanded', 'true');
