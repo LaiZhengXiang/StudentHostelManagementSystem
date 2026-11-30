@@ -29,7 +29,7 @@ app.UseStaticFiles();
 // =====================================================================================
 // TEMPORARY - Development only. DELETE this block once the Security module (login) works.
 // Lets the team preview the Admin / Student layouts before real login exists:
-//   any page + ?previewRole=Admin | Student | Guest
+//   any page + ?previewRole=Admin | Student | Logout
 // It pretends a user is logged in with that role, so User.IsInRole("Admin") etc. work
 // exactly like they will with the real cookie login.
 // =====================================================================================
@@ -38,9 +38,9 @@ if (app.Environment.IsDevelopment())
     app.Use(async (ctx, next) =>
     {
         var pick = ctx.Request.Query["previewRole"].ToString();
-        if (pick is "Admin" or "Student" or "Guest")
+        if (pick is "Admin" or "Student" or "Logout")
         {
-            if (pick == "Guest") ctx.Response.Cookies.Delete("PreviewRole");
+            if (pick == "Logout") ctx.Response.Cookies.Delete("PreviewRole");
             else ctx.Response.Cookies.Append("PreviewRole", pick);
             ctx.Response.Redirect(ctx.Request.Path);
             return;

@@ -1,11 +1,11 @@
 @*
-    Home page: shows a DIFFERENT dashboard depending on who is logged in.
+    Home page. The system has only TWO roles:
       Admin   -> _AdminDashboard.cshtml   (blue theme)
       Student -> _StudentDashboard.cshtml (teal theme)
-      Guest   -> _GuestHome.cshtml        (landing page)
+    Not logged in -> no dashboard, only Login / Register (the layout hides the sidebar).
 *@
 @{
-    ViewData["Title"] = User.Identity?.IsAuthenticated == true ? "Dashboard" : "Home";
+    ViewData["Title"] = User.Identity?.IsAuthenticated == true ? "Dashboard" : "Welcome";
 }
 
 @if (User.IsInRole("Admin"))
@@ -18,5 +18,12 @@ else if (User.IsInRole("Student"))
 }
 else
 {
-    <partial name="_GuestHome" />
+    @* Login & Register pages are built by the Security module (PIC: Tan Jun Yuing). Replace "#" with asp-controller="Account" ... *@
+    <h2 class="fw-bold mb-1">Welcome 👋</h2>
+    <p class="text-muted mb-4">Please log in to continue. New students can register for an account.</p>
+
+    <a href="#" class="btn btn-primary btn-lg w-100 mb-3"><i class="bi bi-box-arrow-in-right me-2"></i>Login</a>
+    <a href="#" class="btn btn-outline-primary btn-lg w-100"><i class="bi bi-person-plus me-2"></i>Register as Student</a>
+
+    <p class="small text-muted text-center mt-4 mb-0">Hostel staff accounts are created by the hostel office.</p>
 }

@@ -1,7 +1,8 @@
-﻿@inject IWebHostEnvironment Env
-@{
-    // Student = teal theme, Admin / Guest = blue theme (see site.css .theme-student)
-    var role = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Student") ? "Student" : "Guest";
+﻿@{
+    // Only TWO roles: Admin (blue theme) and Student (teal theme, see site.css .theme-student).
+    // Not logged in = NO role: user only sees the login / register screen (no sidebar, no menu).
+    var loggedIn = User.Identity?.IsAuthenticated == true;
+    var role = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Student") ? "Student" : "";
     var themeClass = role == "Student" ? "theme-student" : "theme-admin";
 }
 <!DOCTYPE html>
@@ -18,30 +19,53 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="@themeClass">
-    @* LEFT: sidebar menu (Views/Shared/_Sidebar.cshtml) *@
-    <partial name="_Sidebar" />
+    @if (!loggedIn)
+    {
+        @* =================== NOT LOGGED IN: login / register screen only =================== *@
+        @* Login, Register, Forgot Password pages (Security module) automatically use this look. *@
+        <div class="auth-page">
+            <section class="auth-side">
+                <a class="auth-brand" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-house-heart-fill"></i>
+                    <span>SHMS</span>
+                </a>
+                <div>
+                    <h1>Student Hostel<br /><span>Management System</span></h1>
+                    <p>Apply for rooms, pay hostel fees, book facilities and register visitors, all in one place.</p>
+                    <ul class="auth-features">
+                        <li><i class="bi bi-door-open-fill"></i> Apply for a hostel room online</li>
+                        <li><i class="bi bi-wallet2"></i> Pay monthly rent with PayPal</li>
+                        <li><i class="bi bi-calendar2-check-fill"></i> Book laundry, courts and discussion rooms</li>
+                        <li><i class="bi bi-qr-code"></i> QR visitor passes for your guests</li>
+                    </ul>
+                </div>
+                <small class="opacity-75">&copy; 2026 Student Hostel Management System</small>
+            </section>
 
-    <div class="main-wrapper">
-        @* TOP BAR: menu button (mobile), page title, notifications, user *@
-        <header class="topbar">
-            <button class="btn btn-link text-dark d-lg-none p-0 fs-3" type="button" data-sidebar-toggle aria-label="Open menu">
-                <i class="bi bi-list"></i>
-            </button>
-            <h1 class="page-title">@ViewData["Title"]</h1>
+            <main class="auth-main">
+                <div class="auth-top"><partial name="_PreviewSwitch" model="role" /></div>
+                <div class="auth-box">
+                    <partial name="_Flash" />
+                    @RenderBody()
+                </div>
+            </main>
+        </div>
+    }
+    else
+    {
+        @* =================== LOGGED IN (Admin or Student): sidebar + top bar =================== *@
+        <partial name="_Sidebar" />
 
-            <div class="topbar-actions">
-                @if (Env.IsDevelopment())
-                {
-                    @* TEMPORARY - Development only: switch preview role. Delete together with the block in Program.cs. *@
-                    <div class="preview-switch btn-group d-none d-md-inline-flex" role="group" aria-label="Preview as">
-                        <a class="btn btn-outline-secondary @(role == "Guest" ? "active" : "")" href="?previewRole=Guest">Guest</a>
-                        <a class="btn btn-outline-secondary @(role == "Student" ? "active" : "")" href="?previewRole=Student">Student</a>
-                        <a class="btn btn-outline-secondary @(role == "Admin" ? "active" : "")" href="?previewRole=Admin">Admin</a>
-                    </div>
-                }
+        <div class="main-wrapper">
+            <header class="topbar">
+                <button class="btn btn-link text-dark d-lg-none p-0 fs-3" type="button" data-sidebar-toggle aria-label="Open menu">
+                    <i class="bi bi-list"></i>
+                </button>
+                <h1 class="page-title">@ViewData["Title"]</h1>
 
-                @if (User.Identity?.IsAuthenticated == true)
-                {
+                <div class="topbar-actions">
+                    <partial name="_PreviewSwitch" model="role" />
+
                     @* Placeholder: notifications will come later *@
                     <a href="#" class="topbar-bell" aria-label="Notifications">
                         <i class="bi bi-bell"></i>
@@ -53,7 +77,7 @@
                         <a href="#" class="topbar-user dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="avatar"><i class="bi bi-person-fill"></i></span>
                             <span class="d-none d-sm-inline">
-                                @User.Identity.Name <span class="role-badge ms-1">@role</span>
+                                @User.Identity?.Name <span class="role-badge ms-1">@role</span>
                             </span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -63,32 +87,19 @@
                             <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
                         </ul>
                     </div>
-                }
-                else
-                {
-                    <a href="#" class="btn btn-outline-primary btn-sm">Login</a>
-                    <a href="#" class="btn btn-primary btn-sm">Register</a>
-                }
-            </div>
-        </header>
-
-        <main class="content">
-            @* Shared flash message: any controller can set TempData["Info"] = "..." before redirecting. *@
-            @if (TempData["Info"] != null)
-            {
-                <div class="alert alert-info alert-dismissible fade show" role="alert">
-                    <i class="bi bi-info-circle-fill me-2"></i>@TempData["Info"]
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
-            }
+            </header>
 
-            @RenderBody()
-        </main>
+            <main class="content">
+                <partial name="_Flash" />
+                @RenderBody()
+            </main>
 
-        <footer class="site-footer">
-            &copy; 2026 Student Hostel Management System
-        </footer>
-    </div>
+            <footer class="site-footer">
+                &copy; 2026 Student Hostel Management System
+            </footer>
+        </div>
+    }
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>

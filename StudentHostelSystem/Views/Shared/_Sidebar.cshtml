@@ -1,6 +1,6 @@
 @*
     Left sidebar menu (shown on every page by _Layout.cshtml).
-    Three different menus: ADMIN, STUDENT and GUEST (not logged in).
+    Only shown when logged in. Two different menus: ADMIN and STUDENT.
     - "#" links are placeholders: each module owner replaces their own links with asp-controller / asp-action.
     - (PIC: ...) comments show who owns each menu item.
 *@
@@ -145,23 +145,11 @@
             <li><a class="sidebar-link" href="#"><i class="bi bi-receipt"></i> My Bills</a></li>
             <li><a class="sidebar-link" href="#"><i class="bi bi-clock-history"></i> Payment History</a></li>
         }
-        else
-        {
-            @* ======================= GUEST MENU (not logged in) ======================= *@
-            <li><a class="sidebar-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door-fill"></i> Home</a></li>
-            <li class="menu-label">Account</li>
-            @* PIC: Tan Jun Yuing - Security *@
-            <li><a class="sidebar-link" href="#"><i class="bi bi-box-arrow-in-right"></i> Login</a></li>
-            <li><a class="sidebar-link" href="#"><i class="bi bi-person-plus-fill"></i> Register</a></li>
-        }
     </ul>
 
-    @if (User.Identity?.IsAuthenticated == true)
-    {
-        <div class="sidebar-footer">
-            <a class="sidebar-link" href="#"><i class="bi bi-person-circle"></i> My Profile</a>
-            <a class="sidebar-link" href="#"><i class="bi bi-box-arrow-right"></i> Logout</a>
-        </div>
-    }
+    <div class="sidebar-footer">
+        <a class="sidebar-link" href="#"><i class="bi bi-person-circle"></i> My Profile</a>
+        <a class="sidebar-link" href="#"><i class="bi bi-box-arrow-right"></i> Logout</a>
+    </div>
 </aside>
 <div class="sidebar-backdrop" data-sidebar-toggle></div>
