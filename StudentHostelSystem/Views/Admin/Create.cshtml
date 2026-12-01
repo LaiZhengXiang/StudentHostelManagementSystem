@@ -21,9 +21,9 @@
                         <span asp-validation-for="Email" class="text-danger small"></span>
                     </div>
                     <div class="col-sm-6">
-                        <label asp-for="StaffId" class="form-label"></label>
-                        <input asp-for="StaffId" class="form-control" data-trim data-upper />
-                        <span asp-validation-for="StaffId" class="text-danger small"></span>
+                        <label asp-for="StaffNo" class="form-label"></label>
+                        <input asp-for="StaffNo" class="form-control" data-trim data-upper />
+                        <span asp-validation-for="StaffNo" class="text-danger small"></span>
                     </div>
                 </div>
 
@@ -46,7 +46,12 @@
 
                 <div class="mb-3">
                     <label asp-for="Password" class="form-label"></label>
-                    <input asp-for="Password" class="form-control" data-password-input="" />
+                    <div class="input-group">
+                        <input asp-for="Password" class="form-control" data-password-input="" />
+                        <button type="button" class="btn btn-outline-secondary" data-toggle-password aria-label="Show password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                     <partial name="_PasswordRules" />
                     <span asp-validation-for="Password" class="text-danger small"></span>
                 </div>

@@ -2,8 +2,8 @@
 @{
     var now = DateTime.Now;
     var announcements = db.Announcements
-        .Where(a => a.IsPublished && a.PublishedAt <= now && (a.ExpiresAt == null || a.ExpiresAt >= now))
-        .OrderByDescending(a => a.PublishedAt)
+        .Where(a => a.IsPublished && a.PublishAt <= now && (a.ExpireAt == null || a.ExpireAt >= now))
+        .OrderByDescending(a => a.PublishAt)
         .Take(3)
         .ToList();
 }
@@ -27,7 +27,7 @@
                     <div class="title">@a.Title</div>
                     <div class="text">@(a.Content.Length > 100 ? a.Content[..100] + "..." : a.Content)</div>
                 </div>
-                <span class="date">@a.PublishedAt.ToString("d MMM yyyy")</span>
+                <span class="date">@a.PublishAt.ToString("d MMM yyyy")</span>
             </a>
         }
     }

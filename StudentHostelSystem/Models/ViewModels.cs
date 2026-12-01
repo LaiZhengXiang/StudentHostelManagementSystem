@@ -63,6 +63,10 @@ public class RegisterVM
     [Required, RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
     public string Gender { get; set; } = "M";
 
+    [Required, DataType(DataType.Date)]
+    [DisplayName("Expected Graduation Date")]
+    public DateOnly GraduationDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddYears(3));
+
     [Required, StringLength(5)]
     [DisplayName("Country")]
     public string PhoneCountry { get; set; } = "MY";
@@ -88,6 +92,16 @@ public class RegisterVM
     public IFormFile? Photo { get; set; }
 }
 
+public class VerifyEmailVM
+{
+    [Required, EmailAddress]
+    public string Email { get; set; } = "";
+
+    [Required, RegularExpression(@"^\d{6}$", ErrorMessage = "Enter the 6-digit OTP code sent to your email.")]
+    [DisplayName("6-Digit OTP Code")]
+    public string Code { get; set; } = "";
+}
+
 public class GoogleRegisterVM
 {
     [Required, StringLength(100), EmailAddress]
@@ -99,6 +113,10 @@ public class GoogleRegisterVM
 
     [Required, RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
     public string Gender { get; set; } = "M";
+
+    [Required, DataType(DataType.Date)]
+    [DisplayName("Expected Graduation Date")]
+    public DateOnly GraduationDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddYears(3));
 
     [Required, StringLength(5)]
     [DisplayName("Country")]
@@ -155,6 +173,10 @@ public class UpdateProfileVM
     [RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
     public string? Gender { get; set; }
 
+    [DataType(DataType.Date)]
+    [DisplayName("Expected Graduation Date")]
+    public DateOnly? GraduationDate { get; set; }
+
     public string? PhotoURL { get; set; }
 
     [DisplayName("Change Photo")]
@@ -200,10 +222,10 @@ public class StudentCreateVM
     public string Email { get; set; } = "";
 
     [StringLength(20)]
-    [DisplayName("Student ID (auto-generated if blank)")]
-    [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Student ID must be 5-20 letters/digits.")]
-    [Remote("CheckStudentId", "Account", ErrorMessage = "Student ID is already registered.")]
-    public string? StudentId { get; set; }
+    [DisplayName("Student No (auto-generated if blank)")]
+    [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Student No must be 5-20 letters/digits.")]
+    [Remote("CheckStudentNo", "Account", ErrorMessage = "Student No is already registered.")]
+    public string? StudentNo { get; set; }
 
     [Required, StringLength(100)]
     [DisplayName("Full Name")]
@@ -211,6 +233,10 @@ public class StudentCreateVM
 
     [Required, RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
     public string Gender { get; set; } = "M";
+
+    [Required, DataType(DataType.Date)]
+    [DisplayName("Graduation Date")]
+    public DateOnly GraduationDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddYears(3));
 
     [Required, StringLength(5)]
     [DisplayName("Country")]
@@ -226,6 +252,9 @@ public class StudentCreateVM
     [DataType(DataType.Password)]
     public string Password { get; set; } = "";
 
+    [DisplayName("Email Verified")]
+    public bool IsEmailVerified { get; set; } = true;
+
     [DisplayName("Active Account")]
     public bool IsActive { get; set; } = true;
 
@@ -235,14 +264,16 @@ public class StudentCreateVM
 
 public class StudentEditVM
 {
+    public int Id { get; set; }
+
     [Required, EmailAddress]
     public string Email { get; set; } = "";
 
     [Required, StringLength(20)]
-    [DisplayName("Student ID")]
-    [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Student ID must be 5-20 letters/digits.")]
-    [Remote("CheckStudentId", "Account", AdditionalFields = nameof(Email), ErrorMessage = "Student ID is already registered.")]
-    public string StudentId { get; set; } = "";
+    [DisplayName("Student No")]
+    [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Student No must be 5-20 letters/digits.")]
+    [Remote("CheckStudentNo", "Account", AdditionalFields = nameof(Id), ErrorMessage = "Student No is already registered.")]
+    public string StudentNo { get; set; } = "";
 
     [Required, StringLength(100)]
     [DisplayName("Full Name")]
@@ -250,6 +281,10 @@ public class StudentEditVM
 
     [Required, RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
     public string Gender { get; set; } = "M";
+
+    [Required, DataType(DataType.Date)]
+    [DisplayName("Graduation Date")]
+    public DateOnly GraduationDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddYears(3));
 
     [Required, StringLength(5)]
     [DisplayName("Country")]
@@ -260,8 +295,20 @@ public class StudentEditVM
     [DisplayName("Phone Number")]
     public string PhoneNumber { get; set; } = "";
 
+    [DisplayName("Email Verified")]
+    public bool IsEmailVerified { get; set; } = true;
+
     [DisplayName("Active Account")]
     public bool IsActive { get; set; } = true;
+
+    [DisplayName("Unlock Login Lockout")]
+    public bool ClearLockout { get; set; }
+
+    public int NoShowCount { get; set; }
+
+    [DataType(DataType.DateTime)]
+    [DisplayName("Booking Banned Until (optional)")]
+    public DateTime? BookingBannedUntil { get; set; }
 
     [StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]
@@ -282,10 +329,10 @@ public class AdminCreateVM
     public string Email { get; set; } = "";
 
     [StringLength(20)]
-    [DisplayName("Admin / Staff ID (auto-generated if blank)")]
-    [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Staff ID must be 5-20 letters/digits.")]
-    [Remote("CheckStaffId", "Account", ErrorMessage = "Staff ID is already registered.")]
-    public string? StaffId { get; set; }
+    [DisplayName("Admin / Staff No (auto-generated if blank)")]
+    [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Staff No must be 5-20 letters/digits.")]
+    [Remote("CheckStaffNo", "Account", ErrorMessage = "Staff No is already registered.")]
+    public string? StaffNo { get; set; }
 
     [Required, StringLength(100)]
     [DisplayName("Full Name")]
@@ -314,14 +361,16 @@ public class AdminCreateVM
 
 public class AdminEditVM
 {
+    public int Id { get; set; }
+
     [Required, EmailAddress]
     public string Email { get; set; } = "";
 
     [Required, StringLength(20)]
-    [DisplayName("Admin / Staff ID")]
-    [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Staff ID must be 5-20 letters/digits.")]
-    [Remote("CheckStaffId", "Account", AdditionalFields = nameof(Email), ErrorMessage = "Staff ID is already registered.")]
-    public string StaffId { get; set; } = "";
+    [DisplayName("Admin / Staff No")]
+    [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Staff No must be 5-20 letters/digits.")]
+    [Remote("CheckStaffNo", "Account", AdditionalFields = nameof(Id), ErrorMessage = "Staff No is already registered.")]
+    public string StaffNo { get; set; } = "";
 
     [Required, StringLength(100)]
     [DisplayName("Full Name")]
@@ -336,8 +385,14 @@ public class AdminEditVM
     [DisplayName("Phone Number")]
     public string PhoneNumber { get; set; } = "";
 
+    [DisplayName("Email Verified")]
+    public bool IsEmailVerified { get; set; } = true;
+
     [DisplayName("Active Account")]
     public bool IsActive { get; set; } = true;
+
+    [DisplayName("Unlock Login Lockout")]
+    public bool ClearLockout { get; set; }
 
     [StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]
@@ -373,9 +428,9 @@ public class AnnouncementVM
 
     [Required, DataType(DataType.DateTime)]
     [DisplayName("Publish Date & Time")]
-    public DateTime PublishedAt { get; set; } = DateTime.Now;
+    public DateTime PublishAt { get; set; } = DateTime.Now;
 
     [DataType(DataType.DateTime)]
     [DisplayName("Expiry Date & Time (optional)")]
-    public DateTime? ExpiresAt { get; set; }
+    public DateTime? ExpireAt { get; set; }
 }

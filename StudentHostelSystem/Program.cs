@@ -85,10 +85,13 @@ static void SeedDatabase(WebApplication app)
         db.Admins.Add(new Admin
         {
             Email = "admin@shms.edu.my",
-            StaffId = "26ADM10001",
+            StaffNo = "26ADM10001",
             Name = "Hostel Admin",
             Phone = "+60 12-3456789",
-            Hash = hp.HashPassword("Admin123!"),
+            PasswordHash = hp.HashPassword("Admin123!"),
+            PhotoURL = "",
+            Role = "Admin",
+            IsEmailVerified = true,
             IsActive = true,
             CreatedAt = DateTime.Now,
         });
@@ -99,11 +102,15 @@ static void SeedDatabase(WebApplication app)
         db.Students.Add(new Student
         {
             Email = "student@shms.edu.my",
-            StudentId = "26PMR15715",
+            StudentNo = "26PMR15715",
             Name = "Demo Student",
             Gender = "M",
             Phone = "+60 11-22334455",
-            Hash = hp.HashPassword("Student123!"),
+            GraduationDate = DateOnly.FromDateTime(DateTime.Today.AddYears(2)),
+            PasswordHash = hp.HashPassword("Student123!"),
+            PhotoURL = "",
+            Role = "Student",
+            IsEmailVerified = true,
             IsActive = true,
             CreatedAt = DateTime.Now,
         });
@@ -113,36 +120,40 @@ static void SeedDatabase(WebApplication app)
 
     if (!db.Announcements.Any())
     {
+        var admin = db.Admins.OrderBy(a => a.Id).First();
         db.Announcements.AddRange(
             new Announcement
             {
+                AdminId = admin.Id,
                 Title = "Hostel Registration for Next Semester",
                 Content = "Hostel room registration for Semester 2 (Jan - Jun 2027) opens from 1 Jan to 15 Jan 2027. Current residents who wish to stay are reminded to submit their Contract Renewal before 20 Dec 2026.",
                 Category = "General",
                 IsPublished = true,
-                PublishedAt = DateTime.Now.AddDays(-1),
-                ExpiresAt = DateTime.Now.AddMonths(2),
-                CreatedByEmail = "admin@shms.edu.my",
+                PublishAt = DateTime.Now.AddDays(-1),
+                ExpireAt = DateTime.Now.AddMonths(2),
+                CreatedAt = DateTime.Now.AddDays(-1),
             },
             new Announcement
             {
+                AdminId = admin.Id,
                 Title = "Water Supply Interruption",
                 Content = "Scheduled water tank maintenance at Block A will take place this Saturday from 9:00 AM to 12:00 PM. Please store sufficient water in advance.",
                 Category = "Maintenance",
                 IsPublished = true,
-                PublishedAt = DateTime.Now.AddDays(-3),
-                ExpiresAt = DateTime.Now.AddDays(14),
-                CreatedByEmail = "admin@shms.edu.my",
+                PublishAt = DateTime.Now.AddDays(-3),
+                ExpireAt = DateTime.Now.AddDays(14),
+                CreatedAt = DateTime.Now.AddDays(-3),
             },
             new Announcement
             {
+                AdminId = admin.Id,
                 Title = "Online Hostel Fee Payment Available",
                 Content = "Students can now settle monthly hostel bills online via PayPal directly from the My Bills page. Receipts are generated automatically upon confirmation.",
                 Category = "Finance",
                 IsPublished = true,
-                PublishedAt = DateTime.Now.AddDays(-7),
-                ExpiresAt = null,
-                CreatedByEmail = "admin@shms.edu.my",
+                PublishAt = DateTime.Now.AddDays(-7),
+                ExpireAt = null,
+                CreatedAt = DateTime.Now.AddDays(-7),
             }
         );
         db.SaveChanges();

@@ -2,6 +2,7 @@
 @{
     string SortDir(string col) => ViewBag.Sort == col && ViewBag.Dir == "asc" ? "des" : "asc";
     string SortIcon(string col) => ViewBag.Sort != col ? "" : ViewBag.Dir == "asc" ? " ↑" : " ↓";
+    var now = DateTime.Now;
 
     var pagerOptions = new PagedListRenderOptions
     {
@@ -28,8 +29,8 @@
             <tr>
                 <th>
                     <a class="text-reset" data-ajax-link="#studentTable"
-                       href="@Url.Action("Index", new { search = ViewBag.Search, gender = ViewBag.Gender, status = ViewBag.Status, sort = "StudentId", dir = SortDir("StudentId") })">
-                        Student ID@(SortIcon("StudentId"))
+                       href="@Url.Action("Index", new { search = ViewBag.Search, gender = ViewBag.Gender, status = ViewBag.Status, sort = "StudentNo", dir = SortDir("StudentNo") })">
+                        Student No@(SortIcon("StudentNo"))
                     </a>
                 </th>
                 <th>
@@ -63,8 +64,9 @@
             }
             @foreach (var s in Model)
             {
+                var isLocked = s.LockoutEnd.HasValue && s.LockoutEnd.Value > now;
                 <tr>
-                    <td class="fw-semibold">@s.StudentId</td>
+                    <td class="fw-semibold">@s.StudentNo</td>
                     <td>
                         <div class="d-flex align-items-center gap-2">
                             @if (!string.IsNullOrEmpty(s.PhotoURL))
@@ -92,21 +94,37 @@
                         {
                             <span class="badge text-bg-secondary">Inactive</span>
                         }
+                        @if (!s.IsEmailVerified)
+                        {
+                            <span class="badge text-bg-warning">Unverified</span>
+                        }
+                        @if (isLocked)
+                        {
+                            <span class="badge text-bg-danger">Locked</span>
+                        }
                     </td>
                     <td class="text-end text-nowrap">
-                        <a asp-action="Detail" asp-route-email="@s.Email" class="btn btn-sm btn-outline-secondary" title="View">
+                        <a asp-action="Detail" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary" title="View">
                             <i class="bi bi-eye"></i>
                         </a>
-                        <a asp-action="Edit" asp-route-email="@s.Email" class="btn btn-sm btn-outline-primary" title="Edit">
+                        <a asp-action="Edit" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary" title="Edit">
                             <i class="bi bi-pencil"></i>
                         </a>
-                        <form method="post" asp-action="ToggleStatus" asp-route-email="@s.Email" class="d-inline">
+                        @if (isLocked)
+                        {
+                            <form method="post" asp-action="Unlock" asp-route-id="@s.Id" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-info" title="Unlock Login">
+                                    <i class="bi bi-unlock"></i>
+                                </button>
+                            </form>
+                        }
+                        <form method="post" asp-action="ToggleStatus" asp-route-id="@s.Id" class="d-inline">
                             <button type="submit" class="btn btn-sm @(s.IsActive ? "btn-outline-warning" : "btn-outline-success")"
                                     title="@(s.IsActive ? "Deactivate" : "Activate")">
                                 <i class="bi @(s.IsActive ? "bi-person-slash" : "bi-person-check")"></i>
                             </button>
                         </form>
-                        <form method="post" asp-action="Delete" asp-route-email="@s.Email" class="d-inline"
+                        <form method="post" asp-action="Delete" asp-route-id="@s.Id" class="d-inline"
                               onsubmit="return confirm('Delete student @s.Name? This cannot be undone.');">
                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
                                 <i class="bi bi-trash"></i>

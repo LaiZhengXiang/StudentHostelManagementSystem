@@ -21,19 +21,25 @@
         <input value="@Model.Email" class="form-control" disabled />
     </div>
 
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" data-trim />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+
     <div class="row g-3 mb-3">
-        <div class="col-sm-8">
-            <label asp-for="Name" class="form-label"></label>
-            <input asp-for="Name" class="form-control" data-trim />
-            <span asp-validation-for="Name" class="text-danger small"></span>
-        </div>
-        <div class="col-sm-4">
+        <div class="col-sm-6">
             <label asp-for="Gender" class="form-label"></label>
             <select asp-for="Gender" class="form-select">
                 <option value="M">Male</option>
                 <option value="F">Female</option>
             </select>
             <span asp-validation-for="Gender" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="GraduationDate" class="form-label"></label>
+            <input asp-for="GraduationDate" type="date" class="form-control" />
+            <span asp-validation-for="GraduationDate" class="text-danger small"></span>
         </div>
     </div>
 

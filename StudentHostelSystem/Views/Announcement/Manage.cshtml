@@ -86,12 +86,12 @@
                         statusLabel = "Draft";
                         statusClass = "text-bg-secondary";
                     }
-                    else if (a.ExpiresAt.HasValue && a.ExpiresAt.Value < now)
+                    else if (a.ExpireAt.HasValue && a.ExpireAt.Value < now)
                     {
                         statusLabel = "Expired";
                         statusClass = "text-bg-danger";
                     }
-                    else if (a.PublishedAt > now)
+                    else if (a.PublishAt > now)
                     {
                         statusLabel = "Scheduled";
                         statusClass = "text-bg-warning";
@@ -105,11 +105,11 @@
                     <tr>
                         <td>
                             <a asp-action="Detail" asp-route-id="@a.Id" class="fw-semibold text-reset">@a.Title</a>
-                            <div class="small text-muted">by @(a.CreatedBy?.Name ?? a.CreatedByEmail ?? "System")</div>
+                            <div class="small text-muted">by @a.Admin.Name</div>
                         </td>
                         <td><span class="badge text-bg-light border text-dark">@a.Category</span></td>
-                        <td class="small">@a.PublishedAt.ToString("dd MMM yyyy, HH:mm")</td>
-                        <td class="small">@(a.ExpiresAt?.ToString("dd MMM yyyy, HH:mm") ?? "No expiry")</td>
+                        <td class="small">@a.PublishAt.ToString("dd MMM yyyy, HH:mm")</td>
+                        <td class="small">@(a.ExpireAt?.ToString("dd MMM yyyy, HH:mm") ?? "No expiry")</td>
                         <td><span class="badge @statusClass">@statusLabel</span></td>
                         <td class="text-end text-nowrap">
                             <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary" title="Edit">

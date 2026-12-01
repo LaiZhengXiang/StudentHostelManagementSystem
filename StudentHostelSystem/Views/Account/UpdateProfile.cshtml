@@ -58,13 +58,20 @@
 
                 @if (Model.Role == "Student")
                 {
-                    <div class="mb-4">
-                        <label asp-for="Gender" class="form-label"></label>
-                        <select asp-for="Gender" class="form-select">
-                            <option value="M">Male</option>
-                            <option value="F">Female</option>
-                        </select>
-                        <span asp-validation-for="Gender" class="text-danger small"></span>
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <label asp-for="Gender" class="form-label"></label>
+                            <select asp-for="Gender" class="form-select">
+                                <option value="M">Male</option>
+                                <option value="F">Female</option>
+                            </select>
+                            <span asp-validation-for="Gender" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
+                            <label asp-for="GraduationDate" class="form-label"></label>
+                            <input asp-for="GraduationDate" type="date" class="form-control" />
+                            <span asp-validation-for="GraduationDate" class="text-danger small"></span>
+                        </div>
                     </div>
                 }
 

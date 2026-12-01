@@ -18,7 +18,6 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             return RedirectToAction("Index", "Home");
         }
         ViewBag.ReturnURL = returnURL;
-        ViewBag.GoogleEnabled = hp.IsGoogleAuthConfigured;
         return View();
     }
 
@@ -31,12 +30,13 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         User? u = null;
         if (input.Contains('@'))
         {
-            u = db.Users.Find(input.ToLowerInvariant());
+            var normEmail = input.ToLowerInvariant();
+            u = db.Users.FirstOrDefault(x => x.Email == normEmail);
         }
         else if (Regex.IsMatch(input, @"^\d{7}$"))
         {
-            var fullId = $"{input[..2]}PMR{input[2..]}";
-            u = db.Students.FirstOrDefault(s => s.StudentId == fullId);
+            var fullNo = $"{input[..2]}PMR{input[2..]}";
+            u = db.Students.FirstOrDefault(s => s.StudentNo == fullNo);
         }
 
         if (u == null)
@@ -47,18 +47,56 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         {
             ModelState.AddModelError("", "Your account is inactive. Please contact the hostel office.");
         }
-        else if (string.IsNullOrWhiteSpace(u.Hash))
+        else if (u.LockoutEnd.HasValue && u.LockoutEnd.Value > DateTime.Now)
+        {
+            var mins = Math.Max(1, (int)Math.Ceiling((u.LockoutEnd.Value - DateTime.Now).TotalMinutes));
+            ModelState.AddModelError("", $"Account locked due to 3 failed login attempts. Try again in {mins} minute(s) (at {u.LockoutEnd.Value:h:mm tt}).");
+        }
+        else if (string.IsNullOrWhiteSpace(u.PasswordHash))
         {
             ModelState.AddModelError("", "This account uses Google Sign-In. Please click Continue with Google or use Forgot Password to set a password.");
         }
-        else if (!hp.VerifyPassword(u.Hash, vm.Password))
+        else if (!hp.VerifyPassword(u.PasswordHash, vm.Password))
         {
-            ModelState.AddModelError("", "Invalid email / Student ID or password.");
+            if (u.LockoutEnd.HasValue && u.LockoutEnd.Value <= DateTime.Now)
+            {
+                u.FailedLoginCount = 0;
+                u.LockoutEnd = null;
+            }
+
+            u.FailedLoginCount++;
+            if (u.FailedLoginCount >= 3)
+            {
+                u.LockoutEnd = DateTime.Now.AddMinutes(15);
+                ModelState.AddModelError("", "Too many failed attempts (3/3). Account locked for 15 minutes.");
+            }
+            else
+            {
+                var remaining = 3 - u.FailedLoginCount;
+                ModelState.AddModelError("", $"Invalid email / Student ID or password. {remaining} attempt(s) remaining before lockout.");
+            }
+            db.SaveChanges();
+        }
+        else if (!u.IsEmailVerified)
+        {
+            u.FailedLoginCount = 0;
+            u.LockoutEnd = null;
+            db.SaveChanges();
+
+            var sent = await SendVerificationOtpAsync(u);
+            TempData["Info"] = sent
+                ? $"Your email is not verified yet. A new 6-digit OTP has been sent to {u.Email}."
+                : "Your email is not verified yet. Please check your SMTP settings and click Resend OTP.";
+            return RedirectToAction(nameof(VerifyEmail), new { email = u.Email });
         }
 
         if (ModelState.IsValid)
         {
-            await hp.SignInAsync(u!.Email, u.Role, u.Name, vm.RememberMe);
+            u!.FailedLoginCount = 0;
+            u.LockoutEnd = null;
+            db.SaveChanges();
+
+            await hp.SignInAsync(u, vm.RememberMe);
             TempData["Info"] = $"Welcome back, {u.Name}!";
 
             if (!string.IsNullOrEmpty(returnURL) && Url.IsLocalUrl(returnURL))
@@ -70,11 +108,10 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         }
 
         ViewBag.ReturnURL = returnURL;
-        ViewBag.GoogleEnabled = hp.IsGoogleAuthConfigured;
         return View(vm);
     }
 
-    // GET / POST: Account/ExternalLogin
+    // GET: Account/ExternalLogin
     public IActionResult ExternalLogin(string? returnURL = null)
     {
         if (!hp.IsGoogleAuthConfigured)
@@ -108,6 +145,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         }
 
         var email = ext.Principal.FindFirstValue(ClaimTypes.Email)?.Trim().ToLowerInvariant();
+        var googleId = ext.Principal.FindFirstValue(ClaimTypes.NameIdentifier)?.Trim();
         if (string.IsNullOrEmpty(email))
         {
             await HttpContext.SignOutAsync("External");
@@ -115,7 +153,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             return RedirectToAction(nameof(Login));
         }
 
-        var existing = db.Users.Find(email);
+        var existing = db.Users.FirstOrDefault(u => u.Email == email || (googleId != null && u.GoogleId == googleId));
         if (existing != null)
         {
             await HttpContext.SignOutAsync("External");
@@ -126,7 +164,22 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
                 return RedirectToAction(nameof(Login));
             }
 
-            await hp.SignInAsync(existing.Email, existing.Role, existing.Name, rememberMe: true);
+            if (existing.LockoutEnd.HasValue && existing.LockoutEnd.Value > DateTime.Now)
+            {
+                TempData["Info"] = $"Account locked until {existing.LockoutEnd.Value:h:mm tt}.";
+                return RedirectToAction(nameof(Login));
+            }
+
+            if (string.IsNullOrEmpty(existing.GoogleId) && !string.IsNullOrEmpty(googleId))
+            {
+                existing.GoogleId = googleId;
+            }
+            existing.IsEmailVerified = true;
+            existing.FailedLoginCount = 0;
+            existing.LockoutEnd = null;
+            db.SaveChanges();
+
+            await hp.SignInAsync(existing, rememberMe: true);
             TempData["Info"] = $"Welcome back, {existing.Name}!";
 
             if (!string.IsNullOrEmpty(returnURL) && Url.IsLocalUrl(returnURL))
@@ -172,6 +225,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
     {
         var ext = await HttpContext.AuthenticateAsync("External");
         var verifiedEmail = ext.Principal?.FindFirstValue(ClaimTypes.Email)?.Trim().ToLowerInvariant();
+        var googleId = ext.Principal?.FindFirstValue(ClaimTypes.NameIdentifier)?.Trim();
         if (!ext.Succeeded || string.IsNullOrEmpty(verifiedEmail))
         {
             TempData["Info"] = "Google session expired. Please try again.";
@@ -187,28 +241,40 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             return RedirectToAction(nameof(Login));
         }
 
+        if (vm.GraduationDate < DateOnly.FromDateTime(DateTime.Today))
+        {
+            ModelState.AddModelError(nameof(GoogleRegisterVM.GraduationDate), "Graduation date cannot be in the past.");
+        }
+
         if (ModelState.IsValid)
         {
-            var studentId = hp.GenerateStudentId(db);
+            var studentNo = hp.GenerateStudentNo(db);
             var phone = hp.FormatPhone(vm.PhoneCountry, vm.PhoneNumber);
 
-            db.Students.Add(new Student
+            var student = new Student
             {
                 Email = verifiedEmail,
-                StudentId = studentId,
+                StudentNo = studentNo,
                 Name = vm.Name.Trim(),
                 Gender = vm.Gender,
                 Phone = phone,
-                Hash = "",
+                GraduationDate = vm.GraduationDate,
+                PasswordHash = "",
+                PhotoURL = "",
+                Role = "Student",
+                IsEmailVerified = true,
+                GoogleId = googleId,
                 IsActive = true,
                 CreatedAt = DateTime.Now,
-            });
+            };
 
+            db.Students.Add(student);
             db.SaveChanges();
-            await HttpContext.SignOutAsync("External");
-            await hp.SignInAsync(verifiedEmail, "Student", vm.Name.Trim(), rememberMe: true);
 
-            TempData["Info"] = $"Google registration complete! Your Student ID is {studentId}.";
+            await HttpContext.SignOutAsync("External");
+            await hp.SignInAsync(student, rememberMe: true);
+
+            TempData["Info"] = $"Google registration complete! Your Student ID is {studentNo}.";
             return RedirectToAction("Index", "Home");
         }
 
@@ -237,22 +303,20 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         return !db.Users.Any(u => u.Email == normalized);
     }
 
-    // GET: Account/CheckStudentId
-    public bool CheckStudentId(string studentId, string? email)
+    // GET: Account/CheckStudentNo
+    public bool CheckStudentNo(string studentNo, int id = 0)
     {
-        if (string.IsNullOrWhiteSpace(studentId)) return true;
-        var sid = studentId.Trim().ToUpperInvariant();
-        var normEmail = email?.Trim().ToLowerInvariant();
-        return !db.Students.Any(s => s.StudentId == sid && s.Email != normEmail);
+        if (string.IsNullOrWhiteSpace(studentNo)) return true;
+        var sno = studentNo.Trim().ToUpperInvariant();
+        return !db.Students.Any(s => s.StudentNo == sno && s.Id != id);
     }
 
-    // GET: Account/CheckStaffId
-    public bool CheckStaffId(string staffId, string? email)
+    // GET: Account/CheckStaffNo
+    public bool CheckStaffNo(string staffNo, int id = 0)
     {
-        if (string.IsNullOrWhiteSpace(staffId)) return true;
-        var sid = staffId.Trim().ToUpperInvariant();
-        var normEmail = email?.Trim().ToLowerInvariant();
-        return !db.Admins.Any(a => a.StaffId == sid && a.Email != normEmail);
+        if (string.IsNullOrWhiteSpace(staffNo)) return true;
+        var sno = staffNo.Trim().ToUpperInvariant();
+        return !db.Admins.Any(a => a.StaffNo == sno && a.Id != id);
     }
 
     // GET: Account/Register
@@ -262,14 +326,13 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         {
             return RedirectToAction("Index", "Home");
         }
-        ViewBag.GoogleEnabled = hp.IsGoogleAuthConfigured;
         return View(new RegisterVM());
     }
 
     // POST: Account/Register
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Register(RegisterVM vm)
+    public async Task<IActionResult> Register(RegisterVM vm)
     {
         var email = vm.Email.Trim().ToLowerInvariant();
 
@@ -277,6 +340,11 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             db.Users.Any(u => u.Email == email))
         {
             ModelState.AddModelError(nameof(RegisterVM.Email), "Email is already registered.");
+        }
+
+        if (vm.GraduationDate < DateOnly.FromDateTime(DateTime.Today))
+        {
+            ModelState.AddModelError(nameof(RegisterVM.GraduationDate), "Graduation date cannot be in the past.");
         }
 
         if (vm.Photo != null && ModelState.IsValid(nameof(RegisterVM.Photo)))
@@ -287,41 +355,183 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
 
         if (ModelState.IsValid)
         {
-            var sid = hp.GenerateStudentId(db);
-            var photoUrl = vm.Photo != null ? hp.SavePhoto(vm.Photo, "photos") : null;
+            var sno = hp.GenerateStudentNo(db);
+            var photoUrl = vm.Photo != null ? hp.SavePhoto(vm.Photo, "photos") : "";
 
-            db.Students.Add(new Student
+            var student = new Student
             {
                 Email = email,
-                StudentId = sid,
+                StudentNo = sno,
                 Name = vm.Name.Trim(),
                 Gender = vm.Gender,
                 Phone = hp.FormatPhone(vm.PhoneCountry, vm.PhoneNumber),
-                Hash = hp.HashPassword(vm.Password),
+                GraduationDate = vm.GraduationDate,
+                PasswordHash = hp.HashPassword(vm.Password),
                 PhotoURL = photoUrl,
+                Role = "Student",
+                IsEmailVerified = false,
                 IsActive = true,
                 CreatedAt = DateTime.Now,
-            });
+            };
+
+            db.Students.Add(student);
             db.SaveChanges();
 
-            TempData["Info"] = $"Registration successful! Your Student ID is {sid}. Please log in.";
+            var sent = await SendVerificationOtpAsync(student);
+            TempData["Info"] = sent
+                ? $"Account created! Your Student ID is {sno}. Please enter the 6-digit OTP sent to {student.Email}."
+                : $"Account created (Student ID: {sno}), but email could not be sent right now. Check SMTP settings and click Resend OTP.";
+
+            return RedirectToAction(nameof(VerifyEmail), new { email = student.Email });
+        }
+
+        return View(vm);
+    }
+
+    // GET: Account/VerifyEmail
+    public IActionResult VerifyEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email))
+        {
             return RedirectToAction(nameof(Login));
         }
 
-        ViewBag.GoogleEnabled = hp.IsGoogleAuthConfigured;
+        return View(new VerifyEmailVM
+        {
+            Email = email.Trim().ToLowerInvariant(),
+        });
+    }
+
+    // POST: Account/VerifyEmail
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult VerifyEmail(VerifyEmailVM vm)
+    {
+        var email = vm.Email.Trim().ToLowerInvariant();
+        var u = db.Users.FirstOrDefault(x => x.Email == email);
+
+        if (u == null)
+        {
+            ModelState.AddModelError("", "Account not found.");
+            return View(vm);
+        }
+
+        if (u.IsEmailVerified)
+        {
+            TempData["Info"] = "Your email is already verified. Please log in.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        var code = vm.Code.Trim();
+        var tokenRow = db.UserTokens.FirstOrDefault(t =>
+            t.UserId == u.Id &&
+            t.Code == code &&
+            t.Purpose == "EmailVerification" &&
+            !t.IsUsed &&
+            t.ExpiresAt > DateTime.Now);
+
+        if (tokenRow == null)
+        {
+            ModelState.AddModelError(nameof(VerifyEmailVM.Code), "Invalid or expired OTP code.");
+        }
+
+        if (ModelState.IsValid)
+        {
+            u.IsEmailVerified = true;
+            tokenRow!.IsUsed = true;
+            db.SaveChanges();
+
+            TempData["Info"] = "Email verified successfully! You can now log in.";
+            return RedirectToAction(nameof(Login));
+        }
+
         return View(vm);
+    }
+
+    // POST: Account/ResendOtp
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResendOtp(string email)
+    {
+        var normEmail = (email ?? "").Trim().ToLowerInvariant();
+        var u = db.Users.FirstOrDefault(x => x.Email == normEmail);
+        if (u == null)
+        {
+            TempData["Info"] = "Account not found.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        if (u.IsEmailVerified)
+        {
+            TempData["Info"] = "Email is already verified. Please log in.";
+            return RedirectToAction(nameof(Login));
+        }
+
+        var sent = await SendVerificationOtpAsync(u);
+        TempData["Info"] = sent
+            ? $"A new 6-digit OTP has been sent to {u.Email}."
+            : "Could not send OTP email. Please check SMTP settings in .env.";
+
+        return RedirectToAction(nameof(VerifyEmail), new { email = u.Email });
+    }
+
+    private async Task<bool> SendVerificationOtpAsync(User u)
+    {
+        var oldOtps = db.UserTokens
+            .Where(t => t.UserId == u.Id && t.Purpose == "EmailVerification" && !t.IsUsed)
+            .ToList();
+        foreach (var old in oldOtps) old.IsUsed = true;
+
+        var otp = hp.GenerateOtp();
+        var row = new UserToken
+        {
+            UserId = u.Id,
+            Code = otp,
+            Purpose = "EmailVerification",
+            ExpiresAt = DateTime.Now.AddMinutes(15),
+            IsUsed = false,
+        };
+        db.UserTokens.Add(row);
+        db.SaveChanges();
+
+        if (!hp.IsEmailConfigured) return false;
+
+        var encodedName = WebUtility.HtmlEncode(u.Name);
+        var body = $"""
+            <div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;margin:auto;padding:24px;border:1px solid #e4e9f2;border-radius:12px;">
+                <h2 style="color:#16213e;margin-top:0;">Verify Your SHMS Email</h2>
+                <p>Hi {encodedName},</p>
+                <p>Use the 6-digit OTP code below to verify your Student Hostel Management System account (valid for 15 minutes):</p>
+                <div style="font-size:28px;font-weight:700;letter-spacing:6px;background:#f4f7fc;padding:14px 20px;border-radius:10px;text-align:center;color:#2f6fed;margin:20px 0;">
+                    {otp}
+                </div>
+                <p style="font-size:12px;color:#6b7489;margin-bottom:0;">If you did not register for SHMS, you can safely ignore this email.</p>
+            </div>
+            """;
+
+        try
+        {
+            await hp.SendEmailAsync(u.Email, "SHMS - Email Verification OTP", body);
+            return true;
+        }
+        catch
+        {
+            row.IsUsed = true;
+            db.SaveChanges();
+            return false;
+        }
     }
 
     // GET: Account/UpdatePassword
     [Authorize]
     public IActionResult UpdatePassword()
     {
-        var u = db.Users.Find(User.Identity!.Name);
+        var u = db.Users.Find(User.GetUserId());
         if (u == null) return RedirectToAction(nameof(Logout));
 
         return View(new UpdatePasswordVM
         {
-            HasPassword = !string.IsNullOrWhiteSpace(u.Hash),
+            HasPassword = !string.IsNullOrWhiteSpace(u.PasswordHash),
         });
     }
 
@@ -331,10 +541,10 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
     [ValidateAntiForgeryToken]
     public IActionResult UpdatePassword(UpdatePasswordVM vm)
     {
-        var u = db.Users.Find(User.Identity!.Name);
+        var u = db.Users.Find(User.GetUserId());
         if (u == null) return RedirectToAction(nameof(Logout));
 
-        var hasPassword = !string.IsNullOrWhiteSpace(u.Hash);
+        var hasPassword = !string.IsNullOrWhiteSpace(u.PasswordHash);
         vm.HasPassword = hasPassword;
 
         if (hasPassword)
@@ -343,7 +553,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             {
                 ModelState.AddModelError(nameof(UpdatePasswordVM.Current), "Current password is required.");
             }
-            else if (!hp.VerifyPassword(u.Hash, vm.Current))
+            else if (!hp.VerifyPassword(u.PasswordHash, vm.Current))
             {
                 ModelState.AddModelError(nameof(UpdatePasswordVM.Current), "Current password is incorrect.");
             }
@@ -351,7 +561,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
 
         if (ModelState.IsValid)
         {
-            u.Hash = hp.HashPassword(vm.New);
+            u.PasswordHash = hp.HashPassword(vm.New);
             db.SaveChanges();
 
             TempData["Info"] = "Password updated successfully.";
@@ -365,10 +575,11 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
     [Authorize]
     public IActionResult UpdateProfile()
     {
-        var u = db.Users.Find(User.Identity!.Name);
+        var u = db.Users.Find(User.GetUserId());
         if (u == null) return RedirectToAction(nameof(Logout));
 
-        var (countryCode, localNumber) = hp.SplitPhone(u.Phone);
+        var rawPhone = u is Student st ? st.Phone : u is Admin ad ? ad.Phone : "";
+        var (countryCode, localNumber) = hp.SplitPhone(rawPhone);
 
         var vm = new UpdateProfileVM
         {
@@ -383,13 +594,14 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         if (u is Student s)
         {
             vm.IdentifierLabel = "Student ID";
-            vm.IdentifierValue = s.StudentId;
+            vm.IdentifierValue = s.StudentNo;
             vm.Gender = s.Gender;
+            vm.GraduationDate = s.GraduationDate;
         }
         else if (u is Admin a)
         {
             vm.IdentifierLabel = "Staff ID";
-            vm.IdentifierValue = a.StaffId ?? "-";
+            vm.IdentifierValue = a.StaffNo ?? "-";
         }
 
         return View(vm);
@@ -401,7 +613,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> UpdateProfile(UpdateProfileVM vm)
     {
-        var u = db.Users.Find(User.Identity!.Name);
+        var u = db.Users.Find(User.GetUserId());
         if (u == null) return RedirectToAction(nameof(Logout));
 
         if (vm.Photo != null)
@@ -410,19 +622,32 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             if (err != "") ModelState.AddModelError(nameof(UpdateProfileVM.Photo), err);
         }
 
-        if (u is Student && string.IsNullOrEmpty(vm.Gender))
+        if (u is Student)
         {
-            ModelState.AddModelError(nameof(UpdateProfileVM.Gender), "Please select Gender.");
+            if (string.IsNullOrEmpty(vm.Gender))
+            {
+                ModelState.AddModelError(nameof(UpdateProfileVM.Gender), "Please select Gender.");
+            }
+            if (!vm.GraduationDate.HasValue)
+            {
+                ModelState.AddModelError(nameof(UpdateProfileVM.GraduationDate), "Expected Graduation Date is required.");
+            }
         }
 
         if (ModelState.IsValid)
         {
             u.Name = vm.Name.Trim();
-            u.Phone = hp.FormatPhone(vm.PhoneCountry, vm.PhoneNumber);
+            var formattedPhone = hp.FormatPhone(vm.PhoneCountry, vm.PhoneNumber);
 
-            if (u is Student s && vm.Gender is "M" or "F")
+            if (u is Student s)
             {
-                s.Gender = vm.Gender;
+                s.Phone = formattedPhone;
+                if (vm.Gender is "M" or "F") s.Gender = vm.Gender;
+                if (vm.GraduationDate.HasValue) s.GraduationDate = vm.GraduationDate.Value;
+            }
+            else if (u is Admin a)
+            {
+                a.Phone = formattedPhone;
             }
 
             if (vm.Photo != null)
@@ -433,7 +658,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
 
             db.SaveChanges();
 
-            await hp.SignInAsync(u.Email, u.Role, u.Name, rememberMe: false);
+            await hp.SignInAsync(u, rememberMe: false);
 
             TempData["Info"] = "Profile updated successfully.";
             return RedirectToAction(nameof(UpdateProfile));
@@ -445,12 +670,12 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         if (u is Student st)
         {
             vm.IdentifierLabel = "Student ID";
-            vm.IdentifierValue = st.StudentId;
+            vm.IdentifierValue = st.StudentNo;
         }
         else if (u is Admin ad)
         {
             vm.IdentifierLabel = "Staff ID";
-            vm.IdentifierValue = ad.StaffId ?? "-";
+            vm.IdentifierValue = ad.StaffNo ?? "-";
         }
 
         return View(vm);
@@ -479,12 +704,12 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         }
 
         var email = vm.Email.Trim().ToLowerInvariant();
-        var u = db.Users.Find(email);
+        var u = db.Users.FirstOrDefault(x => x.Email == email);
 
         if (u != null && u.IsActive)
         {
             var oldTokens = db.UserTokens
-                .Where(t => t.Email == email && t.Purpose == "ResetPassword" && !t.IsUsed)
+                .Where(t => t.UserId == u.Id && t.Purpose == "ResetPassword" && !t.IsUsed)
                 .ToList();
             foreach (var old in oldTokens)
             {
@@ -494,12 +719,11 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             var token = hp.GenerateToken();
             var tokenRow = new UserToken
             {
-                Email = email,
-                Token = token,
+                UserId = u.Id,
+                Code = token,
                 Purpose = "ResetPassword",
                 ExpiresAt = DateTime.Now.AddMinutes(30),
                 IsUsed = false,
-                CreatedAt = DateTime.Now,
             };
             db.UserTokens.Add(tokenRow);
             db.SaveChanges();
@@ -553,9 +777,10 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         }
 
         var normEmail = email.Trim().ToLowerInvariant();
-        var valid = db.UserTokens.Any(t =>
-            t.Email == normEmail &&
-            t.Token == token &&
+        var u = db.Users.FirstOrDefault(x => x.Email == normEmail);
+        var valid = u != null && db.UserTokens.Any(t =>
+            t.UserId == u.Id &&
+            t.Code == token &&
             t.Purpose == "ResetPassword" &&
             !t.IsUsed &&
             t.ExpiresAt > DateTime.Now);
@@ -579,27 +804,25 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
     public IActionResult ResetPasswordConfirm(ResetPasswordConfirmVM vm)
     {
         var normEmail = vm.Email.Trim().ToLowerInvariant();
-        var tokenRow = db.UserTokens.FirstOrDefault(t =>
-            t.Email == normEmail &&
-            t.Token == vm.Token &&
+        var u = db.Users.FirstOrDefault(x => x.Email == normEmail);
+        var tokenRow = u == null ? null : db.UserTokens.FirstOrDefault(t =>
+            t.UserId == u.Id &&
+            t.Code == vm.Token &&
             t.Purpose == "ResetPassword" &&
             !t.IsUsed &&
             t.ExpiresAt > DateTime.Now);
 
-        if (tokenRow == null)
+        if (tokenRow == null || u == null || !u.IsActive)
         {
             ModelState.AddModelError("", "Reset token is invalid or has expired.");
         }
 
-        var u = db.Users.Find(normEmail);
-        if (u == null || !u.IsActive)
-        {
-            ModelState.AddModelError("", "Account not found or inactive.");
-        }
-
         if (ModelState.IsValid)
         {
-            u!.Hash = hp.HashPassword(vm.NewPassword);
+            u!.PasswordHash = hp.HashPassword(vm.NewPassword);
+            u.FailedLoginCount = 0;
+            u.LockoutEnd = null;
+            u.IsEmailVerified = true;
             tokenRow!.IsUsed = true;
             db.SaveChanges();
 

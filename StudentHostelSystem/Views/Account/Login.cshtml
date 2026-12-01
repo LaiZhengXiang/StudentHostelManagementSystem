@@ -20,7 +20,12 @@
             <label asp-for="Password" class="form-label mb-1"></label>
             <a asp-action="ResetPassword" class="small">Forgot password?</a>
         </div>
-        <input asp-for="Password" class="form-control" placeholder="Enter your password" />
+        <div class="input-group">
+            <input asp-for="Password" class="form-control" placeholder="Enter your password" />
+            <button type="button" class="btn btn-outline-secondary" data-toggle-password aria-label="Show password">
+                <i class="bi bi-eye"></i>
+            </button>
+        </div>
         <span asp-validation-for="Password" class="text-danger small"></span>
     </div>
 

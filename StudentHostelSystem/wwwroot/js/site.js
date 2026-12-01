@@ -135,7 +135,7 @@ $(document).on('click', '[data-country-code]', function () {
 // Live password difficulty checklist & instant validation
 function updatePasswordChecklist($input) {
     const val = $input.val() || '';
-    const $list = $input.closest('div').find('[data-pw-checklist]');
+    const $list = $input.closest('.mb-3, .mb-4').find('[data-pw-checklist]');
     if (!$list.length) return;
 
     const checks = {
@@ -166,7 +166,7 @@ function updatePasswordChecklist($input) {
 function updateConfirmMatch($confirm) {
     const targetSelector = $confirm.data('password-confirm');
     const $pw = $(targetSelector);
-    const $fb = $confirm.closest('div').find('[data-match-feedback]');
+    const $fb = $confirm.closest('.mb-3, .mb-4').find('[data-match-feedback]');
     if (!$pw.length || !$fb.length) return;
 
     const cVal = $confirm.val() || '';
@@ -220,4 +220,15 @@ $(document).on('input change', 'form[data-live-validate] input:not([type=file]):
     } else {
         $el.valid();
     }
+});
+
+// Show / hide password toggle button
+$(document).on('click', '[data-toggle-password]', function () {
+    const $btn = $(this);
+    const $input = $btn.closest('.input-group').find('input');
+    const $icon = $btn.find('i');
+    const show = $input.attr('type') === 'password';
+    $input.attr('type', show ? 'text' : 'password');
+    $icon.toggleClass('bi-eye', !show).toggleClass('bi-eye-slash', show);
+    $btn.attr('aria-label', show ? 'Hide password' : 'Show password');
 });

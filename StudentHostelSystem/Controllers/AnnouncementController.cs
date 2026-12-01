@@ -21,8 +21,8 @@ public class AnnouncementController(DB db) : Controller
 
         var now = DateTime.Now;
         var q = db.Announcements
-            .Include(a => a.CreatedBy)
-            .Where(a => a.IsPublished && a.PublishedAt <= now && (a.ExpiresAt == null || a.ExpiresAt >= now));
+            .Include(a => a.Admin)
+            .Where(a => a.IsPublished && a.PublishAt <= now && (a.ExpireAt == null || a.ExpireAt >= now));
 
         if (search != "")
         {
@@ -35,10 +35,10 @@ public class AnnouncementController(DB db) : Controller
         }
 
         if (page < 1) page = 1;
-        var model = q.OrderByDescending(a => a.PublishedAt).ToPagedList(page, 8);
+        var model = q.OrderByDescending(a => a.PublishAt).ToPagedList(page, 8);
         if (page > model.PageCount && model.PageCount > 0)
         {
-            model = q.OrderByDescending(a => a.PublishedAt).ToPagedList(model.PageCount, 8);
+            model = q.OrderByDescending(a => a.PublishAt).ToPagedList(model.PageCount, 8);
         }
 
         return View(model);
@@ -47,10 +47,10 @@ public class AnnouncementController(DB db) : Controller
     // GET: Announcement/Detail/5
     public IActionResult Detail(int id)
     {
-        var a = db.Announcements.Include(x => x.CreatedBy).FirstOrDefault(x => x.Id == id);
+        var a = db.Announcements.Include(x => x.Admin).FirstOrDefault(x => x.Id == id);
         var now = DateTime.Now;
 
-        if (a == null || (!User.IsInRole("Admin") && (!a.IsPublished || a.PublishedAt > now || (a.ExpiresAt != null && a.ExpiresAt < now))))
+        if (a == null || (!User.IsInRole("Admin") && (!a.IsPublished || a.PublishAt > now || (a.ExpireAt != null && a.ExpireAt < now))))
         {
             TempData["Info"] = "Announcement not found.";
             return RedirectToAction(nameof(Index));
@@ -72,7 +72,7 @@ public class AnnouncementController(DB db) : Controller
         ViewBag.Status = status;
 
         var now = DateTime.Now;
-        var q = db.Announcements.Include(a => a.CreatedBy).AsQueryable();
+        var q = db.Announcements.Include(a => a.Admin).AsQueryable();
 
         if (search != "")
         {
@@ -86,15 +86,15 @@ public class AnnouncementController(DB db) : Controller
 
         if (status == "Published")
         {
-            q = q.Where(a => a.IsPublished && a.PublishedAt <= now && (a.ExpiresAt == null || a.ExpiresAt >= now));
+            q = q.Where(a => a.IsPublished && a.PublishAt <= now && (a.ExpireAt == null || a.ExpireAt >= now));
         }
         else if (status == "Scheduled")
         {
-            q = q.Where(a => a.IsPublished && a.PublishedAt > now);
+            q = q.Where(a => a.IsPublished && a.PublishAt > now);
         }
         else if (status == "Expired")
         {
-            q = q.Where(a => a.ExpiresAt != null && a.ExpiresAt < now);
+            q = q.Where(a => a.ExpireAt != null && a.ExpireAt < now);
         }
         else if (status == "Draft")
         {
@@ -102,10 +102,10 @@ public class AnnouncementController(DB db) : Controller
         }
 
         if (page < 1) page = 1;
-        var model = q.OrderByDescending(a => a.PublishedAt).ToPagedList(page, 10);
+        var model = q.OrderByDescending(a => a.PublishAt).ToPagedList(page, 10);
         if (page > model.PageCount && model.PageCount > 0)
         {
-            model = q.OrderByDescending(a => a.PublishedAt).ToPagedList(model.PageCount, 10);
+            model = q.OrderByDescending(a => a.PublishAt).ToPagedList(model.PageCount, 10);
         }
 
         return View(model);
@@ -117,7 +117,7 @@ public class AnnouncementController(DB db) : Controller
     {
         return View(new AnnouncementVM
         {
-            PublishedAt = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, DateTime.Now.Hour, DateTime.Now.Minute, 0),
+            PublishAt = new DateTime(DateTime.Now.Year, DateTime.Now.Month, DateTime.Now.Day, DateTime.Now.Hour, DateTime.Now.Minute, 0),
         });
     }
 
@@ -132,22 +132,29 @@ public class AnnouncementController(DB db) : Controller
             ModelState.AddModelError(nameof(AnnouncementVM.Category), "Invalid category.");
         }
 
-        if (vm.ExpiresAt.HasValue && vm.ExpiresAt.Value <= vm.PublishedAt)
+        if (vm.ExpireAt.HasValue && vm.ExpireAt.Value <= vm.PublishAt)
         {
-            ModelState.AddModelError(nameof(AnnouncementVM.ExpiresAt), "Expiry date must be later than publish date.");
+            ModelState.AddModelError(nameof(AnnouncementVM.ExpireAt), "Expiry date must be later than publish date.");
+        }
+
+        var adminId = User.GetUserId();
+        if (adminId == 0 || !db.Admins.Any(a => a.Id == adminId))
+        {
+            ModelState.AddModelError("", "Admin account not found.");
         }
 
         if (ModelState.IsValid)
         {
             db.Announcements.Add(new Announcement
             {
+                AdminId = adminId,
                 Title = vm.Title.Trim(),
                 Content = vm.Content.Trim(),
                 Category = vm.Category,
                 IsPublished = vm.IsPublished,
-                PublishedAt = vm.PublishedAt,
-                ExpiresAt = vm.ExpiresAt,
-                CreatedByEmail = User.Identity?.Name,
+                PublishAt = vm.PublishAt,
+                ExpireAt = vm.ExpireAt,
+                CreatedAt = DateTime.Now,
             });
             db.SaveChanges();
 
@@ -176,8 +183,8 @@ public class AnnouncementController(DB db) : Controller
             Content = a.Content,
             Category = a.Category,
             IsPublished = a.IsPublished,
-            PublishedAt = a.PublishedAt,
-            ExpiresAt = a.ExpiresAt,
+            PublishAt = a.PublishAt,
+            ExpireAt = a.ExpireAt,
         });
     }
 
@@ -199,9 +206,9 @@ public class AnnouncementController(DB db) : Controller
             ModelState.AddModelError(nameof(AnnouncementVM.Category), "Invalid category.");
         }
 
-        if (vm.ExpiresAt.HasValue && vm.ExpiresAt.Value <= vm.PublishedAt)
+        if (vm.ExpireAt.HasValue && vm.ExpireAt.Value <= vm.PublishAt)
         {
-            ModelState.AddModelError(nameof(AnnouncementVM.ExpiresAt), "Expiry date must be later than publish date.");
+            ModelState.AddModelError(nameof(AnnouncementVM.ExpireAt), "Expiry date must be later than publish date.");
         }
 
         if (ModelState.IsValid)
@@ -210,8 +217,8 @@ public class AnnouncementController(DB db) : Controller
             a.Content = vm.Content.Trim();
             a.Category = vm.Category;
             a.IsPublished = vm.IsPublished;
-            a.PublishedAt = vm.PublishedAt;
-            a.ExpiresAt = vm.ExpiresAt;
+            a.PublishAt = vm.PublishAt;
+            a.ExpireAt = vm.ExpireAt;
             db.SaveChanges();
 
             TempData["Info"] = $"Announcement '{a.Title}' updated.";

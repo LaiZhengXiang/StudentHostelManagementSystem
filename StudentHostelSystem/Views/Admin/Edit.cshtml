@@ -12,6 +12,7 @@
             </div>
 
             <form method="post" asp-action="Edit" enctype="multipart/form-data" data-live-validate>
+                <input asp-for="Id" type="hidden" />
                 <input asp-for="Email" type="hidden" />
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
 
@@ -21,9 +22,9 @@
                         <input value="@Model.Email" class="form-control" disabled />
                     </div>
                     <div class="col-sm-6">
-                        <label asp-for="StaffId" class="form-label"></label>
-                        <input asp-for="StaffId" class="form-control" data-trim data-upper />
-                        <span asp-validation-for="StaffId" class="text-danger small"></span>
+                        <label asp-for="StaffNo" class="form-label"></label>
+                        <input asp-for="StaffNo" class="form-control" data-trim data-upper />
+                        <span asp-validation-for="StaffNo" class="text-danger small"></span>
                     </div>
                 </div>
 
@@ -46,7 +47,12 @@
 
                 <div class="mb-3">
                     <label asp-for="NewPassword" class="form-label"></label>
-                    <input asp-for="NewPassword" class="form-control" placeholder="Leave blank to keep existing" />
+                    <div class="input-group">
+                        <input asp-for="NewPassword" class="form-control" placeholder="Leave blank to keep existing" />
+                        <button type="button" class="btn btn-outline-secondary" data-toggle-password aria-label="Show password">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                     <span asp-validation-for="NewPassword" class="text-danger small"></span>
                 </div>
 
@@ -71,10 +77,20 @@
                     <span asp-validation-for="Photo" class="text-danger small d-block mt-1"></span>
                 </div>
 
-                <div class="form-check mb-4">
-                    <input asp-for="IsActive" class="form-check-input" />
-                    <label asp-for="IsActive" class="form-check-label"></label>
-                    <span asp-validation-for="IsActive" class="text-danger small d-block"></span>
+                <div class="d-flex flex-wrap gap-4 mb-4">
+                    <div class="form-check">
+                        <input asp-for="IsEmailVerified" class="form-check-input" />
+                        <label asp-for="IsEmailVerified" class="form-check-label"></label>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                        <span asp-validation-for="IsActive" class="text-danger small d-block"></span>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="ClearLockout" class="form-check-input" />
+                        <label asp-for="ClearLockout" class="form-check-label"></label>
+                    </div>
                 </div>
 
                 <div class="d-flex gap-2">

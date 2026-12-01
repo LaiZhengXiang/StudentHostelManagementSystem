@@ -13,15 +13,12 @@
 
             <h3 class="fw-bold mb-2">@Model.Title</h3>
             <div class="d-flex flex-wrap gap-3 small text-muted mb-4 pb-3 border-bottom">
-                <span><i class="bi bi-calendar3 me-1"></i>Published: @Model.PublishedAt.ToString("dd MMM yyyy, h:mm tt")</span>
-                @if (Model.ExpiresAt.HasValue)
+                <span><i class="bi bi-calendar3 me-1"></i>Published: @Model.PublishAt.ToString("dd MMM yyyy, h:mm tt")</span>
+                @if (Model.ExpireAt.HasValue)
                 {
-                    <span><i class="bi bi-hourglass-split me-1"></i>Valid until: @Model.ExpiresAt.Value.ToString("dd MMM yyyy, h:mm tt")</span>
+                    <span><i class="bi bi-hourglass-split me-1"></i>Valid until: @Model.ExpireAt.Value.ToString("dd MMM yyyy, h:mm tt")</span>
                 }
-                @if (Model.CreatedBy != null)
-                {
-                    <span><i class="bi bi-person me-1"></i>Posted by: @Model.CreatedBy.Name</span>
-                }
+                <span><i class="bi bi-person me-1"></i>Posted by: @Model.Admin.Name</span>
             </div>
 
             <div class="lh-lg" style="white-space: pre-line;">@Model.Content</div>

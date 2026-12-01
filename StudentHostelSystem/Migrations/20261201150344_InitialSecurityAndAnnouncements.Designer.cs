@@ -12,8 +12,8 @@ using StudentHostelSystem.Models;
 namespace StudentHostelSystem.Migrations
 {
     [DbContext(typeof(DB))]
-    [Migration("20261201080037_UpdatePhoneAndStaffIdIndex")]
-    partial class UpdatePhoneAndStaffIdIndex
+    [Migration("20261201150344_InitialSecurityAndAnnouncements")]
+    partial class InitialSecurityAndAnnouncements
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -33,6 +33,9 @@ namespace StudentHostelSystem.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AdminId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -43,17 +46,16 @@ namespace StudentHostelSystem.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
-                    b.Property<string>("CreatedByEmail")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
 
-                    b.Property<DateTime?>("ExpiresAt")
+                    b.Property<DateTime?>("ExpireAt")
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
 
-                    b.Property<DateTime>("PublishedAt")
+                    b.Property<DateTime>("PublishAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Title")
@@ -63,16 +65,18 @@ namespace StudentHostelSystem.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CreatedByEmail");
+                    b.HasIndex("AdminId");
 
                     b.ToTable("Announcements");
                 });
 
             modelBuilder.Entity("StudentHostelSystem.Models.User", b =>
                 {
-                    b.Property<string>("Email")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -82,18 +86,36 @@ namespace StudentHostelSystem.Migrations
                         .HasMaxLength(8)
                         .HasColumnType("nvarchar(8)");
 
-                    b.Property<string>("Hash")
+                    b.Property<string>("Email")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("FailedLoginCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("GoogleId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("IsEmailVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LockoutEnd")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("Phone")
                         .IsRequired()
@@ -101,10 +123,19 @@ namespace StudentHostelSystem.Migrations
                         .HasColumnType("nvarchar(25)");
 
                     b.Property<string>("PhotoURL")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.HasKey("Email");
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
 
                     b.ToTable("Users");
 
@@ -121,10 +152,7 @@ namespace StudentHostelSystem.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Email")
+                    b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -140,14 +168,12 @@ namespace StudentHostelSystem.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
-                    b.Property<string>("Token")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Email");
+                    b.HasIndex("UserId");
 
                     b.ToTable("UserTokens");
                 });
@@ -156,13 +182,13 @@ namespace StudentHostelSystem.Migrations
                 {
                     b.HasBaseType("StudentHostelSystem.Models.User");
 
-                    b.Property<string>("StaffId")
+                    b.Property<string>("StaffNo")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.HasIndex("StaffId")
+                    b.HasIndex("StaffNo")
                         .IsUnique()
-                        .HasFilter("[StaffId] IS NOT NULL");
+                        .HasFilter("[StaffNo] IS NOT NULL");
 
                     b.HasDiscriminator().HasValue("Admin");
                 });
@@ -171,38 +197,48 @@ namespace StudentHostelSystem.Migrations
                 {
                     b.HasBaseType("StudentHostelSystem.Models.User");
 
+                    b.Property<DateTime?>("BookingBannedUntil")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("Gender")
                         .IsRequired()
                         .HasMaxLength(1)
                         .HasColumnType("nvarchar(1)");
 
-                    b.Property<string>("StudentId")
+                    b.Property<DateOnly>("GraduationDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("NoShowCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StudentNo")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
-                    b.HasIndex("StudentId")
+                    b.HasIndex("StudentNo")
                         .IsUnique()
-                        .HasFilter("[StudentId] IS NOT NULL");
+                        .HasFilter("[StudentNo] IS NOT NULL");
 
                     b.HasDiscriminator().HasValue("Student");
                 });
 
             modelBuilder.Entity("StudentHostelSystem.Models.Announcement", b =>
                 {
-                    b.HasOne("StudentHostelSystem.Models.Admin", "CreatedBy")
+                    b.HasOne("StudentHostelSystem.Models.Admin", "Admin")
                         .WithMany("Announcements")
-                        .HasForeignKey("CreatedByEmail")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .HasForeignKey("AdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
-                    b.Navigation("CreatedBy");
+                    b.Navigation("Admin");
                 });
 
             modelBuilder.Entity("StudentHostelSystem.Models.UserToken", b =>
                 {
                     b.HasOne("StudentHostelSystem.Models.User", "User")
                         .WithMany("Tokens")
-                        .HasForeignKey("Email")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

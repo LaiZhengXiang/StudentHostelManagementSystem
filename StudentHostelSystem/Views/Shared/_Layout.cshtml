@@ -5,11 +5,12 @@
     var loggedIn = User.Identity?.IsAuthenticated == true;
     var role = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Student") ? "Student" : "";
     var themeClass = role == "Student" ? "theme-student" : "theme-admin";
-    var currentUser = loggedIn && User.Identity?.Name != null ? db.Users.Find(User.Identity.Name) : null;
+    var currentUserId = loggedIn ? User.GetUserId() : 0;
+    var currentUser = currentUserId > 0 ? db.Users.Find(currentUserId) : null;
     var displayName = currentUser?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? User.Identity?.Name;
     var now = DateTime.Now;
     var activeAnnouncementCount = loggedIn
-        ? db.Announcements.Count(a => a.IsPublished && a.PublishedAt <= now && (a.ExpiresAt == null || a.ExpiresAt >= now))
+        ? db.Announcements.Count(a => a.IsPublished && a.PublishAt <= now && (a.ExpireAt == null || a.ExpireAt >= now))
         : 0;
 }
 <!DOCTYPE html>

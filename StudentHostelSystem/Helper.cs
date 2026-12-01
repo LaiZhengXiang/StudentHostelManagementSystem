@@ -110,30 +110,35 @@ public class Helper(IWebHostEnvironment en, IHttpContextAccessor ct, IConfigurat
     // Auto-Generated IDs (e.g. 26PMR15715 for Student, 26ADM15715 for Admin)
     // ------------------------------------------------------------------------
 
-    public string GenerateStudentId(DB db)
+    public string GenerateStudentNo(DB db)
     {
         var prefix = $"{DateTime.Now:yy}PMR";
         while (true)
         {
             var id = prefix + RandomNumberGenerator.GetInt32(10000, 100000);
-            if (!db.Students.Any(s => s.StudentId == id))
+            if (!db.Students.Any(s => s.StudentNo == id))
             {
                 return id;
             }
         }
     }
 
-    public string GenerateAdminId(DB db)
+    public string GenerateAdminNo(DB db)
     {
         var prefix = $"{DateTime.Now:yy}ADM";
         while (true)
         {
             var id = prefix + RandomNumberGenerator.GetInt32(10000, 100000);
-            if (!db.Admins.Any(a => a.StaffId == id))
+            if (!db.Admins.Any(a => a.StaffNo == id))
             {
                 return id;
             }
         }
+    }
+
+    public string GenerateOtp()
+    {
+        return RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
     }
 
     // ------------------------------------------------------------------------
@@ -208,13 +213,14 @@ public class Helper(IWebHostEnvironment en, IHttpContextAccessor ct, IConfigurat
                PasswordVerificationResult.Failed;
     }
 
-    public async Task SignInAsync(string email, string role, string name, bool rememberMe)
+    public async Task SignInAsync(User u, bool rememberMe)
     {
         List<Claim> claims =
         [
-            new(ClaimTypes.Name, email),
-            new(ClaimTypes.Role, role),
-            new(ClaimTypes.GivenName, name),
+            new(ClaimTypes.NameIdentifier, u.Id.ToString()),
+            new(ClaimTypes.Name, u.Email),
+            new(ClaimTypes.Role, u.Role),
+            new(ClaimTypes.GivenName, u.Name),
         ];
 
         ClaimsIdentity identity = new(claims, CookieAuthenticationDefaults.AuthenticationScheme);

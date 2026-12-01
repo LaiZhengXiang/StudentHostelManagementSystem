@@ -12,6 +12,7 @@
             </div>
 
             <form method="post" asp-action="Edit" enctype="multipart/form-data" data-live-validate>
+                <input asp-for="Id" type="hidden" />
                 <input asp-for="Email" type="hidden" />
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
 
@@ -22,10 +23,18 @@
 
                 <div class="row g-3 mb-3">
                     <div class="col-sm-6">
-                        <label asp-for="StudentId" class="form-label"></label>
-                        <input asp-for="StudentId" class="form-control" data-trim data-upper />
-                        <span asp-validation-for="StudentId" class="text-danger small"></span>
+                        <label asp-for="StudentNo" class="form-label"></label>
+                        <input asp-for="StudentNo" class="form-control" data-trim data-upper />
+                        <span asp-validation-for="StudentNo" class="text-danger small"></span>
                     </div>
+                    <div class="col-sm-6">
+                        <label asp-for="Name" class="form-label"></label>
+                        <input asp-for="Name" class="form-control" data-trim />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
                     <div class="col-sm-6">
                         <label asp-for="Gender" class="form-label"></label>
                         <select asp-for="Gender" class="form-select">
@@ -34,12 +43,11 @@
                         </select>
                         <span asp-validation-for="Gender" class="text-danger small"></span>
                     </div>
-                </div>
-
-                <div class="mb-3">
-                    <label asp-for="Name" class="form-label"></label>
-                    <input asp-for="Name" class="form-control" data-trim />
-                    <span asp-validation-for="Name" class="text-danger small"></span>
+                    <div class="col-sm-6">
+                        <label asp-for="GraduationDate" class="form-label"></label>
+                        <input asp-for="GraduationDate" type="date" class="form-control" />
+                        <span asp-validation-for="GraduationDate" class="text-danger small"></span>
+                    </div>
                 </div>
 
                 <div class="mb-3">
@@ -53,10 +61,22 @@
                     <span asp-validation-for="PhoneNumber" class="text-danger small d-block"></span>
                 </div>
 
-                <div class="mb-3">
-                    <label asp-for="NewPassword" class="form-label"></label>
-                    <input asp-for="NewPassword" class="form-control" placeholder="Leave blank to keep existing" />
-                    <span asp-validation-for="NewPassword" class="text-danger small"></span>
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="NewPassword" class="form-label"></label>
+                        <div class="input-group">
+                            <input asp-for="NewPassword" class="form-control" placeholder="Leave blank to keep existing" />
+                            <button type="button" class="btn btn-outline-secondary" data-toggle-password aria-label="Show password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        <span asp-validation-for="NewPassword" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="BookingBannedUntil" class="form-label"></label>
+                        <input asp-for="BookingBannedUntil" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
+                        <span asp-validation-for="BookingBannedUntil" class="text-danger small"></span>
+                    </div>
                 </div>
 
                 <div class="mb-3">
@@ -80,9 +100,19 @@
                     <span asp-validation-for="Photo" class="text-danger small d-block mt-1"></span>
                 </div>
 
-                <div class="form-check mb-4">
-                    <input asp-for="IsActive" class="form-check-input" />
-                    <label asp-for="IsActive" class="form-check-label"></label>
+                <div class="d-flex flex-wrap gap-4 mb-4">
+                    <div class="form-check">
+                        <input asp-for="IsEmailVerified" class="form-check-input" />
+                        <label asp-for="IsEmailVerified" class="form-check-label"></label>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="IsActive" class="form-check-input" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                    </div>
+                    <div class="form-check">
+                        <input asp-for="ClearLockout" class="form-check-input" />
+                        <label asp-for="ClearLockout" class="form-check-label"></label>
+                    </div>
                 </div>
 
                 <div class="d-flex gap-2">

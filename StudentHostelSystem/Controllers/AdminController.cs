@@ -26,16 +26,17 @@ public class AdminController(DB db, Helper hp) : Controller
             q = q.Where(a =>
                 a.Name.Contains(search) ||
                 a.Email.Contains(search) ||
-                (a.StaffId != null && a.StaffId.Contains(search)) ||
+                (a.StaffNo != null && a.StaffNo.Contains(search)) ||
                 a.Phone.Contains(search));
         }
 
         if (status == "Active") q = q.Where(a => a.IsActive);
         else if (status == "Inactive") q = q.Where(a => !a.IsActive);
+        else if (status == "Locked") q = q.Where(a => a.LockoutEnd != null && a.LockoutEnd > DateTime.Now);
 
         Expression<Func<Admin, object>> fn = sort switch
         {
-            "StaffId" => a => a.StaffId ?? "",
+            "StaffNo" => a => a.StaffNo ?? "",
             "Name" => a => a.Name,
             "Email" => a => a.Email,
             "Status" => a => a.IsActive,
@@ -65,7 +66,7 @@ public class AdminController(DB db, Helper hp) : Controller
     {
         return View(new AdminCreateVM
         {
-            StaffId = hp.GenerateAdminId(db),
+            StaffNo = hp.GenerateAdminNo(db),
         });
     }
 
@@ -75,9 +76,9 @@ public class AdminController(DB db, Helper hp) : Controller
     public IActionResult Create(AdminCreateVM vm)
     {
         var email = vm.Email.Trim().ToLowerInvariant();
-        var staffId = string.IsNullOrWhiteSpace(vm.StaffId)
-            ? hp.GenerateAdminId(db)
-            : vm.StaffId.Trim().ToUpperInvariant();
+        var staffNo = string.IsNullOrWhiteSpace(vm.StaffNo)
+            ? hp.GenerateAdminNo(db)
+            : vm.StaffNo.Trim().ToUpperInvariant();
 
         if (ModelState.IsValid(nameof(AdminCreateVM.Email)) &&
             db.Users.Any(u => u.Email == email))
@@ -85,10 +86,10 @@ public class AdminController(DB db, Helper hp) : Controller
             ModelState.AddModelError(nameof(AdminCreateVM.Email), "Email is already registered.");
         }
 
-        if (ModelState.IsValid(nameof(AdminCreateVM.StaffId)) &&
-            db.Admins.Any(a => a.StaffId == staffId))
+        if (ModelState.IsValid(nameof(AdminCreateVM.StaffNo)) &&
+            db.Admins.Any(a => a.StaffNo == staffNo))
         {
-            ModelState.AddModelError(nameof(AdminCreateVM.StaffId), "Staff ID is already registered.");
+            ModelState.AddModelError(nameof(AdminCreateVM.StaffNo), "Staff No is already registered.");
         }
 
         if (vm.Photo != null && ModelState.IsValid(nameof(AdminCreateVM.Photo)))
@@ -99,32 +100,34 @@ public class AdminController(DB db, Helper hp) : Controller
 
         if (ModelState.IsValid)
         {
-            var photoUrl = vm.Photo != null ? hp.SavePhoto(vm.Photo, "photos") : null;
+            var photoUrl = vm.Photo != null ? hp.SavePhoto(vm.Photo, "photos") : "";
 
             db.Admins.Add(new Admin
             {
                 Email = email,
-                StaffId = staffId,
+                StaffNo = staffNo,
                 Name = vm.Name.Trim(),
                 Phone = hp.FormatPhone(vm.PhoneCountry, vm.PhoneNumber),
-                Hash = hp.HashPassword(vm.Password),
+                PasswordHash = hp.HashPassword(vm.Password),
                 PhotoURL = photoUrl,
+                Role = "Admin",
+                IsEmailVerified = true,
                 IsActive = vm.IsActive,
                 CreatedAt = DateTime.Now,
             });
             db.SaveChanges();
 
-            TempData["Info"] = $"Admin '{vm.Name.Trim()}' ({staffId}) created.";
+            TempData["Info"] = $"Admin '{vm.Name.Trim()}' ({staffNo}) created.";
             return RedirectToAction(nameof(Index));
         }
 
         return View(vm);
     }
 
-    // GET: Admin/Edit?email=...
-    public IActionResult Edit(string? email)
+    // GET: Admin/Edit/5
+    public IActionResult Edit(int id)
     {
-        var a = db.Admins.Find(email);
+        var a = db.Admins.Find(id);
         if (a == null)
         {
             TempData["Info"] = "Admin not found.";
@@ -135,11 +138,13 @@ public class AdminController(DB db, Helper hp) : Controller
 
         var vm = new AdminEditVM
         {
+            Id = a.Id,
             Email = a.Email,
-            StaffId = a.StaffId ?? "",
+            StaffNo = a.StaffNo ?? "",
             Name = a.Name,
             PhoneCountry = countryCode,
             PhoneNumber = localNumber,
+            IsEmailVerified = a.IsEmailVerified,
             IsActive = a.IsActive,
             PhotoURL = a.PhotoURL,
         };
@@ -147,26 +152,26 @@ public class AdminController(DB db, Helper hp) : Controller
         return View(vm);
     }
 
-    // POST: Admin/Edit
+    // POST: Admin/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Edit(AdminEditVM vm)
     {
-        var a = db.Admins.Find(vm.Email);
+        var a = db.Admins.Find(vm.Id);
         if (a == null)
         {
             TempData["Info"] = "Admin not found.";
             return RedirectToAction(nameof(Index));
         }
 
-        var staffId = vm.StaffId.Trim().ToUpperInvariant();
-        if (ModelState.IsValid(nameof(AdminEditVM.StaffId)) &&
-            db.Admins.Any(x => x.StaffId == staffId && x.Email != a.Email))
+        var staffNo = vm.StaffNo.Trim().ToUpperInvariant();
+        if (ModelState.IsValid(nameof(AdminEditVM.StaffNo)) &&
+            db.Admins.Any(x => x.StaffNo == staffNo && x.Id != a.Id))
         {
-            ModelState.AddModelError(nameof(AdminEditVM.StaffId), "Staff ID is already registered.");
+            ModelState.AddModelError(nameof(AdminEditVM.StaffNo), "Staff No is already registered.");
         }
 
-        if (a.Email == User.Identity?.Name && !vm.IsActive)
+        if (a.Id == User.GetUserId() && !vm.IsActive)
         {
             ModelState.AddModelError(nameof(AdminEditVM.IsActive), "You cannot deactivate your own account.");
         }
@@ -179,14 +184,21 @@ public class AdminController(DB db, Helper hp) : Controller
 
         if (ModelState.IsValid)
         {
-            a.StaffId = staffId;
+            a.StaffNo = staffNo;
             a.Name = vm.Name.Trim();
             a.Phone = hp.FormatPhone(vm.PhoneCountry, vm.PhoneNumber);
+            a.IsEmailVerified = vm.IsEmailVerified;
             a.IsActive = vm.IsActive;
+
+            if (vm.ClearLockout)
+            {
+                a.FailedLoginCount = 0;
+                a.LockoutEnd = null;
+            }
 
             if (!string.IsNullOrWhiteSpace(vm.NewPassword))
             {
-                a.Hash = hp.HashPassword(vm.NewPassword);
+                a.PasswordHash = hp.HashPassword(vm.NewPassword);
             }
 
             if (vm.Photo != null)
@@ -201,22 +213,23 @@ public class AdminController(DB db, Helper hp) : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        vm.Email = a.Email;
         vm.PhotoURL = a.PhotoURL;
         return View(vm);
     }
 
-    // POST: Admin/ToggleStatus
+    // POST: Admin/ToggleStatus/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult ToggleStatus(string? email)
+    public IActionResult ToggleStatus(int id)
     {
-        if (email == User.Identity?.Name)
+        if (id == User.GetUserId())
         {
             TempData["Info"] = "You cannot deactivate your own account.";
             return RedirectToAction(nameof(Index));
         }
 
-        var a = db.Admins.Find(email);
+        var a = db.Admins.Find(id);
         if (a != null)
         {
             a.IsActive = !a.IsActive;
@@ -226,20 +239,26 @@ public class AdminController(DB db, Helper hp) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // POST: Admin/Delete
+    // POST: Admin/Delete/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Delete(string? email)
+    public IActionResult Delete(int id)
     {
-        if (email == User.Identity?.Name)
+        if (id == User.GetUserId())
         {
             TempData["Info"] = "You cannot delete your own account.";
             return RedirectToAction(nameof(Index));
         }
 
-        var a = db.Admins.Find(email);
+        var a = db.Admins.Find(id);
         if (a != null)
         {
+            if (db.Announcements.Any(ann => ann.AdminId == a.Id))
+            {
+                TempData["Info"] = $"Cannot delete '{a.Name}' because they have published announcements. Deactivate the account instead.";
+                return RedirectToAction(nameof(Index));
+            }
+
             hp.DeletePhoto(a.PhotoURL, "photos");
             db.Admins.Remove(a);
             db.SaveChanges();

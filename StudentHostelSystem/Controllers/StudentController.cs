@@ -28,7 +28,7 @@ public class StudentController(DB db, Helper hp) : Controller
             q = q.Where(s =>
                 s.Name.Contains(search) ||
                 s.Email.Contains(search) ||
-                s.StudentId.Contains(search) ||
+                s.StudentNo.Contains(search) ||
                 s.Phone.Contains(search));
         }
 
@@ -39,10 +39,12 @@ public class StudentController(DB db, Helper hp) : Controller
 
         if (status == "Active") q = q.Where(s => s.IsActive);
         else if (status == "Inactive") q = q.Where(s => !s.IsActive);
+        else if (status == "Locked") q = q.Where(s => s.LockoutEnd != null && s.LockoutEnd > DateTime.Now);
+        else if (status == "Unverified") q = q.Where(s => !s.IsEmailVerified);
 
         Expression<Func<Student, object>> fn = sort switch
         {
-            "StudentId" => s => s.StudentId,
+            "StudentNo" => s => s.StudentNo,
             "Name" => s => s.Name,
             "Email" => s => s.Email,
             "Gender" => s => s.Gender,
@@ -68,10 +70,10 @@ public class StudentController(DB db, Helper hp) : Controller
         return View(model);
     }
 
-    // GET: Student/Detail?email=...
-    public IActionResult Detail(string? email)
+    // GET: Student/Detail/5
+    public IActionResult Detail(int id)
     {
-        var s = db.Students.Find(email);
+        var s = db.Students.Find(id);
         if (s == null)
         {
             TempData["Info"] = "Student not found.";
@@ -86,7 +88,7 @@ public class StudentController(DB db, Helper hp) : Controller
     {
         return View(new StudentCreateVM
         {
-            StudentId = hp.GenerateStudentId(db),
+            StudentNo = hp.GenerateStudentNo(db),
         });
     }
 
@@ -96,9 +98,9 @@ public class StudentController(DB db, Helper hp) : Controller
     public IActionResult Create(StudentCreateVM vm)
     {
         var email = vm.Email.Trim().ToLowerInvariant();
-        var sid = string.IsNullOrWhiteSpace(vm.StudentId)
-            ? hp.GenerateStudentId(db)
-            : vm.StudentId.Trim().ToUpperInvariant();
+        var sno = string.IsNullOrWhiteSpace(vm.StudentNo)
+            ? hp.GenerateStudentNo(db)
+            : vm.StudentNo.Trim().ToUpperInvariant();
 
         if (ModelState.IsValid(nameof(StudentCreateVM.Email)) &&
             db.Users.Any(u => u.Email == email))
@@ -106,10 +108,10 @@ public class StudentController(DB db, Helper hp) : Controller
             ModelState.AddModelError(nameof(StudentCreateVM.Email), "Email is already registered.");
         }
 
-        if (ModelState.IsValid(nameof(StudentCreateVM.StudentId)) &&
-            db.Students.Any(s => s.StudentId == sid))
+        if (ModelState.IsValid(nameof(StudentCreateVM.StudentNo)) &&
+            db.Students.Any(s => s.StudentNo == sno))
         {
-            ModelState.AddModelError(nameof(StudentCreateVM.StudentId), "Student ID is already registered.");
+            ModelState.AddModelError(nameof(StudentCreateVM.StudentNo), "Student No is already registered.");
         }
 
         if (vm.Photo != null && ModelState.IsValid(nameof(StudentCreateVM.Photo)))
@@ -120,33 +122,36 @@ public class StudentController(DB db, Helper hp) : Controller
 
         if (ModelState.IsValid)
         {
-            var photoUrl = vm.Photo != null ? hp.SavePhoto(vm.Photo, "photos") : null;
+            var photoUrl = vm.Photo != null ? hp.SavePhoto(vm.Photo, "photos") : "";
 
             db.Students.Add(new Student
             {
                 Email = email,
-                StudentId = sid,
+                StudentNo = sno,
                 Name = vm.Name.Trim(),
                 Gender = vm.Gender,
+                GraduationDate = vm.GraduationDate,
                 Phone = hp.FormatPhone(vm.PhoneCountry, vm.PhoneNumber),
-                Hash = hp.HashPassword(vm.Password),
+                PasswordHash = hp.HashPassword(vm.Password),
                 PhotoURL = photoUrl,
+                Role = "Student",
+                IsEmailVerified = vm.IsEmailVerified,
                 IsActive = vm.IsActive,
                 CreatedAt = DateTime.Now,
             });
             db.SaveChanges();
 
-            TempData["Info"] = $"Student '{vm.Name.Trim()}' ({sid}) created.";
+            TempData["Info"] = $"Student '{vm.Name.Trim()}' ({sno}) created.";
             return RedirectToAction(nameof(Index));
         }
 
         return View(vm);
     }
 
-    // GET: Student/Edit?email=...
-    public IActionResult Edit(string? email)
+    // GET: Student/Edit/5
+    public IActionResult Edit(int id)
     {
-        var s = db.Students.Find(email);
+        var s = db.Students.Find(id);
         if (s == null)
         {
             TempData["Info"] = "Student not found.";
@@ -157,36 +162,41 @@ public class StudentController(DB db, Helper hp) : Controller
 
         var vm = new StudentEditVM
         {
+            Id = s.Id,
             Email = s.Email,
-            StudentId = s.StudentId,
+            StudentNo = s.StudentNo,
             Name = s.Name,
             Gender = s.Gender,
+            GraduationDate = s.GraduationDate,
             PhoneCountry = countryCode,
             PhoneNumber = localNumber,
+            IsEmailVerified = s.IsEmailVerified,
             IsActive = s.IsActive,
+            NoShowCount = s.NoShowCount,
+            BookingBannedUntil = s.BookingBannedUntil,
             PhotoURL = s.PhotoURL,
         };
 
         return View(vm);
     }
 
-    // POST: Student/Edit
+    // POST: Student/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
     public IActionResult Edit(StudentEditVM vm)
     {
-        var s = db.Students.Find(vm.Email);
+        var s = db.Students.Find(vm.Id);
         if (s == null)
         {
             TempData["Info"] = "Student not found.";
             return RedirectToAction(nameof(Index));
         }
 
-        var sid = vm.StudentId.Trim().ToUpperInvariant();
-        if (ModelState.IsValid(nameof(StudentEditVM.StudentId)) &&
-            db.Students.Any(x => x.StudentId == sid && x.Email != s.Email))
+        var sno = vm.StudentNo.Trim().ToUpperInvariant();
+        if (ModelState.IsValid(nameof(StudentEditVM.StudentNo)) &&
+            db.Students.Any(x => x.StudentNo == sno && x.Id != s.Id))
         {
-            ModelState.AddModelError(nameof(StudentEditVM.StudentId), "Student ID is already registered.");
+            ModelState.AddModelError(nameof(StudentEditVM.StudentNo), "Student No is already registered.");
         }
 
         if (vm.Photo != null)
@@ -197,15 +207,24 @@ public class StudentController(DB db, Helper hp) : Controller
 
         if (ModelState.IsValid)
         {
-            s.StudentId = sid;
+            s.StudentNo = sno;
             s.Name = vm.Name.Trim();
             s.Gender = vm.Gender;
+            s.GraduationDate = vm.GraduationDate;
             s.Phone = hp.FormatPhone(vm.PhoneCountry, vm.PhoneNumber);
+            s.IsEmailVerified = vm.IsEmailVerified;
             s.IsActive = vm.IsActive;
+            s.BookingBannedUntil = vm.BookingBannedUntil;
+
+            if (vm.ClearLockout)
+            {
+                s.FailedLoginCount = 0;
+                s.LockoutEnd = null;
+            }
 
             if (!string.IsNullOrWhiteSpace(vm.NewPassword))
             {
-                s.Hash = hp.HashPassword(vm.NewPassword);
+                s.PasswordHash = hp.HashPassword(vm.NewPassword);
             }
 
             if (vm.Photo != null)
@@ -220,16 +239,18 @@ public class StudentController(DB db, Helper hp) : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        vm.Email = s.Email;
         vm.PhotoURL = s.PhotoURL;
+        vm.NoShowCount = s.NoShowCount;
         return View(vm);
     }
 
-    // POST: Student/ToggleStatus
+    // POST: Student/ToggleStatus/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult ToggleStatus(string? email)
+    public IActionResult ToggleStatus(int id)
     {
-        var s = db.Students.Find(email);
+        var s = db.Students.Find(id);
         if (s != null)
         {
             s.IsActive = !s.IsActive;
@@ -239,12 +260,28 @@ public class StudentController(DB db, Helper hp) : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    // POST: Student/Delete
+    // POST: Student/Unlock/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Delete(string? email)
+    public IActionResult Unlock(int id)
     {
-        var s = db.Students.Find(email);
+        var s = db.Students.Find(id);
+        if (s != null)
+        {
+            s.FailedLoginCount = 0;
+            s.LockoutEnd = null;
+            db.SaveChanges();
+            TempData["Info"] = $"Student '{s.Name}' login lockout cleared.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
+
+    // POST: Student/Delete/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Delete(int id)
+    {
+        var s = db.Students.Find(id);
         if (s != null)
         {
             hp.DeletePhoto(s.PhotoURL, "photos");

@@ -2,7 +2,8 @@
 @{
     string SortDir(string col) => ViewBag.Sort == col && ViewBag.Dir == "asc" ? "des" : "asc";
     string SortIcon(string col) => ViewBag.Sort != col ? "" : ViewBag.Dir == "asc" ? " ↑" : " ↓";
-    var currentEmail = User.Identity?.Name;
+    var currentUserId = User.GetUserId();
+    var now = DateTime.Now;
 
     var pagerOptions = new PagedListRenderOptions
     {
@@ -29,8 +30,8 @@
             <tr>
                 <th>
                     <a class="text-reset" data-ajax-link="#adminTable"
-                       href="@Url.Action("Index", new { search = ViewBag.Search, status = ViewBag.Status, sort = "StaffId", dir = SortDir("StaffId") })">
-                        Staff ID@(SortIcon("StaffId"))
+                       href="@Url.Action("Index", new { search = ViewBag.Search, status = ViewBag.Status, sort = "StaffNo", dir = SortDir("StaffNo") })">
+                        Staff No@(SortIcon("StaffNo"))
                     </a>
                 </th>
                 <th>
@@ -58,9 +59,10 @@
             }
             @foreach (var a in Model)
             {
-                var isSelf = a.Email == currentEmail;
+                var isSelf = a.Id == currentUserId;
+                var isLocked = a.LockoutEnd.HasValue && a.LockoutEnd.Value > now;
                 <tr>
-                    <td class="fw-semibold">@(a.StaffId ?? "-")</td>
+                    <td class="fw-semibold">@(a.StaffNo ?? "-")</td>
                     <td>
                         <div class="d-flex align-items-center gap-2">
                             @if (!string.IsNullOrEmpty(a.PhotoURL))
@@ -93,20 +95,24 @@
                         {
                             <span class="badge text-bg-secondary">Inactive</span>
                         }
+                        @if (isLocked)
+                        {
+                            <span class="badge text-bg-danger">Locked</span>
+                        }
                     </td>
                     <td class="text-end text-nowrap">
-                        <a asp-action="Edit" asp-route-email="@a.Email" class="btn btn-sm btn-outline-primary" title="Edit">
+                        <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary" title="Edit">
                             <i class="bi bi-pencil"></i>
                         </a>
                         @if (!isSelf)
                         {
-                            <form method="post" asp-action="ToggleStatus" asp-route-email="@a.Email" class="d-inline">
+                            <form method="post" asp-action="ToggleStatus" asp-route-id="@a.Id" class="d-inline">
                                 <button type="submit" class="btn btn-sm @(a.IsActive ? "btn-outline-warning" : "btn-outline-success")"
                                         title="@(a.IsActive ? "Deactivate" : "Activate")">
                                     <i class="bi @(a.IsActive ? "bi-person-slash" : "bi-person-check")"></i>
                                 </button>
                             </form>
-                            <form method="post" asp-action="Delete" asp-route-email="@a.Email" class="d-inline"
+                            <form method="post" asp-action="Delete" asp-route-id="@a.Id" class="d-inline"
                                   onsubmit="return confirm('Delete admin @a.Name? This cannot be undone.');">
                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
                                     <i class="bi bi-trash"></i>
