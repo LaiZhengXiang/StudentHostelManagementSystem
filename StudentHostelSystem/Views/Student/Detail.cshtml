@@ -1,0 +1,59 @@
+@model Student
+@{
+    ViewData["Title"] = "Student Details";
+    var isLocked = Model.LockoutEnd.HasValue && Model.LockoutEnd.Value > DateTime.Now;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-person-vcard-fill"></i> Student Profile
+                <a asp-action="Index" class="link"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+            </div>
+
+            <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                @if (!string.IsNullOrEmpty(Model.PhotoURL))
+                {
+                    <img src="~/photos/@Model.PhotoURL" alt="@Model.Name" class="upload-box upload-box-lg object-fit-cover" />
+                }
+                else
+                {
+                    <span class="upload-box upload-box-lg"><span class="upload-placeholder"><i class="bi bi-person-fill fs-2"></i></span></span>
+                }
+                <div>
+                    <h4 class="fw-bold mb-1">@Model.Name</h4>
+                    <div class="text-muted">@Model.Email</div>
+                    <div class="d-flex gap-1 mt-1">
+                        <span class="badge @(Model.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                            @(Model.IsActive ? "Active" : "Inactive")
+                        </span>
+                        <span class="badge @(Model.IsEmailVerified ? "text-bg-info" : "text-bg-warning")">
+                            @(Model.IsEmailVerified ? "Email Verified" : "Unverified Email")
+                        </span>
+                        @if (isLocked)
+                        {
+                            <span class="badge text-bg-danger">Locked until @Model.LockoutEnd!.Value.ToString("h:mm tt")</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-row"><span>Student No</span><span>@Model.StudentNo</span></div>
+            <div class="info-row"><span>Gender</span><span>@(Model.Gender == "M" ? "Male" : "Female")</span></div>
+            <div class="info-row"><span>Phone Number</span><span>@Model.Phone</span></div>
+            <div class="info-row"><span>Graduation Date</span><span>@Model.GraduationDate.ToString("dd MMM yyyy")</span></div>
+            <div class="info-row"><span>Facility No-Show Count</span><span>@Model.NoShowCount</span></div>
+            <div class="info-row"><span>Booking Ban Until</span><span>@(Model.BookingBannedUntil?.ToString("dd MMM yyyy, h:mm tt") ?? "None")</span></div>
+            <div class="info-row"><span>Failed Login Attempts</span><span>@Model.FailedLoginCount</span></div>
+            <div class="info-row"><span>Registered On</span><span>@Model.CreatedAt.ToString("dd MMM yyyy, h:mm tt")</span></div>
+
+            <div class="d-flex gap-2 mt-4">
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+                    <i class="bi bi-pencil me-1"></i>Edit Student
+                </a>
+                <a asp-action="Index" class="btn btn-outline-secondary">Back</a>
+            </div>
+        </div>
+    </div>
+</div>

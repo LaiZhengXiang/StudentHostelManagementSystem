@@ -1,0 +1,34 @@
+@model string
+@{
+    var selected = Helper.PhoneCountries.FirstOrDefault(c => c.Code == Model) ?? Helper.PhoneCountries[0];
+}
+
+<input type="hidden" name="PhoneCountry" value="@selected.Code" />
+<button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2 country-select-btn"
+        type="button"
+        data-bs-toggle="dropdown"
+        aria-expanded="false"
+        aria-label="Select country"
+        data-phone-pattern="@selected.Pattern"
+        data-phone-example="@selected.Example"
+        data-phone-country-name="@selected.Name (@selected.DialCode)">
+    <span class="country-flag-current d-inline-flex align-items-center">@Html.Raw(selected.FlagSvg)</span>
+    <span class="country-label-current text-truncate">@selected.Name (@selected.DialCode)</span>
+</button>
+<ul class="dropdown-menu country-dropdown-menu shadow-sm">
+    @foreach (var c in Helper.PhoneCountries)
+    {
+        <li>
+            <button type="button"
+                    class="dropdown-item d-flex align-items-center gap-2 @(c.Code == selected.Code ? "active" : "")"
+                    data-country-code="@c.Code"
+                    data-country-label="@c.Name (@c.DialCode)"
+                    data-phone-pattern="@c.Pattern"
+                    data-phone-example="@c.Example">
+                @Html.Raw(c.FlagSvg)
+                <span>@c.Name</span>
+                <span class="ms-auto small opacity-75">@c.DialCode</span>
+            </button>
+        </li>
+    }
+</ul>

@@ -1,0 +1,54 @@
+@model LoginVM
+@{
+    ViewData["Title"] = "Login";
+}
+
+<h2 class="fw-bold mb-1">Sign In</h2>
+<p class="text-muted mb-4">Enter your SHMS account credentials to continue.</p>
+
+<form method="post" asp-action="Login" asp-route-returnURL="@ViewBag.ReturnURL">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="EmailOrStudentId" class="form-label"></label>
+        <input asp-for="EmailOrStudentId" type="text" class="form-control" placeholder="name@shms.edu.my or 2615715" autofocus data-trim />
+        <span asp-validation-for="EmailOrStudentId" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+            <label asp-for="Password" class="form-label mb-1"></label>
+            <a asp-action="ResetPassword" class="small">Forgot password?</a>
+        </div>
+        <div class="input-group">
+            <input asp-for="Password" class="form-control" placeholder="Enter your password" />
+            <button type="button" class="btn btn-outline-secondary" data-toggle-password aria-label="Show password">
+                <i class="bi bi-eye"></i>
+            </button>
+        </div>
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+
+    <div class="form-check mb-4">
+        <input asp-for="RememberMe" class="form-check-input" />
+        <label asp-for="RememberMe" class="form-check-label"></label>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">
+        <i class="bi bi-box-arrow-in-right me-2"></i>Login
+    </button>
+</form>
+
+<div class="d-flex align-items-center gap-2 my-3 text-muted small">
+    <hr class="flex-grow-1" />
+    <span>or</span>
+    <hr class="flex-grow-1" />
+</div>
+
+<a asp-action="ExternalLogin" asp-route-returnURL="@ViewBag.ReturnURL" class="btn btn-outline-dark w-100 mb-3">
+    <i class="bi bi-google me-2"></i>Continue with Google
+</a>
+
+<p class="text-center small text-muted mb-0">
+    New student? <a asp-action="Register" class="fw-semibold">Create an account</a>
+</p>

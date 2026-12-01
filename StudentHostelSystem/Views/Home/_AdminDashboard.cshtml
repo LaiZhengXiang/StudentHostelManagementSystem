@@ -1,8 +1,11 @@
 @* ADMIN dashboard (blue theme). Shown by Index.cshtml.
    ALL NUMBERS ARE SAMPLE DATA - each module owner replaces their card with real DB queries later. *@
 
+@{
+    var displayName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? User.Identity?.Name;
+}
 <section class="hero hero-sm mb-4">
-    <h1>Welcome back, @User.Identity?.Name</h1>
+    <h1>Welcome back, @displayName</h1>
     <p>Here is what is happening in the hostel today.</p>
 </section>
 

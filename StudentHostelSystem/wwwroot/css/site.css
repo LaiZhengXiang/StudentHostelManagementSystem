@@ -254,3 +254,70 @@ a { text-decoration: none; }
     .auth-side { padding: 2rem 1.5rem; }
     .auth-features, .auth-side::after { display: none; }
 }
+
+/* ---------- Photo upload & user avatars ---------- */
+.upload-box {
+    width: 72px; height: 72px;
+    border-radius: 14px;
+    border: 2px dashed var(--shms-border);
+    background: var(--shms-bg);
+    display: inline-grid; place-items: center;
+    cursor: pointer; overflow: hidden; flex-shrink: 0;
+    transition: border-color .15s;
+}
+.upload-box:hover { border-color: var(--shms-blue); }
+.upload-box-lg { width: 88px; height: 88px; border-radius: 50%; }
+.upload-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.upload-placeholder { color: var(--shms-muted); display: grid; place-items: center; }
+
+.table-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.table-avatar-placeholder {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--shms-c-blue-bg); color: var(--shms-blue);
+    display: inline-grid; place-items: center; flex-shrink: 0;
+}
+
+.pagination .page-item.active .page-link {
+    background-color: var(--shms-blue);
+    border-color: var(--shms-blue);
+}
+.pagination .page-link { color: var(--shms-blue); }
+
+/* ---------- Country flag phone selector ---------- */
+.country-flag {
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .14);
+    flex-shrink: 0;
+    display: block;
+}
+.country-select-btn {
+    max-width: 215px;
+    border-color: var(--bs-border-color, #dee2e6);
+    background: #fff;
+    color: var(--shms-text);
+}
+.country-select-btn:hover, .country-select-btn:focus {
+    background: var(--shms-bg);
+    color: var(--shms-text);
+    border-color: var(--shms-blue);
+}
+.country-dropdown-menu {
+    max-height: 260px;
+    overflow-y: auto;
+    min-width: 240px;
+}
+
+/* ---------- Live password rules checklist ---------- */
+.pw-checklist {
+    display: grid;
+    gap: .2rem;
+    padding: .5rem .75rem;
+    border-radius: 10px;
+    background: var(--shms-bg);
+    border: 1px solid var(--shms-border);
+}
+.pw-rule {
+    display: flex;
+    align-items: center;
+    transition: color .15s ease;
+}
