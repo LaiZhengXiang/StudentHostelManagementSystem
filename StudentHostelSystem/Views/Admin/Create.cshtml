@@ -1,0 +1,79 @@
+@model AdminCreateVM
+@{
+    ViewData["Title"] = "Add Admin";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-shield-plus"></i> Add Hostel Staff / Admin
+                <a asp-action="Index" class="link"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+            </div>
+
+            <form method="post" asp-action="Create" enctype="multipart/form-data" data-live-validate>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="Email" class="form-label"></label>
+                        <input asp-for="Email" class="form-control" autofocus data-trim />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="StaffId" class="form-label"></label>
+                        <input asp-for="StaffId" class="form-control" data-trim data-upper />
+                        <span asp-validation-for="StaffId" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" data-trim />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="PhoneNumber" class="form-label"></label>
+                    <div class="input-group">
+                        <partial name="_PhoneCountryButton" model="Model.PhoneCountry" />
+                        <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 12-3456789" data-trim />
+                    </div>
+                    <div class="form-text" data-phone-hint></div>
+                    <span asp-validation-for="PhoneCountry" class="text-danger small d-block"></span>
+                    <span asp-validation-for="PhoneNumber" class="text-danger small d-block"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <input asp-for="Password" class="form-control" data-password-input="" />
+                    <partial name="_PasswordRules" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Photo" class="form-label"></label>
+                    <div class="d-flex align-items-center gap-3">
+                        <label class="upload-box" title="Click to choose JPG/PNG (max 1MB)">
+                            <input asp-for="Photo" accept="image/jpeg,image/png" hidden />
+                            <img src="" alt="" class="d-none" />
+                            <span class="upload-placeholder"><i class="bi bi-camera-fill fs-4"></i></span>
+                        </label>
+                        <span class="small text-muted">Optional. JPG or PNG, max 1MB.</span>
+                    </div>
+                    <span asp-validation-for="Photo" class="text-danger small d-block mt-1"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="IsActive" class="form-check-input" />
+                    <label asp-for="IsActive" class="form-check-label"></label>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Create Admin</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

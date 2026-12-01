@@ -1,23 +1,34 @@
-@* Latest announcements card - used by all three home pages.
-   SAMPLE DATA: Announcement module (PIC: Tan Jun Yuing) will load the latest published, non-expired rows from the DB. *@
+@inject DB db
+@{
+    var now = DateTime.Now;
+    var announcements = db.Announcements
+        .Where(a => a.IsPublished && a.PublishedAt <= now && (a.ExpiresAt == null || a.ExpiresAt >= now))
+        .OrderByDescending(a => a.PublishedAt)
+        .Take(3)
+        .ToList();
+}
+
 <div class="shms-card h-100">
     <div class="shms-card-title">
         <i class="bi bi-megaphone-fill"></i> Latest Announcements
-        <a href="#" class="link">View All <i class="bi bi-arrow-right"></i></a>
+        <a asp-controller="Announcement" asp-action="Index" class="link">View All <i class="bi bi-arrow-right"></i></a>
     </div>
-    <div class="announce-item">
-        <span class="dot"></span>
-        <div><div class="title">Hostel Registration for Next Semester</div><div class="text">Registration opens 1 Jan to 15 Jan 2027.</div></div>
-        <span class="date">1 Dec 2026</span>
-    </div>
-    <div class="announce-item">
-        <span class="dot"></span>
-        <div><div class="title">Water Supply Interruption</div><div class="text">Block A water cut on 5 Dec (9am - 12pm).</div></div>
-        <span class="date">28 Nov 2026</span>
-    </div>
-    <div class="announce-item">
-        <span class="dot"></span>
-        <div><div class="title">PayPal Payment Available</div><div class="text">Hostel fees can now be paid online with PayPal.</div></div>
-        <span class="date">20 Nov 2026</span>
-    </div>
+    @if (!announcements.Any())
+    {
+        <p class="text-muted small mb-0">No announcements at the moment.</p>
+    }
+    else
+    {
+        @foreach (var a in announcements)
+        {
+            <a asp-controller="Announcement" asp-action="Detail" asp-route-id="@a.Id" class="announce-item text-reset">
+                <span class="dot"></span>
+                <div>
+                    <div class="title">@a.Title</div>
+                    <div class="text">@(a.Content.Length > 100 ? a.Content[..100] + "..." : a.Content)</div>
+                </div>
+                <span class="date">@a.PublishedAt.ToString("d MMM yyyy")</span>
+            </a>
+        }
+    }
 </div>

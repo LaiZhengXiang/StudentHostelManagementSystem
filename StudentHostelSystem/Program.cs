@@ -1,19 +1,55 @@
 // "global using" = every .cs file in the project can use these namespaces without writing "using".
+global using StudentHostelSystem;
 global using StudentHostelSystem.Models;
-using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Allow personal secrets in gitignored .env or appsettings.*.local.json
+LoadDotEnv(builder.Configuration, builder.Environment.ContentRootPath);
+builder.Configuration.AddJsonFile(
+    $"appsettings.{builder.Environment.EnvironmentName}.local.json",
+    optional: true,
+    reloadOnChange: true);
+
 builder.Services.AddControllersWithViews();
 
 // Register the DB context with a FILE-BASED SQL Server Express (LocalDB) database.
-// AttachDbFilename points to DB.mdf inside the project folder.
-// Initial Catalog gives the database a name, which EF needs to CREATE DB.mdf the
-// first time a teammate runs Update-Database (DB.mdf is not stored in GitHub).
 builder.Services.AddSqlServer<DB>($@"
     Data Source=(LocalDB)\MSSQLLocalDB;
     AttachDbFilename={builder.Environment.ContentRootPath}\DB.mdf;
     Initial Catalog=StudentHostelSystem;
 ");
+
+builder.Services.AddScoped<Helper>();
+builder.Services.AddHttpContextAccessor();
+
+var authBuilder = builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.AccessDeniedPath = "/Account/AccessDenied";
+        options.ExpireTimeSpan = TimeSpan.FromDays(7);
+    })
+    .AddCookie("External", options =>
+    {
+        options.ExpireTimeSpan = TimeSpan.FromMinutes(15);
+    });
+
+var googleClientId = builder.Configuration["Authentication:Google:ClientId"];
+var googleClientSecret = builder.Configuration["Authentication:Google:ClientSecret"];
+if (!string.IsNullOrWhiteSpace(googleClientId) && !string.IsNullOrWhiteSpace(googleClientSecret))
+{
+    authBuilder.AddGoogle(options =>
+    {
+        options.SignInScheme = "External";
+        options.ClientId = googleClientId;
+        options.ClientSecret = googleClientSecret;
+        options.CallbackPath = "/signin-google";
+    });
+}
 
 var app = builder.Build();
 
@@ -26,37 +62,145 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
-// =====================================================================================
-// TEMPORARY - Development only. DELETE this block once the Security module (login) works.
-// Lets the team preview the Admin / Student layouts before real login exists:
-//   any page + ?previewRole=Admin | Student | Logout
-// It pretends a user is logged in with that role, so User.IsInRole("Admin") etc. work
-// exactly like they will with the real cookie login.
-// =====================================================================================
-if (app.Environment.IsDevelopment())
-{
-    app.Use(async (ctx, next) =>
-    {
-        var pick = ctx.Request.Query["previewRole"].ToString();
-        if (pick is "Admin" or "Student" or "Logout")
-        {
-            if (pick == "Logout") ctx.Response.Cookies.Delete("PreviewRole");
-            else ctx.Response.Cookies.Append("PreviewRole", pick);
-            ctx.Response.Redirect(ctx.Request.Path);
-            return;
-        }
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
 
-        var role = ctx.Request.Cookies["PreviewRole"];
-        if (role is "Admin" or "Student" && ctx.User.Identity?.IsAuthenticated != true)
+app.MapDefaultControllerRoute();
+
+SeedDatabase(app);
+
+app.Run();
+
+static void SeedDatabase(WebApplication app)
+{
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<DB>();
+    var hp = scope.ServiceProvider.GetRequiredService<Helper>();
+
+    db.Database.Migrate();
+
+    if (!db.Admins.Any())
+    {
+        db.Admins.Add(new Admin
         {
-            Claim[] claims = [new(ClaimTypes.Name, $"Demo {role}"), new(ClaimTypes.Role, role)];
-            ctx.User = new ClaimsPrincipal(new ClaimsIdentity(claims, "Preview"));
-        }
-        await next();
-    });
+            Email = "admin@shms.edu.my",
+            StaffId = "26ADM10001",
+            Name = "Hostel Admin",
+            Phone = "+60 12-3456789",
+            Hash = hp.HashPassword("Admin123!"),
+            IsActive = true,
+            CreatedAt = DateTime.Now,
+        });
+    }
+
+    if (!db.Students.Any())
+    {
+        db.Students.Add(new Student
+        {
+            Email = "student@shms.edu.my",
+            StudentId = "26PMR15715",
+            Name = "Demo Student",
+            Gender = "M",
+            Phone = "+60 11-22334455",
+            Hash = hp.HashPassword("Student123!"),
+            IsActive = true,
+            CreatedAt = DateTime.Now,
+        });
+    }
+
+    db.SaveChanges();
+
+    if (!db.Announcements.Any())
+    {
+        db.Announcements.AddRange(
+            new Announcement
+            {
+                Title = "Hostel Registration for Next Semester",
+                Content = "Hostel room registration for Semester 2 (Jan - Jun 2027) opens from 1 Jan to 15 Jan 2027. Current residents who wish to stay are reminded to submit their Contract Renewal before 20 Dec 2026.",
+                Category = "General",
+                IsPublished = true,
+                PublishedAt = DateTime.Now.AddDays(-1),
+                ExpiresAt = DateTime.Now.AddMonths(2),
+                CreatedByEmail = "admin@shms.edu.my",
+            },
+            new Announcement
+            {
+                Title = "Water Supply Interruption",
+                Content = "Scheduled water tank maintenance at Block A will take place this Saturday from 9:00 AM to 12:00 PM. Please store sufficient water in advance.",
+                Category = "Maintenance",
+                IsPublished = true,
+                PublishedAt = DateTime.Now.AddDays(-3),
+                ExpiresAt = DateTime.Now.AddDays(14),
+                CreatedByEmail = "admin@shms.edu.my",
+            },
+            new Announcement
+            {
+                Title = "Online Hostel Fee Payment Available",
+                Content = "Students can now settle monthly hostel bills online via PayPal directly from the My Bills page. Receipts are generated automatically upon confirmation.",
+                Category = "Finance",
+                IsPublished = true,
+                PublishedAt = DateTime.Now.AddDays(-7),
+                ExpiresAt = null,
+                CreatedByEmail = "admin@shms.edu.my",
+            }
+        );
+        db.SaveChanges();
+    }
 }
 
-app.UseRouting();
-app.UseAuthorization();
-app.MapDefaultControllerRoute();
-app.Run();
+static void LoadDotEnv(ConfigurationManager config, string contentRoot)
+{
+    var aliasMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["GOOGLE_CLIENT_ID"] = "Authentication:Google:ClientId",
+        ["GOOGLE_CLIENT_SECRET"] = "Authentication:Google:ClientSecret",
+        ["ADMIN_SIGNUP_CODE"] = "Authentication:Google:AdminSignupCode",
+        ["EMAIL_SMTP_HOST"] = "Email:SmtpHost",
+        ["EMAIL_SMTP_PORT"] = "Email:SmtpPort",
+        ["EMAIL_ENABLE_SSL"] = "Email:EnableSsl",
+        ["EMAIL_USERNAME"] = "Email:Username",
+        ["EMAIL_PASSWORD"] = "Email:Password",
+        ["EMAIL_FROM"] = "Email:FromEmail",
+        ["EMAIL_FROM_NAME"] = "Email:FromName",
+    };
+
+    string[] candidates =
+    [
+        Path.GetFullPath(Path.Combine(contentRoot, "..", ".env")),
+        Path.Combine(contentRoot, ".env"),
+    ];
+
+    var values = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+    foreach (var file in candidates.Where(File.Exists))
+    {
+        foreach (var raw in File.ReadAllLines(file))
+        {
+            var line = raw.Trim();
+            if (line == "" || line.StartsWith('#')) continue;
+
+            var eq = line.IndexOf('=');
+            if (eq <= 0) continue;
+
+            var key = line[..eq].Trim();
+            var val = line[(eq + 1)..].Trim();
+            if (val.Length >= 2 && ((val[0] == '"' && val[^1] == '"') || (val[0] == '\'' && val[^1] == '\'')))
+            {
+                val = val[1..^1];
+            }
+
+            if (val == "") continue;
+
+            var mappedKey = aliasMap.TryGetValue(key, out var target)
+                ? target
+                : key.Replace("__", ":");
+
+            values[mappedKey] = val;
+        }
+    }
+
+    if (values.Count > 0)
+    {
+        config.AddInMemoryCollection(values);
+    }
+}

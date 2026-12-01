@@ -1,0 +1,97 @@
+@model RegisterVM
+@{
+    ViewData["Title"] = "Register";
+    var yearPrefix = DateTime.Now.ToString("yy");
+}
+
+<h2 class="fw-bold mb-1">Student Registration</h2>
+<p class="text-muted mb-3">Create your hostel account to apply for rooms and services.</p>
+
+<div class="alert alert-light border small py-2 mb-3">
+    <i class="bi bi-magic me-1 text-primary"></i>
+    Your Student ID will be generated automatically (format: <strong>@(yearPrefix)PMRxxxxx</strong>).
+</div>
+
+<form method="post" asp-action="Register" enctype="multipart/form-data" data-live-validate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        <input asp-for="Email" class="form-control" placeholder="student@shms.edu.my" autofocus data-trim />
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-sm-8">
+            <label asp-for="Name" class="form-label"></label>
+            <input asp-for="Name" class="form-control" placeholder="Full name as per IC/Passport" data-trim />
+            <span asp-validation-for="Name" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-4">
+            <label asp-for="Gender" class="form-label"></label>
+            <select asp-for="Gender" class="form-select">
+                <option value="M">Male</option>
+                <option value="F">Female</option>
+            </select>
+            <span asp-validation-for="Gender" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="PhoneNumber" class="form-label"></label>
+        <div class="input-group">
+            <partial name="_PhoneCountryButton" model="Model.PhoneCountry" />
+            <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 12-3456789" data-trim />
+        </div>
+        <div class="form-text" data-phone-hint></div>
+        <span asp-validation-for="PhoneCountry" class="text-danger small d-block"></span>
+        <span asp-validation-for="PhoneNumber" class="text-danger small d-block"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" id="regPassword" data-password-input="#regConfirm" />
+        <partial name="_PasswordRules" />
+        <span asp-validation-for="Password" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Confirm" class="form-label"></label>
+        <input asp-for="Confirm" class="form-control" id="regConfirm" data-password-confirm="#regPassword" />
+        <div class="small mt-1 d-none" data-match-feedback></div>
+        <span asp-validation-for="Confirm" class="text-danger small"></span>
+    </div>
+
+    <div class="mb-4">
+        <label asp-for="Photo" class="form-label"></label>
+        <div class="d-flex align-items-center gap-3">
+            <label class="upload-box" title="Click to choose JPG/PNG (max 1MB)">
+                <input asp-for="Photo" accept="image/jpeg,image/png" hidden />
+                <img src="" alt="" class="d-none" />
+                <span class="upload-placeholder"><i class="bi bi-camera-fill fs-4"></i></span>
+            </label>
+            <div class="small text-muted">
+                JPG or PNG, max 1MB.<br />Automatically cropped to 200&times;200.
+            </div>
+        </div>
+        <span asp-validation-for="Photo" class="text-danger small d-block mt-1"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">
+        <i class="bi bi-person-plus me-2"></i>Register
+    </button>
+</form>
+
+<div class="d-flex align-items-center gap-2 my-3 text-muted small">
+    <hr class="flex-grow-1" />
+    <span>or</span>
+    <hr class="flex-grow-1" />
+</div>
+
+<a asp-action="ExternalLogin" class="btn btn-outline-dark w-100 mb-3">
+    <i class="bi bi-google me-2"></i>Sign up with Google
+</a>
+
+<p class="text-center small text-muted mb-0">
+    Already have an account? <a asp-action="Login" class="fw-semibold">Sign in</a>
+</p>

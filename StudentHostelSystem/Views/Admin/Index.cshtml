@@ -1,0 +1,38 @@
+@model IPagedList<Admin>
+@{
+    ViewData["Title"] = "Admins";
+}
+
+<div class="shms-card">
+    <div class="shms-card-title">
+        <i class="bi bi-shield-lock-fill"></i> Admin Maintenance
+        <a asp-action="Create" class="btn btn-primary btn-sm ms-auto">
+            <i class="bi bi-person-plus me-1"></i>Add Admin
+        </a>
+    </div>
+
+    <form method="get" asp-action="Index" class="row g-2 mb-3" data-ajax-filter="#adminTable">
+        <div class="col-md-6">
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search name, email, staff ID, phone..." data-trim />
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <select name="status" class="form-select">
+                <option value="">All Status</option>
+                <option value="Active" selected="@(ViewBag.Status == "Active")">Active</option>
+                <option value="Inactive" selected="@(ViewBag.Status == "Inactive")">Inactive</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary flex-grow-1">
+                <i class="bi bi-search me-1"></i>Filter
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Reset">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </form>
+
+    <div id="adminTable">
+        <partial name="_AdminTable" model="Model" />
+    </div>
+</div>
