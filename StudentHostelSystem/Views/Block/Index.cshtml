@@ -58,7 +58,9 @@
                                 <span class="badge text-bg-danger"><i class="bi bi-gender-female me-1"></i>Female</span>
                             }
                         </td>
-                        <td class="text-center">@b.Units.Count</td>
+                        <td class="text-center">
+                            <a asp-controller="Unit" asp-action="Index" asp-route-blockId="@b.Id" title="View units in Block @b.Id">@b.Units.Count</a>
+                        </td>
                         <td class="text-center">@rooms</td>
                         <td class="text-end text-nowrap">
                             <a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary" title="Edit">

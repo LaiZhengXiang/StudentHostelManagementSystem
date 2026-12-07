@@ -461,3 +461,26 @@ public class BlockVM
     [DisplayName("For")]
     public string Gender { get; set; } = "";
 }
+
+// Used by both Unit/Create and Unit/Edit.
+// The unit ID is built from these 3 fields: Block "A", floor 3, unit 1 -> "A-03-01"
+public class UnitVM
+{
+    // Empty when adding; holds the current ID when editing
+    public string? OldId { get; set; }
+
+    [Required(ErrorMessage = "Please choose a block.")]
+    [DisplayName("Block")]
+    public string BlockId { get; set; } = "";
+
+    [Required(ErrorMessage = "Floor is required.")]
+    [Range(1, 50, ErrorMessage = "Floor must be between 1 and 50.")]
+    public int? Floor { get; set; }
+
+    [Required(ErrorMessage = "Unit No is required.")]
+    [Range(1, 99, ErrorMessage = "Unit No must be between 1 and 99.")]
+    [Remote("CheckUnit", "Unit", AdditionalFields = "BlockId,Floor,OldId",
+            ErrorMessage = "This unit already exists.")]   // AJAX check while typing
+    [DisplayName("Unit No")]
+    public int? UnitNo { get; set; }
+}
