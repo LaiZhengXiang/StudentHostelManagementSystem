@@ -15,11 +15,34 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfi
     private int MaxAttempts => cfg.GetValue("Login:MaxAttempts", 3);
     private TimeSpan LockoutTime => TimeSpan.FromSeconds(cfg.GetValue("Login:LockoutSeconds", 900));
 
+    // Minimum wait between two OTP / reset emails, so nobody can flood an inbox
+    // (appsettings.json "Email:CooldownSeconds")
+    private TimeSpan EmailCooldown => TimeSpan.FromSeconds(cfg.GetValue("Email:CooldownSeconds", 60));
+
+    // How long this user must still wait before we send another email of this kind.
+    // Each email creates a UserToken, and the time it was sent = ExpiresAt - how long it is valid for.
+    private TimeSpan WaitBeforeNextEmail(int userId, string purpose, TimeSpan validFor)
+    {
+        var lastExpiry = db.UserTokens
+            .Where(t => t.UserId == userId && t.Purpose == purpose)
+            .Max(t => (DateTime?)t.ExpiresAt);
+        if (lastExpiry == null) return TimeSpan.Zero;   // never sent one
+
+        var wait = lastExpiry.Value - validFor + EmailCooldown - DateTime.Now;
+        return wait > TimeSpan.Zero ? wait : TimeSpan.Zero;
+    }
+
     // 10 seconds -> "10 seconds", 900 seconds -> "15 minutes"
-    private static string Describe(TimeSpan t) =>
-        t.TotalSeconds < 60
-            ? $"{Math.Ceiling(t.TotalSeconds)} seconds"
-            : $"{Math.Ceiling(t.TotalMinutes)} minutes";
+    private static string Describe(TimeSpan t)
+    {
+        if (t.TotalSeconds < 60)
+        {
+            var s = (int)Math.Ceiling(t.TotalSeconds);
+            return s == 1 ? "1 second" : $"{s} seconds";
+        }
+        var m = (int)Math.Ceiling(t.TotalMinutes);
+        return m == 1 ? "1 minute" : $"{m} minutes";
+    }
 
     // GET: Account/Login
     public IActionResult Login(string? returnURL)
@@ -485,6 +508,13 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfi
             return RedirectToAction(nameof(Login));
         }
 
+        var wait = WaitBeforeNextEmail(u.Id, "EmailVerification", TimeSpan.FromMinutes(15));
+        if (wait > TimeSpan.Zero)
+        {
+            TempData["Info"] = $"Please wait {Describe(wait)} before requesting a new code.";
+            return RedirectToAction(nameof(VerifyEmail), new { email = u.Email });
+        }
+
         var sent = await SendVerificationOtpAsync(u);
         TempData["Info"] = sent
             ? $"A new 6-digit OTP has been sent to {u.Email}."
@@ -724,7 +754,11 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfi
         var email = vm.Email.Trim().ToLowerInvariant();
         var u = db.Users.FirstOrDefault(x => x.Email == email);
 
-        if (u != null && u.IsActive)
+        // Too soon after the last reset email? Skip sending, but show the same message
+        // below, so the page never reveals whether this email has an account.
+        var tooSoon = u != null && WaitBeforeNextEmail(u.Id, "ResetPassword", TimeSpan.FromMinutes(30)) > TimeSpan.Zero;
+
+        if (u != null && u.IsActive && !tooSoon)
         {
             var oldTokens = db.UserTokens
                 .Where(t => t.UserId == u.Id && t.Purpose == "ResetPassword" && !t.IsUsed)
@@ -781,7 +815,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfi
             }
         }
 
-        TempData["Info"] = "If an active account exists for that email, a password reset link has been sent to your inbox.";
+        TempData["Info"] = $"If an account exists for that email, we've sent a password reset link. Didn't get it? Check your spam folder, or try again in {Describe(EmailCooldown)}.";
         return RedirectToAction(nameof(ResetPassword));
     }
 
