@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="2000" viewBox="0 0 1660 2000" font-family="Arial, Liberation Sans, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<line x1="257" y1="151" x2="465" y2="151" stroke="#444" stroke-width="2"/>
+<text x="287.0" y="170.0" font-size="19" text-anchor="middle">*</text>
+<text x="435.0" y="144.0" font-size="19" text-anchor="middle">1</text>
+<line x1="747" y1="151" x2="919.0" y2="151.0" stroke="#444" stroke-width="2"/>
+<polygon points="945.0,151.0 919.0,140.0 919.0,162.0" fill="#ffffff" stroke="#444" stroke-width="2"/>
+<line x1="735" y1="430" x2="922.6" y2="320.1" stroke="#444" stroke-width="2"/>
+<polygon points="945.0,307.0 917.0,310.6 928.1,329.6" fill="#ffffff" stroke="#444" stroke-width="2"/>
+<line x1="1197" y1="151" x2="1425" y2="151" stroke="#444" stroke-width="2"/>
+<text x="1227.0" y="170.0" font-size="19" text-anchor="middle">1</text>
+<text x="1395.0" y="144.0" font-size="19" text-anchor="middle">*</text>
+<line x1="257" y1="537" x2="442" y2="537" stroke="#444" stroke-width="2"/>
+<text x="287.0" y="556.0" font-size="19" text-anchor="middle">*</text>
+<text x="412.0" y="530.0" font-size="19" text-anchor="middle">1</text>
+<line x1="769" y1="537" x2="942" y2="537" stroke="#444" stroke-width="2"/>
+<text x="799.0" y="556.0" font-size="19" text-anchor="middle">1</text>
+<text x="912.0" y="530.0" font-size="19" text-anchor="middle">*</text>
+<line x1="140" y1="660" x2="140" y2="865" stroke="#444" stroke-width="2"/>
+<text x="127.0" y="696.0" font-size="19" text-anchor="middle">1</text>
+<text x="153.0" y="841.0" font-size="19" text-anchor="middle">*</text>
+<line x1="605" y1="601" x2="605" y2="782" stroke="#444" stroke-width="2"/>
+<text x="592.0" y="637.0" font-size="19" text-anchor="middle">1</text>
+<text x="618.0" y="758.0" font-size="19" text-anchor="middle">*</text>
+<line x1="541" y1="601" x2="207" y2="1207" stroke="#444" stroke-width="2"/>
+<text x="515.1" y="627.0" font-size="19" text-anchor="middle">1</text>
+<text x="232.9" y="1193.0" font-size="19" text-anchor="middle">*</text>
+<line x1="736" y1="934" x2="972" y2="934" stroke="#444" stroke-width="2"/>
+<text x="766.0" y="953.0" font-size="19" text-anchor="middle">*</text>
+<text x="942.0" y="927.0" font-size="19" text-anchor="middle">1</text>
+<line x1="1169" y1="934" x2="1430" y2="934" stroke="#444" stroke-width="2"/>
+<text x="1199.0" y="953.0" font-size="19" text-anchor="middle">*</text>
+<text x="1400.0" y="927.0" font-size="19" text-anchor="middle">1</text>
+<line x1="1535" y1="1005" x2="1535" y2="1248" stroke="#444" stroke-width="2"/>
+<text x="1522.0" y="1041.0" font-size="19" text-anchor="middle">*</text>
+<text x="1548.0" y="1224.0" font-size="19" text-anchor="middle">1</text>
+<line x1="605" y1="1079" x2="605" y2="1196" stroke="#444" stroke-width="2"/>
+<text x="592.0" y="1115.0" font-size="19" text-anchor="middle">1</text>
+<text x="618.0" y="1172.0" font-size="19" text-anchor="middle">*</text>
+<line x1="736" y1="1043" x2="960" y2="1228" stroke="#444" stroke-width="2"/>
+<text x="750.9" y="1078.1" font-size="19" text-anchor="middle">1</text>
+<text x="945.1" y="1204.9" font-size="19" text-anchor="middle">*</text>
+<line x1="605" y1="1430" x2="605" y2="1537" stroke="#444" stroke-width="2"/>
+<text x="592.0" y="1466.0" font-size="19" text-anchor="middle">1</text>
+<text x="628.0" y="1513.0" font-size="19" text-anchor="middle">0..1</text>
+<line x1="140" y1="1420" x2="140" y2="1547" stroke="#444" stroke-width="2"/>
+<text x="127.0" y="1456.0" font-size="19" text-anchor="middle">*</text>
+<text x="153.0" y="1523.0" font-size="19" text-anchor="middle">1</text>
+<line x1="140" y1="1697" x2="140" y2="1807" stroke="#444" stroke-width="2"/>
+<text x="127.0" y="1733.0" font-size="19" text-anchor="middle">*</text>
+<text x="153.0" y="1783.0" font-size="19" text-anchor="middle">1</text>
+<line x1="239" y1="1897" x2="505" y2="1897" stroke="#444" stroke-width="2"/>
+<text x="269.0" y="1916.0" font-size="19" text-anchor="middle">1</text>
+<text x="475.0" y="1890.0" font-size="19" text-anchor="middle">*</text>
+<rect x="25" y="40" width="232" height="255" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="28" y="43" width="226" height="48" fill="#cfe2f3"/>
+<line x1="25" y1="94" x2="257" y2="94" stroke="#444" stroke-width="2"/>
+<text x="141.0" y="76" font-size="27" font-weight="bold" text-anchor="middle">Announcement</text>
+<text x="37" y="116" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="37" y="137" font-size="19" text-anchor="start">AdminId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="37" y="158" font-size="19" text-anchor="start">Title : string</text>
+<text x="37" y="179" font-size="19" text-anchor="start">Content : string</text>
+<text x="37" y="200" font-size="19" text-anchor="start">Category : string</text>
+<text x="37" y="221" font-size="19" text-anchor="start">IsPublished : bool</text>
+<text x="37" y="242" font-size="19" text-anchor="start">PublishAt : DateTime</text>
+<text x="37" y="263" font-size="19" text-anchor="start">ExpireAt : DateTime?</text>
+<text x="37" y="284" font-size="19" text-anchor="start">CreatedAt : DateTime</text>
+<rect x="465" y="100" width="282" height="108" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="468" y="103" width="276" height="48" fill="#cfe2f3"/>
+<line x1="465" y1="154" x2="747" y2="154" stroke="#444" stroke-width="2"/>
+<text x="606.0" y="136" font-size="27" font-weight="bold" text-anchor="middle">Admin : User</text>
+<text x="477" y="176" font-size="19" text-anchor="start">StaffNo : string?</text>
+<text x="606.0" y="197" font-size="19" text-anchor="middle">(inherits all fields from User)</text>
+<rect x="945" y="8" width="252" height="339" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="948" y="11" width="246" height="48" fill="#cfe2f3"/>
+<line x1="945" y1="62" x2="1197" y2="62" stroke="#444" stroke-width="2"/>
+<text x="1071.0" y="44" font-size="27" font-weight="bold" text-anchor="middle">User</text>
+<text x="957" y="84" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="957" y="105" font-size="19" text-anchor="start">Email : string</text>
+<text x="957" y="126" font-size="19" text-anchor="start">PasswordHash : string</text>
+<text x="957" y="147" font-size="19" text-anchor="start">Name : string</text>
+<text x="957" y="168" font-size="19" text-anchor="start">Phone : string</text>
+<text x="957" y="189" font-size="19" text-anchor="start">PhotoURL : string</text>
+<text x="957" y="210" font-size="19" text-anchor="start">Role : string</text>
+<text x="957" y="231" font-size="19" text-anchor="start">IsEmailVerified : bool</text>
+<text x="957" y="252" font-size="19" text-anchor="start">FailedLoginCount : int</text>
+<text x="957" y="273" font-size="19" text-anchor="start">LockoutEnd : DateTime?</text>
+<text x="957" y="294" font-size="19" text-anchor="start">GoogleId : string?</text>
+<text x="957" y="315" font-size="19" text-anchor="start">IsActive : bool</text>
+<text x="957" y="336" font-size="19" text-anchor="start">CreatedAt : DateTime</text>
+<rect x="1425" y="60" width="222" height="192" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="1428" y="63" width="216" height="48" fill="#cfe2f3"/>
+<line x1="1425" y1="114" x2="1647" y2="114" stroke="#444" stroke-width="2"/>
+<text x="1536.0" y="96" font-size="27" font-weight="bold" text-anchor="middle">UserToken</text>
+<text x="1437" y="136" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="1437" y="157" font-size="19" text-anchor="start">UserId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="1437" y="178" font-size="19" text-anchor="start">Code : string</text>
+<text x="1437" y="199" font-size="19" text-anchor="start">Purpose : string</text>
+<text x="1437" y="220" font-size="19" text-anchor="start">ExpiresAt : DateTime</text>
+<text x="1437" y="241" font-size="19" text-anchor="start">IsUsed : bool</text>
+<rect x="25" y="405" width="232" height="255" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="28" y="408" width="226" height="48" fill="#fce5cd"/>
+<line x1="25" y1="459" x2="257" y2="459" stroke="#444" stroke-width="2"/>
+<text x="141.0" y="441" font-size="27" font-weight="bold" text-anchor="middle">VisitRequest</text>
+<text x="37" y="481" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="37" y="502" font-size="19" text-anchor="start">StudentId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="37" y="523" font-size="19" text-anchor="start">VisitDate : DateOnly</text>
+<text x="37" y="544" font-size="19" text-anchor="start">ArrivalTime : TimeOnly</text>
+<text x="37" y="565" font-size="19" text-anchor="start">ContactPhone : string</text>
+<text x="37" y="586" font-size="19" text-anchor="start">Status : string</text>
+<text x="37" y="607" font-size="19" text-anchor="start">QRToken : string</text>
+<text x="37" y="628" font-size="19" text-anchor="start">ArrivedAt : DateTime?</text>
+<text x="37" y="649" font-size="19" text-anchor="start">CreatedAt : DateTime</text>
+<rect x="442" y="430" width="327" height="171" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="445" y="433" width="321" height="48" fill="#cfe2f3"/>
+<line x1="442" y1="484" x2="769" y2="484" stroke="#444" stroke-width="2"/>
+<text x="605.5" y="466" font-size="27" font-weight="bold" text-anchor="middle">Student : User</text>
+<text x="454" y="506" font-size="19" text-anchor="start">StudentNo : string</text>
+<text x="454" y="527" font-size="19" text-anchor="start">Gender : string</text>
+<text x="454" y="548" font-size="19" text-anchor="start">GraduationDate : DateOnly</text>
+<text x="454" y="569" font-size="19" text-anchor="start">NoShowCount : int</text>
+<text x="454" y="590" font-size="19" text-anchor="start">BookingBannedUntil : DateTime?</text>
+<rect x="942" y="447" width="257" height="171" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="945" y="450" width="251" height="48" fill="#d9ead3"/>
+<line x1="942" y1="501" x2="1199" y2="501" stroke="#444" stroke-width="2"/>
+<text x="1070.5" y="483" font-size="27" font-weight="bold" text-anchor="middle">RoomSwap</text>
+<text x="954" y="523" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="954" y="544" font-size="19" text-anchor="start">RequesterId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="954" y="565" font-size="19" text-anchor="start">TargetStudentId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="954" y="586" font-size="19" text-anchor="start">Status : string</text>
+<text x="954" y="607" font-size="19" text-anchor="start">RequestedAt : DateTime</text>
+<rect x="17" y="865" width="248" height="129" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="20" y="868" width="242" height="48" fill="#fce5cd"/>
+<line x1="17" y1="919" x2="265" y2="919" stroke="#444" stroke-width="2"/>
+<text x="141.0" y="901" font-size="27" font-weight="bold" text-anchor="middle">Visitor</text>
+<text x="29" y="941" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="29" y="962" font-size="19" text-anchor="start">VisitRequestId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="29" y="983" font-size="19" text-anchor="start">Name : string</text>
+<rect x="476" y="782" width="260" height="297" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="479" y="785" width="254" height="48" fill="#d9ead3"/>
+<line x1="476" y1="836" x2="736" y2="836" stroke="#444" stroke-width="2"/>
+<text x="606.0" y="818" font-size="27" font-weight="bold" text-anchor="middle">RoomApplication</text>
+<text x="488" y="858" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="488" y="879" font-size="19" text-anchor="start">StudentId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="488" y="900" font-size="19" text-anchor="start">RoomId : string <tspan font-weight="bold">[FK]</tspan></text>
+<text x="488" y="921" font-size="19" text-anchor="start">StartDate : DateOnly</text>
+<text x="488" y="942" font-size="19" text-anchor="start">EndDate : DateOnly</text>
+<text x="488" y="963" font-size="19" text-anchor="start">AppliedAt : DateTime</text>
+<text x="488" y="984" font-size="19" text-anchor="start">Status : string</text>
+<text x="488" y="1005" font-size="19" text-anchor="start">RejectReason : string?</text>
+<text x="488" y="1026" font-size="19" text-anchor="start">SignatureURL : string?</text>
+<text x="488" y="1047" font-size="19" text-anchor="start">CheckInAt : DateTime?</text>
+<text x="488" y="1068" font-size="19" text-anchor="start">CheckOutAt : DateTime?</text>
+<rect x="972" y="824" width="197" height="213" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="975" y="827" width="191" height="48" fill="#d9ead3"/>
+<line x1="972" y1="878" x2="1169" y2="878" stroke="#444" stroke-width="2"/>
+<text x="1070.5" y="860" font-size="27" font-weight="bold" text-anchor="middle">Room</text>
+<text x="984" y="900" font-size="19" text-anchor="start">Id : string <tspan font-weight="bold">[PK]</tspan></text>
+<text x="984" y="921" font-size="19" text-anchor="start">UnitId : string <tspan font-weight="bold">[FK]</tspan></text>
+<text x="984" y="942" font-size="19" text-anchor="start">RoomNo : string</text>
+<text x="984" y="963" font-size="19" text-anchor="start">Size : string</text>
+<text x="984" y="984" font-size="19" text-anchor="start">Rent : decimal</text>
+<text x="984" y="1005" font-size="19" text-anchor="start">PhotoURL : string</text>
+<text x="984" y="1026" font-size="19" text-anchor="start">Status : string</text>
+<rect x="1430" y="855" width="211" height="150" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="1433" y="858" width="205" height="48" fill="#d9ead3"/>
+<line x1="1430" y1="909" x2="1641" y2="909" stroke="#444" stroke-width="2"/>
+<text x="1535.5" y="891" font-size="27" font-weight="bold" text-anchor="middle">Unit</text>
+<text x="1442" y="931" font-size="19" text-anchor="start">Id : string <tspan font-weight="bold">[PK]</tspan></text>
+<text x="1442" y="952" font-size="19" text-anchor="start">BlockId : string <tspan font-weight="bold">[FK]</tspan></text>
+<text x="1442" y="973" font-size="19" text-anchor="start">Floor : int</text>
+<text x="1442" y="994" font-size="19" text-anchor="start">UnitNo : string</text>
+<rect x="1455" y="1248" width="161" height="129" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="1458" y="1251" width="155" height="48" fill="#d9ead3"/>
+<line x1="1455" y1="1302" x2="1616" y2="1302" stroke="#444" stroke-width="2"/>
+<text x="1535.5" y="1284" font-size="27" font-weight="bold" text-anchor="middle">Block</text>
+<text x="1467" y="1324" font-size="19" text-anchor="start">Id : string <tspan font-weight="bold">[PK]</tspan></text>
+<text x="1467" y="1345" font-size="19" text-anchor="start">Name : string</text>
+<text x="1467" y="1366" font-size="19" text-anchor="start">Gender : string</text>
+<rect x="9" y="1207" width="263" height="213" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="12" y="1210" width="257" height="48" fill="#e4d7ef"/>
+<line x1="9" y1="1261" x2="272" y2="1261" stroke="#444" stroke-width="2"/>
+<text x="140.5" y="1243" font-size="27" font-weight="bold" text-anchor="middle">FacilityBooking</text>
+<text x="21" y="1283" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="21" y="1304" font-size="19" text-anchor="start">StudentId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="21" y="1325" font-size="19" text-anchor="start">TimeSlotId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="21" y="1346" font-size="19" text-anchor="start">BookingDate : DateOnly</text>
+<text x="21" y="1367" font-size="19" text-anchor="start">Status : string</text>
+<text x="21" y="1388" font-size="19" text-anchor="start">CheckedInAt : DateTime?</text>
+<text x="21" y="1409" font-size="19" text-anchor="start">CreatedAt : DateTime</text>
+<rect x="490" y="1196" width="231" height="234" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="493" y="1199" width="225" height="48" fill="#fce5cd"/>
+<line x1="490" y1="1250" x2="721" y2="1250" stroke="#444" stroke-width="2"/>
+<text x="605.5" y="1232" font-size="27" font-weight="bold" text-anchor="middle">Bill</text>
+<text x="502" y="1272" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="502" y="1293" font-size="19" text-anchor="start">ApplicationId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="502" y="1314" font-size="19" text-anchor="start">BillingMonth : string</text>
+<text x="502" y="1335" font-size="19" text-anchor="start">Amount : decimal</text>
+<text x="502" y="1356" font-size="19" text-anchor="start">LateFine : decimal</text>
+<text x="502" y="1377" font-size="19" text-anchor="start">IssuedAt : DateTime</text>
+<text x="502" y="1398" font-size="19" text-anchor="start">DueDate : DateOnly</text>
+<text x="502" y="1419" font-size="19" text-anchor="start">Status : string</text>
+<rect x="942" y="1228" width="257" height="171" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="945" y="1231" width="251" height="48" fill="#d9ead3"/>
+<line x1="942" y1="1282" x2="1199" y2="1282" stroke="#444" stroke-width="2"/>
+<text x="1070.5" y="1264" font-size="27" font-weight="bold" text-anchor="middle">ContractRenewal</text>
+<text x="954" y="1304" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="954" y="1325" font-size="19" text-anchor="start">ApplicationId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="954" y="1346" font-size="19" text-anchor="start">NewEndDate : DateOnly</text>
+<text x="954" y="1367" font-size="19" text-anchor="start">Status : string</text>
+<text x="954" y="1388" font-size="19" text-anchor="start">RequestedAt : DateTime</text>
+<rect x="31" y="1547" width="219" height="150" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="34" y="1550" width="213" height="48" fill="#e4d7ef"/>
+<line x1="31" y1="1601" x2="250" y2="1601" stroke="#444" stroke-width="2"/>
+<text x="140.5" y="1583" font-size="27" font-weight="bold" text-anchor="middle">TimeSlot</text>
+<text x="43" y="1623" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="43" y="1644" font-size="19" text-anchor="start">FacilityId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="43" y="1665" font-size="19" text-anchor="start">StartTime : TimeOnly</text>
+<text x="43" y="1686" font-size="19" text-anchor="start">EndTime : TimeOnly</text>
+<rect x="465" y="1537" width="282" height="171" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="468" y="1540" width="276" height="48" fill="#fce5cd"/>
+<line x1="465" y1="1591" x2="747" y2="1591" stroke="#444" stroke-width="2"/>
+<text x="606.0" y="1573" font-size="27" font-weight="bold" text-anchor="middle">Payment</text>
+<text x="477" y="1613" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="477" y="1634" font-size="19" text-anchor="start">BillId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="477" y="1655" font-size="19" text-anchor="start">Amount : decimal</text>
+<text x="477" y="1676" font-size="19" text-anchor="start">PaidAt : DateTime</text>
+<text x="477" y="1697" font-size="19" text-anchor="start">PayPalTransactionId : string</text>
+<rect x="42" y="1807" width="197" height="171" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="45" y="1810" width="191" height="48" fill="#e4d7ef"/>
+<line x1="42" y1="1861" x2="239" y2="1861" stroke="#444" stroke-width="2"/>
+<text x="140.5" y="1843" font-size="27" font-weight="bold" text-anchor="middle">Facility</text>
+<text x="54" y="1883" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="54" y="1904" font-size="19" text-anchor="start">Name : string</text>
+<text x="54" y="1925" font-size="19" text-anchor="start">Type : string</text>
+<text x="54" y="1946" font-size="19" text-anchor="start">Status : string</text>
+<text x="54" y="1967" font-size="19" text-anchor="start">Description : string</text>
+<rect x="505" y="1828" width="201" height="129" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="508" y="1831" width="195" height="48" fill="#e4d7ef"/>
+<line x1="505" y1="1882" x2="706" y2="1882" stroke="#444" stroke-width="2"/>
+<text x="605.5" y="1864" font-size="27" font-weight="bold" text-anchor="middle">FacilityPhoto</text>
+<text x="517" y="1904" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
+<text x="517" y="1925" font-size="19" text-anchor="start">FacilityId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="517" y="1946" font-size="19" text-anchor="start">PhotoURL : string</text>
+<text x="1165" y="1590" font-size="27" font-weight="bold">Owner</text>
+<rect x="1162" y="1612" width="36" height="36" fill="#cfe2f3"/>
+<text x="1210" y="1638" font-size="22">Tan Jun Yuing</text>
+<rect x="1162" y="1658" width="36" height="36" fill="#d9ead3"/>
+<text x="1210" y="1684" font-size="22">Lai Zheng Xiang</text>
+<rect x="1162" y="1704" width="36" height="36" fill="#fce5cd"/>
+<text x="1210" y="1730" font-size="22">Nelson Henry</text>
+<rect x="1162" y="1750" width="36" height="36" fill="#e4d7ef"/>
+<text x="1210" y="1776" font-size="22">Desmond Ong Li Heng</text>
+</svg>
