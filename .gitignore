@@ -496,3 +496,6 @@ $RECYCLE.BIN/
 # Personal secrets (Google login, PayPal, email passwords) - never commit
 appsettings.*.local.json
 secrets.json
+
+# Uploaded profile photos (created at runtime by Helper.SavePhoto; never commit)
+StudentHostelSystem/wwwroot/photos/
