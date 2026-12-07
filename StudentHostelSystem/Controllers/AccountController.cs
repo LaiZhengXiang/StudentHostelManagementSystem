@@ -9,8 +9,18 @@ using System.Text.RegularExpressions;
 
 namespace StudentHostelSystem.Controllers;
 
-public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Controller
+public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfiguration cfg) : Controller
 {
+    // Login lockout rules, read from appsettings.json ("Login" section)
+    private int MaxAttempts => cfg.GetValue("Login:MaxAttempts", 3);
+    private TimeSpan LockoutTime => TimeSpan.FromSeconds(cfg.GetValue("Login:LockoutSeconds", 900));
+
+    // 10 seconds -> "10 seconds", 900 seconds -> "15 minutes"
+    private static string Describe(TimeSpan t) =>
+        t.TotalSeconds < 60
+            ? $"{Math.Ceiling(t.TotalSeconds)} seconds"
+            : $"{Math.Ceiling(t.TotalMinutes)} minutes";
+
     // GET: Account/Login
     public IActionResult Login(string? returnURL)
     {
@@ -42,20 +52,19 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
 
         if (u == null)
         {
-            ModelState.AddModelError("", "Invalid email / Student ID or password.");
+            ModelState.AddModelError("", "Incorrect email/student ID or password.");
         }
         else if (!u.IsActive)
         {
-            ModelState.AddModelError("", "Your account is inactive. Please contact the hostel office.");
+            ModelState.AddModelError("", "This account has been deactivated. Please contact the hostel office.");
         }
         else if (u.LockoutEnd.HasValue && u.LockoutEnd.Value > DateTime.Now)
         {
-            var mins = Math.Max(1, (int)Math.Ceiling((u.LockoutEnd.Value - DateTime.Now).TotalMinutes));
-            ModelState.AddModelError("", $"Account locked due to 3 failed login attempts. Try again in {mins} minute(s) (at {u.LockoutEnd.Value:h:mm tt}).");
+            ModelState.AddModelError("", $"Too many failed attempts. Please try again in {Describe(u.LockoutEnd.Value - DateTime.Now)}.");
         }
         else if (string.IsNullOrWhiteSpace(u.PasswordHash))
         {
-            ModelState.AddModelError("", "This account uses Google Sign-In. Please click Continue with Google or use Forgot Password to set a password.");
+            ModelState.AddModelError("", "This account signs in with Google. Use \"Continue with Google\", or reset your password to create one.");
         }
         else if (!hp.VerifyPassword(u.PasswordHash, vm.Password))
         {
@@ -66,15 +75,15 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             }
 
             u.FailedLoginCount++;
-            if (u.FailedLoginCount >= 3)
+            if (u.FailedLoginCount >= MaxAttempts)
             {
-                u.LockoutEnd = DateTime.Now.AddMinutes(15);
-                ModelState.AddModelError("", "Too many failed attempts (3/3). Account locked for 15 minutes.");
+                u.LockoutEnd = DateTime.Now.Add(LockoutTime);
+                ModelState.AddModelError("", $"Too many failed attempts. Your account is locked for {Describe(LockoutTime)}.");
             }
             else
             {
-                var remaining = 3 - u.FailedLoginCount;
-                ModelState.AddModelError("", $"Invalid email / Student ID or password. {remaining} attempt(s) remaining before lockout.");
+                var remaining = MaxAttempts - u.FailedLoginCount;
+                ModelState.AddModelError("", $"Incorrect email/student ID or password. {remaining} attempt(s) left.");
             }
             db.SaveChanges();
         }
