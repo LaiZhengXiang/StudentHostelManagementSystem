@@ -149,7 +149,10 @@
 
     <div class="sidebar-footer">
         <a class="sidebar-link @Active("Account")" asp-controller="Account" asp-action="UpdateProfile"><i class="bi bi-person-circle"></i> My Profile</a>
-        <a class="sidebar-link" asp-controller="Account" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> Logout</a>
+        @* Logout is a POST form (with anti-forgery token), not a link *@
+        <form method="post" asp-controller="Account" asp-action="Logout">
+            <button type="submit" class="sidebar-link w-100 border-0 bg-transparent text-start"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </form>
     </div>
 </aside>
 <div class="sidebar-backdrop" data-sidebar-toggle></div>

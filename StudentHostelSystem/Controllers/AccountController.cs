@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -281,13 +282,21 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         return View(vm);
     }
 
-    // GET: Account/Logout
+    // POST: Account/Logout
+    // POST + anti-forgery token, so another website cannot log the user out with a hidden link.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
         await hp.SignOutAsync();
         TempData["Info"] = "You have been logged out.";
         return RedirectToAction("Index", "Home");
     }
+
+    // The logged-in account no longer exists: clear the login cookie and go to the Login page.
+    private SignOutResult SignOutToLogin() =>
+        SignOut(new AuthenticationProperties { RedirectUri = Url.Action(nameof(Login)) },
+                CookieAuthenticationDefaults.AuthenticationScheme);
 
     // GET: Account/AccessDenied
     public IActionResult AccessDenied()
@@ -527,7 +536,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
     public IActionResult UpdatePassword()
     {
         var u = db.Users.Find(User.GetUserId());
-        if (u == null) return RedirectToAction(nameof(Logout));
+        if (u == null) return SignOutToLogin();
 
         return View(new UpdatePasswordVM
         {
@@ -542,7 +551,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
     public IActionResult UpdatePassword(UpdatePasswordVM vm)
     {
         var u = db.Users.Find(User.GetUserId());
-        if (u == null) return RedirectToAction(nameof(Logout));
+        if (u == null) return SignOutToLogin();
 
         var hasPassword = !string.IsNullOrWhiteSpace(u.PasswordHash);
         vm.HasPassword = hasPassword;
@@ -576,7 +585,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
     public IActionResult UpdateProfile()
     {
         var u = db.Users.Find(User.GetUserId());
-        if (u == null) return RedirectToAction(nameof(Logout));
+        if (u == null) return SignOutToLogin();
 
         var rawPhone = u is Student st ? st.Phone : u is Admin ad ? ad.Phone : "";
         var (countryCode, localNumber) = hp.SplitPhone(rawPhone);
@@ -614,7 +623,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
     public async Task<IActionResult> UpdateProfile(UpdateProfileVM vm)
     {
         var u = db.Users.Find(User.GetUserId());
-        if (u == null) return RedirectToAction(nameof(Logout));
+        if (u == null) return SignOutToLogin();
 
         if (vm.Photo != null)
         {
