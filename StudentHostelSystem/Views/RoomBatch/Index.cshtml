@@ -1,0 +1,54 @@
+@* Batch Room Creation - step 1: upload (PIC: Lai Zheng Xiang) *@
+@model RoomBatchVM
+@{
+    ViewData["Title"] = "Batch Upload Rooms";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-filetype-csv"></i> Batch Upload Rooms (CSV)
+                <a asp-action="Sample" class="btn btn-outline-primary btn-sm ms-auto">
+                    <i class="bi bi-download me-1"></i>Download Sample CSV
+                </a>
+            </div>
+
+            <p class="text-muted small mb-2">
+                Upload a CSV file with one room per line. You'll see a preview first, and nothing is saved until you confirm.
+                Units that don't exist yet are created automatically, but the <b>block must already exist</b>.
+            </p>
+
+            <div class="table-responsive mb-3">
+                <table class="table table-sm table-bordered small mb-0">
+                    <thead class="table-light">
+                        <tr><th>Column</th><th>Example</th><th>Rule</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>BlockId</td><td>A</td><td>An existing block</td></tr>
+                        <tr><td>Floor</td><td>3</td><td>1 to 50</td></tr>
+                        <tr><td>UnitNo</td><td>1</td><td>1 to 99</td></tr>
+                        <tr><td>RoomNo</td><td>A</td><td>One letter</td></tr>
+                        <tr><td>Size</td><td>Double</td><td>Single or Double</td></tr>
+                        <tr><td>Rent</td><td>350</td><td>RM 50 to 5000</td></tr>
+                        <tr><td>Status</td><td>Available</td><td>Available or Maintenance (optional, default Available)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            @* enctype is needed to upload a file *@
+            <form method="post" asp-action="Preview" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label asp-for="File" class="form-label"></label>
+                    <input asp-for="File" type="file" accept=".csv" class="form-control" />
+                    <div class="form-text">.csv only, max 1MB, up to 500 rooms.</div>
+                    <span asp-validation-for="File" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-eye me-1"></i>Upload &amp; Preview
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

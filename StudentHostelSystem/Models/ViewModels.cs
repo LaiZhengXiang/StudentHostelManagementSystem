@@ -520,3 +520,37 @@ public class RoomVM
     // Current photo file name, only used to show it on the Edit page
     public string? PhotoURL { get; set; }
 }
+
+// Room/Batch: the CSV upload form
+public class RoomBatchVM
+{
+    [Required(ErrorMessage = "Please choose a CSV file.")]
+    [DisplayName("CSV File")]
+    public IFormFile? File { get; set; }
+}
+
+// One line of the uploaded CSV, after checking (shown in the preview table)
+public class RoomCsvRow
+{
+    public int Line { get; set; }                  // line number in the file, for error messages
+
+    // Values exactly as typed in the CSV
+    public string BlockId { get; set; } = "";
+    public string Floor { get; set; } = "";
+    public string UnitNo { get; set; } = "";
+    public string RoomNo { get; set; } = "";
+    public string Size { get; set; } = "";
+    public string Rent { get; set; } = "";
+    public string Status { get; set; } = "";
+
+    // Worked out from the values above (only when they are valid)
+    public string UnitId { get; set; } = "";       // e.g. "A-03-01"
+    public string RoomId { get; set; } = "";       // e.g. "A-03-01-A"
+    public bool NewUnit { get; set; }              // true = this unit doesn't exist yet and will be created
+    public int FloorValue { get; set; }
+    public int UnitNoValue { get; set; }
+    public decimal RentValue { get; set; }
+
+    public List<string> Errors { get; set; } = [];
+    public bool IsValid => Errors.Count == 0;
+}
