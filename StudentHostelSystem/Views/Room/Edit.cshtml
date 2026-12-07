@@ -1,0 +1,36 @@
+@* Room Maintenance - edit (PIC: Lai Zheng Xiang) *@
+@model RoomVM
+@{
+    var id = $"{Model.UnitId}-{Model.RoomNo}";
+    ViewData["Title"] = $"Edit Room {id}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-pencil-square"></i> Edit Room @id
+                <a asp-action="Index" asp-route-unitId="@Model.UnitId" class="link"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+            </div>
+
+            <form method="post" asp-action="Edit" asp-route-id="@id" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                @* The ID can't change. Plain hidden inputs (not asp-for), so the
+                   "already exists" [Remote] check doesn't run on the edit page. *@
+                <input type="hidden" name="UnitId" value="@Model.UnitId" />
+                <input type="hidden" name="RoomNo" value="@Model.RoomNo" />
+                <div class="mb-3">
+                    <label class="form-label">Room ID</label>
+                    <input class="form-control" value="@id" disabled />
+                </div>
+
+                <partial name="_RoomDetails" model="Model" />
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Save Changes
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

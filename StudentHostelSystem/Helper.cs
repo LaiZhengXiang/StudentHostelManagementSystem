@@ -162,7 +162,8 @@ public class Helper(IWebHostEnvironment en, IHttpContextAccessor ct, IConfigurat
         return "";
     }
 
-    public string SavePhoto(IFormFile f, string folder)
+    // width/height: profile photos use the default 200x200; room photos pass 800x600
+    public string SavePhoto(IFormFile f, string folder, int width = 200, int height = 200)
     {
         var dir = Path.Combine(en.WebRootPath, folder);
         Directory.CreateDirectory(dir);
@@ -172,7 +173,7 @@ public class Helper(IWebHostEnvironment en, IHttpContextAccessor ct, IConfigurat
 
         var options = new ResizeOptions
         {
-            Size = new(200, 200),
+            Size = new(width, height),
             Mode = ResizeMode.Crop,
         };
 

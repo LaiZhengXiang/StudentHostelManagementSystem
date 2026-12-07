@@ -80,7 +80,9 @@
                         <td>@u.Block.Name</td>
                         <td class="text-center">@u.Floor</td>
                         <td class="text-center">@u.UnitNo</td>
-                        <td class="text-center">@u.Rooms.Count</td>
+                        <td class="text-center">
+                            <a asp-controller="Room" asp-action="Index" asp-route-unitId="@u.Id" title="View rooms in Unit @u.Id">@u.Rooms.Count</a>
+                        </td>
                         <td class="text-end text-nowrap">
                             @if (hasRooms)
                             {

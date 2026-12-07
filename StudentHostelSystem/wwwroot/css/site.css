@@ -321,3 +321,12 @@ a { text-decoration: none; }
     align-items: center;
     transition: color .15s ease;
 }
+
+/* Room Maintenance (PIC: Lai Zheng Xiang) */
+.upload-box-room { width: 240px; height: 160px; }
+.room-thumb { width: 64px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.room-thumb-placeholder {
+    width: 64px; height: 44px; border-radius: 8px; flex-shrink: 0;
+    background: var(--shms-bg); color: var(--shms-muted);
+    display: inline-grid; place-items: center;
+}

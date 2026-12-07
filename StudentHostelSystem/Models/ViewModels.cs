@@ -484,3 +484,39 @@ public class UnitVM
     [DisplayName("Unit No")]
     public int? UnitNo { get; set; }
 }
+
+// Used by both Room/Create and Room/Edit.
+// The room ID is the unit ID + room letter: "A-03-01" + "A" -> "A-03-01-A"
+public class RoomVM
+{
+    [Required(ErrorMessage = "Please choose a unit.")]
+    [DisplayName("Unit")]
+    public string UnitId { get; set; } = "";
+
+    [Required(ErrorMessage = "Room No is required.")]
+    [RegularExpression("^[A-Za-z]$", ErrorMessage = "Room No must be one letter, e.g. A.")]
+    [Remote("CheckRoom", "Room", AdditionalFields = "UnitId",
+            ErrorMessage = "This room already exists.")]   // AJAX check while typing
+    [DisplayName("Room No")]
+    public string RoomNo { get; set; } = "";
+
+    [Required(ErrorMessage = "Please choose a room size.")]
+    [RegularExpression("^(Single|Double)$", ErrorMessage = "Please choose Single or Double.")]
+    [DisplayName("Room Size")]
+    public string Size { get; set; } = "Single";
+
+    [Required(ErrorMessage = "Monthly rent is required.")]
+    [Range(50, 5000, ErrorMessage = "Rent must be between RM 50 and RM 5,000.")]
+    [DisplayName("Monthly Rent (RM)")]
+    public decimal? Rent { get; set; }
+
+    [Required(ErrorMessage = "Please choose a status.")]
+    [RegularExpression("^(Available|Maintenance)$", ErrorMessage = "Please choose Available or Maintenance.")]
+    public string Status { get; set; } = "Available";
+
+    [DisplayName("Room Photo")]
+    public IFormFile? Photo { get; set; }
+
+    // Current photo file name, only used to show it on the Edit page
+    public string? PhotoURL { get; set; }
+}

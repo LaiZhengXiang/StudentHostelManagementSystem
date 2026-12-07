@@ -499,3 +499,6 @@ secrets.json
 
 # Uploaded profile photos (created at runtime by Helper.SavePhoto; never commit)
 StudentHostelSystem/wwwroot/photos/
+
+# Uploaded room photos (created at runtime by RoomController; never commit)
+StudentHostelSystem/wwwroot/rooms/

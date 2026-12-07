@@ -46,7 +46,7 @@ public class BlockController(DB db) : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Create(BlockVM vm)
     {
-        var id = vm.Id.Trim().ToUpper();   // "a" -> "A"
+        var id = (vm.Id ?? "").Trim().ToUpper();   // "a" -> "A" (an empty box arrives as null)
 
         // [Remote] only runs in the browser, so check again on the server
         if (ModelState.IsValid(nameof(BlockVM.Id)) && db.Blocks.Any(b => b.Id == id))
