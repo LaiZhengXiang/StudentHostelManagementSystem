@@ -39,11 +39,14 @@ public class CountryPhoneAttribute : ValidationAttribute, IClientModelValidator
 
 public class LoginVM
 {
-    [Required, StringLength(100)]
+    [Required(ErrorMessage = "Enter your email or student ID.")]
+    [StringLength(100, ErrorMessage = "Email or student ID is too long.")]
     [DisplayName("Email or Student ID")]
     public string EmailOrStudentId { get; set; } = "";
 
-    [Required, StringLength(100, MinimumLength = 5), DataType(DataType.Password)]
+    // No length rule on login: like most sites, a wrong password just says "incorrect".
+    [Required(ErrorMessage = "Enter your password.")]
+    [DataType(DataType.Password)]
     public string Password { get; set; } = "";
 
     [DisplayName("Remember Me")]
@@ -52,36 +55,36 @@ public class LoginVM
 
 public class RegisterVM
 {
-    [Required, StringLength(100), EmailAddress]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
     [Remote("CheckEmail", "Account", ErrorMessage = "Email is already registered.")]
     public string Email { get; set; } = "";
 
-    [Required, StringLength(100)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Full Name")]
     public string Name { get; set; } = "";
 
-    [Required, RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
+    [Required(ErrorMessage = "{0} is required."), RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
     public string Gender { get; set; } = "M";
 
-    [Required, DataType(DataType.Date)]
+    [Required(ErrorMessage = "{0} is required."), DataType(DataType.Date)]
     [DisplayName("Expected Graduation Date")]
     public DateOnly GraduationDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddYears(3));
 
-    [Required, StringLength(5)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(5, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Country")]
     public string PhoneCountry { get; set; } = "MY";
 
-    [Required, StringLength(18)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(18, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [CountryPhone]
     [DisplayName("Phone Number")]
     public string PhoneNumber { get; set; } = "";
 
-    [Required, StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]
     [DataType(DataType.Password)]
     public string Password { get; set; } = "";
 
-    [Required, StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]
     [Compare(nameof(Password), ErrorMessage = "Passwords do not match.")]
     [DataType(DataType.Password)]
@@ -94,35 +97,35 @@ public class RegisterVM
 
 public class VerifyEmailVM
 {
-    [Required, EmailAddress]
+    [Required(ErrorMessage = "{0} is required."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
     public string Email { get; set; } = "";
 
-    [Required, RegularExpression(@"^\d{6}$", ErrorMessage = "Enter the 6-digit OTP code sent to your email.")]
+    [Required(ErrorMessage = "{0} is required."), RegularExpression(@"^\d{6}$", ErrorMessage = "Enter the 6-digit OTP code sent to your email.")]
     [DisplayName("6-Digit OTP Code")]
     public string Code { get; set; } = "";
 }
 
 public class GoogleRegisterVM
 {
-    [Required, StringLength(100), EmailAddress]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
     public string Email { get; set; } = "";
 
-    [Required, StringLength(100)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Full Name")]
     public string Name { get; set; } = "";
 
-    [Required, RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
+    [Required(ErrorMessage = "{0} is required."), RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
     public string Gender { get; set; } = "M";
 
-    [Required, DataType(DataType.Date)]
+    [Required(ErrorMessage = "{0} is required."), DataType(DataType.Date)]
     [DisplayName("Expected Graduation Date")]
     public DateOnly GraduationDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddYears(3));
 
-    [Required, StringLength(5)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(5, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Country")]
     public string PhoneCountry { get; set; } = "MY";
 
-    [Required, StringLength(18)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(18, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [CountryPhone]
     [DisplayName("Phone Number")]
     public string PhoneNumber { get; set; } = "";
@@ -132,17 +135,17 @@ public class UpdatePasswordVM
 {
     public bool HasPassword { get; set; } = true;
 
-    [StringLength(100, MinimumLength = 5), DataType(DataType.Password)]
+    [DataType(DataType.Password)]
     [DisplayName("Current Password")]
     public string? Current { get; set; }
 
-    [Required, StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]
     [DataType(DataType.Password)]
     [DisplayName("New Password")]
     public string New { get; set; } = "";
 
-    [Required, StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]
     [Compare(nameof(New), ErrorMessage = "Passwords do not match.")]
     [DataType(DataType.Password)]
@@ -157,15 +160,15 @@ public class UpdateProfileVM
     public string? IdentifierLabel { get; set; }
     public string? IdentifierValue { get; set; }
 
-    [Required, StringLength(100)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Full Name")]
     public string Name { get; set; } = "";
 
-    [Required, StringLength(5)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(5, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Country")]
     public string PhoneCountry { get; set; } = "MY";
 
-    [Required, StringLength(18)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(18, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [CountryPhone]
     [DisplayName("Phone Number")]
     public string PhoneNumber { get; set; } = "";
@@ -185,25 +188,25 @@ public class UpdateProfileVM
 
 public class ResetPasswordVM
 {
-    [Required, StringLength(100), EmailAddress]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
     public string Email { get; set; } = "";
 }
 
 public class ResetPasswordConfirmVM
 {
-    [Required, EmailAddress]
+    [Required(ErrorMessage = "{0} is required."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
     public string Email { get; set; } = "";
 
-    [Required]
+    [Required(ErrorMessage = "{0} is required.")]
     public string Token { get; set; } = "";
 
-    [Required, StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]
     [DataType(DataType.Password)]
     [DisplayName("New Password")]
     public string NewPassword { get; set; } = "";
 
-    [Required, StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]
     [Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match.")]
     [DataType(DataType.Password)]
@@ -217,37 +220,37 @@ public class ResetPasswordConfirmVM
 
 public class StudentCreateVM
 {
-    [Required, StringLength(100), EmailAddress]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
     [Remote("CheckEmail", "Account", ErrorMessage = "Email is already registered.")]
     public string Email { get; set; } = "";
 
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Student No (auto-generated if blank)")]
     [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Student No must be 5-20 letters/digits.")]
     [Remote("CheckStudentNo", "Account", ErrorMessage = "Student No is already registered.")]
     public string? StudentNo { get; set; }
 
-    [Required, StringLength(100)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Full Name")]
     public string Name { get; set; } = "";
 
-    [Required, RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
+    [Required(ErrorMessage = "{0} is required."), RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
     public string Gender { get; set; } = "M";
 
-    [Required, DataType(DataType.Date)]
+    [Required(ErrorMessage = "{0} is required."), DataType(DataType.Date)]
     [DisplayName("Graduation Date")]
     public DateOnly GraduationDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddYears(3));
 
-    [Required, StringLength(5)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(5, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Country")]
     public string PhoneCountry { get; set; } = "MY";
 
-    [Required, StringLength(18)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(18, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [CountryPhone]
     [DisplayName("Phone Number")]
     public string PhoneNumber { get; set; } = "";
 
-    [Required, StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]
     [DataType(DataType.Password)]
     public string Password { get; set; } = "";
@@ -266,31 +269,31 @@ public class StudentEditVM
 {
     public int Id { get; set; }
 
-    [Required, EmailAddress]
+    [Required(ErrorMessage = "{0} is required."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
     public string Email { get; set; } = "";
 
-    [Required, StringLength(20)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(20, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Student No")]
     [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Student No must be 5-20 letters/digits.")]
     [Remote("CheckStudentNo", "Account", AdditionalFields = nameof(Id), ErrorMessage = "Student No is already registered.")]
     public string StudentNo { get; set; } = "";
 
-    [Required, StringLength(100)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Full Name")]
     public string Name { get; set; } = "";
 
-    [Required, RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
+    [Required(ErrorMessage = "{0} is required."), RegularExpression(@"^(M|F)$", ErrorMessage = "Please select Male or Female.")]
     public string Gender { get; set; } = "M";
 
-    [Required, DataType(DataType.Date)]
+    [Required(ErrorMessage = "{0} is required."), DataType(DataType.Date)]
     [DisplayName("Graduation Date")]
     public DateOnly GraduationDate { get; set; } = DateOnly.FromDateTime(DateTime.Today.AddYears(3));
 
-    [Required, StringLength(5)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(5, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Country")]
     public string PhoneCountry { get; set; } = "MY";
 
-    [Required, StringLength(18)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(18, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [CountryPhone]
     [DisplayName("Phone Number")]
     public string PhoneNumber { get; set; } = "";
@@ -324,30 +327,30 @@ public class StudentEditVM
 
 public class AdminCreateVM
 {
-    [Required, StringLength(100), EmailAddress]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
     [Remote("CheckEmail", "Account", ErrorMessage = "Email is already registered.")]
     public string Email { get; set; } = "";
 
-    [StringLength(20)]
+    [StringLength(20, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Admin / Staff No (auto-generated if blank)")]
     [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Staff No must be 5-20 letters/digits.")]
     [Remote("CheckStaffNo", "Account", ErrorMessage = "Staff No is already registered.")]
     public string? StaffNo { get; set; }
 
-    [Required, StringLength(100)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Full Name")]
     public string Name { get; set; } = "";
 
-    [Required, StringLength(5)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(5, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Country")]
     public string PhoneCountry { get; set; } = "MY";
 
-    [Required, StringLength(18)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(18, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [CountryPhone]
     [DisplayName("Phone Number")]
     public string PhoneNumber { get; set; } = "";
 
-    [Required, StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]
     [DataType(DataType.Password)]
     public string Password { get; set; } = "";
@@ -363,24 +366,24 @@ public class AdminEditVM
 {
     public int Id { get; set; }
 
-    [Required, EmailAddress]
+    [Required(ErrorMessage = "{0} is required."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
     public string Email { get; set; } = "";
 
-    [Required, StringLength(20)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(20, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Admin / Staff No")]
     [RegularExpression(@"^[A-Za-z0-9\-]{5,20}$", ErrorMessage = "Staff No must be 5-20 letters/digits.")]
     [Remote("CheckStaffNo", "Account", AdditionalFields = nameof(Id), ErrorMessage = "Staff No is already registered.")]
     public string StaffNo { get; set; } = "";
 
-    [Required, StringLength(100)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Full Name")]
     public string Name { get; set; } = "";
 
-    [Required, StringLength(5)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(5, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [DisplayName("Country")]
     public string PhoneCountry { get; set; } = "MY";
 
-    [Required, StringLength(18)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(18, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     [CountryPhone]
     [DisplayName("Phone Number")]
     public string PhoneNumber { get; set; } = "";
@@ -414,19 +417,19 @@ public class AnnouncementVM
 {
     public int Id { get; set; }
 
-    [Required, StringLength(120)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(120, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     public string Title { get; set; } = "";
 
-    [Required, StringLength(2000)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(2000, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     public string Content { get; set; } = "";
 
-    [Required, StringLength(30)]
+    [Required(ErrorMessage = "{0} is required."), StringLength(30, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
     public string Category { get; set; } = "General";
 
     [DisplayName("Published")]
     public bool IsPublished { get; set; } = true;
 
-    [Required, DataType(DataType.DateTime)]
+    [Required(ErrorMessage = "{0} is required."), DataType(DataType.DateTime)]
     [DisplayName("Publish Date & Time")]
     public DateTime PublishAt { get; set; } = DateTime.Now;
 

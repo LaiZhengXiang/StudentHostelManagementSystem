@@ -9,8 +9,41 @@ using System.Text.RegularExpressions;
 
 namespace StudentHostelSystem.Controllers;
 
-public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Controller
+public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfiguration cfg) : Controller
 {
+    // Login lockout rules, read from appsettings.json ("Login" section)
+    private int MaxAttempts => cfg.GetValue("Login:MaxAttempts", 3);
+    private TimeSpan LockoutTime => TimeSpan.FromSeconds(cfg.GetValue("Login:LockoutSeconds", 900));
+
+    // Minimum wait between two OTP / reset emails, so nobody can flood an inbox
+    // (appsettings.json "Email:CooldownSeconds")
+    private TimeSpan EmailCooldown => TimeSpan.FromSeconds(cfg.GetValue("Email:CooldownSeconds", 60));
+
+    // How long this user must still wait before we send another email of this kind.
+    // Each email creates a UserToken, and the time it was sent = ExpiresAt - how long it is valid for.
+    private TimeSpan WaitBeforeNextEmail(int userId, string purpose, TimeSpan validFor)
+    {
+        var lastExpiry = db.UserTokens
+            .Where(t => t.UserId == userId && t.Purpose == purpose)
+            .Max(t => (DateTime?)t.ExpiresAt);
+        if (lastExpiry == null) return TimeSpan.Zero;   // never sent one
+
+        var wait = lastExpiry.Value - validFor + EmailCooldown - DateTime.Now;
+        return wait > TimeSpan.Zero ? wait : TimeSpan.Zero;
+    }
+
+    // 10 seconds -> "10 seconds", 900 seconds -> "15 minutes"
+    private static string Describe(TimeSpan t)
+    {
+        if (t.TotalSeconds < 60)
+        {
+            var s = (int)Math.Ceiling(t.TotalSeconds);
+            return s == 1 ? "1 second" : $"{s} seconds";
+        }
+        var m = (int)Math.Ceiling(t.TotalMinutes);
+        return m == 1 ? "1 minute" : $"{m} minutes";
+    }
+
     // GET: Account/Login
     public IActionResult Login(string? returnURL)
     {
@@ -42,20 +75,19 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
 
         if (u == null)
         {
-            ModelState.AddModelError("", "Invalid email / Student ID or password.");
+            ModelState.AddModelError("", "Incorrect email/student ID or password.");
         }
         else if (!u.IsActive)
         {
-            ModelState.AddModelError("", "Your account is inactive. Please contact the hostel office.");
+            ModelState.AddModelError("", "This account has been deactivated. Please contact the hostel office.");
         }
         else if (u.LockoutEnd.HasValue && u.LockoutEnd.Value > DateTime.Now)
         {
-            var mins = Math.Max(1, (int)Math.Ceiling((u.LockoutEnd.Value - DateTime.Now).TotalMinutes));
-            ModelState.AddModelError("", $"Account locked due to 3 failed login attempts. Try again in {mins} minute(s) (at {u.LockoutEnd.Value:h:mm tt}).");
+            ModelState.AddModelError("", $"Too many failed attempts. Please try again in {Describe(u.LockoutEnd.Value - DateTime.Now)}.");
         }
         else if (string.IsNullOrWhiteSpace(u.PasswordHash))
         {
-            ModelState.AddModelError("", "This account uses Google Sign-In. Please click Continue with Google or use Forgot Password to set a password.");
+            ModelState.AddModelError("", "This account signs in with Google. Use \"Continue with Google\", or reset your password to create one.");
         }
         else if (!hp.VerifyPassword(u.PasswordHash, vm.Password))
         {
@@ -66,15 +98,15 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             }
 
             u.FailedLoginCount++;
-            if (u.FailedLoginCount >= 3)
+            if (u.FailedLoginCount >= MaxAttempts)
             {
-                u.LockoutEnd = DateTime.Now.AddMinutes(15);
-                ModelState.AddModelError("", "Too many failed attempts (3/3). Account locked for 15 minutes.");
+                u.LockoutEnd = DateTime.Now.Add(LockoutTime);
+                ModelState.AddModelError("", $"Too many failed attempts. Your account is locked for {Describe(LockoutTime)}.");
             }
             else
             {
-                var remaining = 3 - u.FailedLoginCount;
-                ModelState.AddModelError("", $"Invalid email / Student ID or password. {remaining} attempt(s) remaining before lockout.");
+                var remaining = MaxAttempts - u.FailedLoginCount;
+                ModelState.AddModelError("", $"Incorrect email/student ID or password. {remaining} attempt(s) left.");
             }
             db.SaveChanges();
         }
@@ -476,6 +508,13 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             return RedirectToAction(nameof(Login));
         }
 
+        var wait = WaitBeforeNextEmail(u.Id, "EmailVerification", TimeSpan.FromMinutes(15));
+        if (wait > TimeSpan.Zero)
+        {
+            TempData["Info"] = $"Please wait {Describe(wait)} before requesting a new code.";
+            return RedirectToAction(nameof(VerifyEmail), new { email = u.Email });
+        }
+
         var sent = await SendVerificationOtpAsync(u);
         TempData["Info"] = sent
             ? $"A new 6-digit OTP has been sent to {u.Email}."
@@ -715,7 +754,11 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
         var email = vm.Email.Trim().ToLowerInvariant();
         var u = db.Users.FirstOrDefault(x => x.Email == email);
 
-        if (u != null && u.IsActive)
+        // Too soon after the last reset email? Skip sending, but show the same message
+        // below, so the page never reveals whether this email has an account.
+        var tooSoon = u != null && WaitBeforeNextEmail(u.Id, "ResetPassword", TimeSpan.FromMinutes(30)) > TimeSpan.Zero;
+
+        if (u != null && u.IsActive && !tooSoon)
         {
             var oldTokens = db.UserTokens
                 .Where(t => t.UserId == u.Id && t.Purpose == "ResetPassword" && !t.IsUsed)
@@ -772,7 +815,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             }
         }
 
-        TempData["Info"] = "If an active account exists for that email, a password reset link has been sent to your inbox.";
+        TempData["Info"] = $"If an account exists for that email, we've sent a password reset link. Didn't get it? Check your spam folder, or try again in {Describe(EmailCooldown)}.";
         return RedirectToAction(nameof(ResetPassword));
     }
 
