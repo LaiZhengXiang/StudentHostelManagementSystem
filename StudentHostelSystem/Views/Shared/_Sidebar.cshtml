@@ -34,14 +34,14 @@
             <li class="menu-label">Hostel</li>
             @* PIC: Lai Zheng Xiang - Block, Unit & Room Maintenance *@
             <li>
-                <a class="sidebar-link" data-bs-toggle="collapse" href="#mRoomMaint" role="button" aria-expanded="@Expanded("Block", "Unit", "Room")">
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#mRoomMaint" role="button" aria-expanded="@Expanded("Block", "Unit", "Room", "RoomBatch")">
                     <i class="bi bi-building-fill-gear"></i> Room Maintenance <i class="bi bi-chevron-right chevron"></i>
                 </a>
-                <ul class="sidebar-sub collapse @Show("Block", "Unit", "Room")" id="mRoomMaint">
+                <ul class="sidebar-sub collapse @Show("Block", "Unit", "Room", "RoomBatch")" id="mRoomMaint">
                     <li><a class="@Active("Block")" asp-controller="Block" asp-action="Index">Blocks</a></li>
                     <li><a class="@Active("Unit")" asp-controller="Unit" asp-action="Index">Units</a></li>
                     <li><a class="@Active("Room")" asp-controller="Room" asp-action="Index">Rooms</a></li>
-                    <li><a href="#">Batch Upload (CSV)</a></li>
+                    <li><a class="@Active("RoomBatch")" asp-controller="RoomBatch" asp-action="Index">Batch Upload (CSV)</a></li>
                 </ul>
             </li>
             @* PIC: Lai Zheng Xiang - Room Application & Check-In / Check-Out *@
