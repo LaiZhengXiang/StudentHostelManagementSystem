@@ -15,40 +15,15 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<UserToken> UserTokens { get; set; }
     public DbSet<Announcement> Announcements { get; set; }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
-    {
-        base.OnModelCreating(modelBuilder);
-
-        modelBuilder.Entity<User>()
-            .HasIndex(u => u.Email)
-            .IsUnique();
-
-        modelBuilder.Entity<Student>()
-            .HasIndex(s => s.StudentNo)
-            .IsUnique();
-
-        modelBuilder.Entity<Admin>()
-            .HasIndex(a => a.StaffNo)
-            .IsUnique();
-
-        modelBuilder.Entity<UserToken>()
-            .HasOne(t => t.User)
-            .WithMany(u => u.Tokens)
-            .HasForeignKey(t => t.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<Announcement>()
-            .HasOne(a => a.Admin)
-            .WithMany(ad => ad.Announcements)
-            .HasForeignKey(a => a.AdminId)
-            .OnDelete(DeleteBehavior.Restrict);
-    }
+    // No OnModelCreating / Fluent API: the spec requires data annotations.
+    // Unique indexes use [Index] on the class, delete rules use [DeleteBehavior] on the navigation.
 }
 
 // =====================================================================
 // Security, Admin & Student Maintenance, Announcements (Tan Jun Yuing)
 // =====================================================================
 
+[Index(nameof(Email), IsUnique = true)]   // no two users can share an email
 public class User
 {
     public int Id { get; set; }
@@ -87,6 +62,7 @@ public class User
     public List<UserToken> Tokens { get; set; } = [];
 }
 
+[Index(nameof(StaffNo), IsUnique = true)]
 public class Admin : User
 {
     public Admin()
@@ -100,6 +76,7 @@ public class Admin : User
     public List<Announcement> Announcements { get; set; } = [];
 }
 
+[Index(nameof(StudentNo), IsUnique = true)]
 public class Student : User
 {
     public Student()
@@ -164,5 +141,7 @@ public class Announcement
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     [ForeignKey(nameof(AdminId))]
+    // Restrict = an admin who still has announcements cannot be deleted
+    [DeleteBehavior(DeleteBehavior.Restrict)]
     public Admin Admin { get; set; } = null!;
 }
