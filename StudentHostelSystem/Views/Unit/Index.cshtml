@@ -1,0 +1,122 @@
+@* Unit Maintenance - list (PIC: Lai Zheng Xiang) *@
+@model IPagedList<Unit>
+@{
+    ViewData["Title"] = "Units";
+    var blocks = (List<SelectListItem>)ViewBag.Blocks;
+
+    var pagerOptions = new PagedListRenderOptions
+    {
+        UlElementClasses = ["pagination", "pagination-sm", "mb-0"],
+        LiElementClasses = ["page-item"],
+        PageClasses = ["page-link"],
+        ActiveLiElementClass = "active",
+    };
+}
+
+<div class="shms-card">
+    <div class="shms-card-title">
+        <i class="bi bi-door-closed-fill"></i> Unit Maintenance
+        <a asp-action="Create" asp-route-blockId="@ViewBag.BlockId" class="btn btn-primary btn-sm ms-auto">
+            <i class="bi bi-plus-lg me-1"></i>Add Unit
+        </a>
+    </div>
+
+    @* Filters: reloads this page with ?blockId=A&floor=3 *@
+    <form method="get" asp-action="Index" class="row g-2 mb-3">
+        <div class="col-sm-6 col-md-4">
+            <select name="blockId" class="form-select" onchange="this.form.submit()">
+                <option value="">All Blocks</option>
+                @foreach (var b in blocks)
+                {
+                    <option value="@b.Value" selected="@(b.Value == ViewBag.BlockId)">@b.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-3 col-md-2">
+            <input type="number" name="floor" value="@ViewBag.Floor" min="1" max="50" class="form-control" placeholder="Floor" />
+        </div>
+        <div class="col-sm-3 col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary flex-grow-1">
+                <i class="bi bi-search me-1"></i>Filter
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Reset">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </form>
+
+    <div class="d-flex justify-content-between small text-muted mb-2">
+        <span>Showing @Model.Count of @Model.TotalItemCount unit(s)</span>
+        @if (Model.PageCount > 1)
+        {
+            <span>Page @Model.PageNumber of @Model.PageCount</span>
+        }
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle table-hover">
+            <thead>
+                <tr>
+                    <th>Unit ID</th>
+                    <th>Block</th>
+                    <th class="text-center">Floor</th>
+                    <th class="text-center">Unit No</th>
+                    <th class="text-center">Rooms</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No units found.</td>
+                    </tr>
+                }
+                @foreach (var u in Model)
+                {
+                    var hasRooms = u.Rooms.Count > 0;
+                    <tr>
+                        <td class="fw-semibold">@u.Id</td>
+                        <td>@u.Block.Name</td>
+                        <td class="text-center">@u.Floor</td>
+                        <td class="text-center">@u.UnitNo</td>
+                        <td class="text-center">
+                            <a asp-controller="Room" asp-action="Index" asp-route-unitId="@u.Id" title="View rooms in Unit @u.Id">@u.Rooms.Count</a>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (hasRooms)
+                            {
+                                @* A unit with rooms can't be edited: the room IDs are built from the unit ID *@
+                                <button class="btn btn-sm btn-outline-secondary" disabled title="Has rooms, can't edit">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                            }
+                            else
+                            {
+                                <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            }
+                            <form method="post" asp-action="Delete" asp-route-id="@u.Id" class="d-inline"
+                                  onsubmit="return confirm('Delete Unit @u.Id? This cannot be undone.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.PageCount > 1)
+    {
+        <div class="mt-3 d-flex justify-content-end">
+            @Html.PagedListPager(
+                Model,
+                page => Url.Action("Index", new { blockId = ViewBag.BlockId, floor = ViewBag.Floor, page })!,
+                pagerOptions)
+        </div>
+    }
+</div>

@@ -437,3 +437,86 @@ public class AnnouncementVM
     [DisplayName("Expiry Date & Time (optional)")]
     public DateTime? ExpireAt { get; set; }
 }
+
+// =====================================================================
+// Block, Unit & Room Maintenance ViewModels (PIC: Lai Zheng Xiang)
+// =====================================================================
+
+// Used by both Block/Create and Block/Edit
+public class BlockVM
+{
+    [Required(ErrorMessage = "Block ID is required.")]
+    [RegularExpression(@"^[A-Za-z]{1,2}$", ErrorMessage = "Block ID must be 1 or 2 letters, e.g. A.")]
+    [Remote("CheckId", "Block", ErrorMessage = "This Block ID already exists.")]   // AJAX check while typing
+    [DisplayName("Block ID")]
+    public string Id { get; set; } = "";
+
+    [Required(ErrorMessage = "Block name is required.")]
+    [StringLength(50, ErrorMessage = "Block name can't be longer than 50 characters.")]
+    [DisplayName("Block Name")]
+    public string Name { get; set; } = "";
+
+    [Required(ErrorMessage = "Please choose Male or Female.")]
+    [RegularExpression("^(M|F)$", ErrorMessage = "Please choose Male or Female.")]
+    [DisplayName("For")]
+    public string Gender { get; set; } = "";
+}
+
+// Used by both Unit/Create and Unit/Edit.
+// The unit ID is built from these 3 fields: Block "A", floor 3, unit 1 -> "A-03-01"
+public class UnitVM
+{
+    // Empty when adding; holds the current ID when editing
+    public string? OldId { get; set; }
+
+    [Required(ErrorMessage = "Please choose a block.")]
+    [DisplayName("Block")]
+    public string BlockId { get; set; } = "";
+
+    [Required(ErrorMessage = "Floor is required.")]
+    [Range(1, 50, ErrorMessage = "Floor must be between 1 and 50.")]
+    public int? Floor { get; set; }
+
+    [Required(ErrorMessage = "Unit No is required.")]
+    [Range(1, 99, ErrorMessage = "Unit No must be between 1 and 99.")]
+    [Remote("CheckUnit", "Unit", AdditionalFields = "BlockId,Floor,OldId",
+            ErrorMessage = "This unit already exists.")]   // AJAX check while typing
+    [DisplayName("Unit No")]
+    public int? UnitNo { get; set; }
+}
+
+// Used by both Room/Create and Room/Edit.
+// The room ID is the unit ID + room letter: "A-03-01" + "A" -> "A-03-01-A"
+public class RoomVM
+{
+    [Required(ErrorMessage = "Please choose a unit.")]
+    [DisplayName("Unit")]
+    public string UnitId { get; set; } = "";
+
+    [Required(ErrorMessage = "Room No is required.")]
+    [RegularExpression("^[A-Za-z]$", ErrorMessage = "Room No must be one letter, e.g. A.")]
+    [Remote("CheckRoom", "Room", AdditionalFields = "UnitId",
+            ErrorMessage = "This room already exists.")]   // AJAX check while typing
+    [DisplayName("Room No")]
+    public string RoomNo { get; set; } = "";
+
+    [Required(ErrorMessage = "Please choose a room size.")]
+    [RegularExpression("^(Single|Double)$", ErrorMessage = "Please choose Single or Double.")]
+    [DisplayName("Room Size")]
+    public string Size { get; set; } = "Single";
+
+    [Required(ErrorMessage = "Monthly rent is required.")]
+    [Range(50, 5000, ErrorMessage = "Rent must be between RM 50 and RM 5,000.")]
+    [DisplayName("Monthly Rent (RM)")]
+    public decimal? Rent { get; set; }
+
+    [Required(ErrorMessage = "Please choose a status.")]
+    [RegularExpression("^(Available|Maintenance)$", ErrorMessage = "Please choose Available or Maintenance.")]
+    public string Status { get; set; } = "Available";
+
+    [DisplayName("Room Photo")]
+    public IFormFile? Photo { get; set; }
+
+    // Current photo file name, only used to show it on the Edit page
+    public string? PhotoURL { get; set; }
+}

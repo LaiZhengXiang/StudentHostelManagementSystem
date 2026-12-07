@@ -1,0 +1,55 @@
+@* Unit form fields, shared by Create and Edit (PIC: Lai Zheng Xiang) *@
+@model UnitVM
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+<input asp-for="OldId" type="hidden" />
+
+<div class="mb-3">
+    <label asp-for="BlockId" class="form-label"></label>
+    <select asp-for="BlockId" asp-items="ViewBag.Blocks" class="form-select">
+        <option value="">-- Choose a block --</option>
+    </select>
+    <span asp-validation-for="BlockId" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="Floor" class="form-label"></label>
+        <input asp-for="Floor" type="number" class="form-control" placeholder="e.g. 3" />
+        <span asp-validation-for="Floor" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="UnitNo" class="form-label"></label>
+        <input asp-for="UnitNo" type="number" class="form-control" placeholder="e.g. 1" />
+        <span asp-validation-for="UnitNo" class="text-danger small"></span>
+    </div>
+</div>
+
+@* Live preview of the ID that will be saved *@
+<div class="alert alert-light border small mb-4">
+    Unit ID will be: <b id="unitIdPreview">-</b>
+</div>
+
+<script>
+    // Shows the unit ID as the admin types, e.g. A + 3 + 1 -> "A-03-01"
+    function previewUnitId() {
+        const block = $('#BlockId').val();
+        const floor = $('#Floor').val();
+        const unit = $('#UnitNo').val();
+        const pad = n => String(n).padStart(2, '0');
+        $('#unitIdPreview').text(block && floor && unit ? `${block}-${pad(floor)}-${pad(unit)}` : '-');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        $('#BlockId, #Floor, #UnitNo').on('input change', previewUnitId);
+        previewUnitId();
+
+        // Block or floor changed: run the "already exists" check on Unit No again
+        $('#BlockId, #Floor').on('change', () => {
+            if ($('#UnitNo').val()) {
+                $('#UnitNo').removeData('previousValue').valid();
+            }
+        });
+    });
+</script>

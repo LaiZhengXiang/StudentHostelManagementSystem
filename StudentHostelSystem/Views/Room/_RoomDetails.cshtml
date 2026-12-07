@@ -1,0 +1,63 @@
+@* Size, rent, status and photo fields, shared by Create and Edit (PIC: Lai Zheng Xiang) *@
+@model RoomVM
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="Size" class="form-label d-block"></label>
+        <div class="form-check form-check-inline">
+            <input asp-for="Size" type="radio" value="Single" id="sizeSingle" class="form-check-input" />
+            <label for="sizeSingle" class="form-check-label">Single <span class="text-muted small">(1 student)</span></label>
+        </div>
+        <div class="form-check form-check-inline">
+            <input asp-for="Size" type="radio" value="Double" id="sizeDouble" class="form-check-input" />
+            <label for="sizeDouble" class="form-check-label">Double <span class="text-muted small">(2 students)</span></label>
+        </div>
+        <span asp-validation-for="Size" class="text-danger small d-block"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="Rent" class="form-label"></label>
+        <div class="input-group">
+            <span class="input-group-text">RM</span>
+            <input asp-for="Rent" type="number" step="0.01" class="form-control" placeholder="e.g. 350" />
+        </div>
+        <span asp-validation-for="Rent" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Status" class="form-label"></label>
+    <select asp-for="Status" class="form-select">
+        <option value="Available">Available</option>
+        <option value="Maintenance">Under Maintenance (students can't apply)</option>
+    </select>
+    <span asp-validation-for="Status" class="text-danger small"></span>
+</div>
+
+<div class="mb-4">
+    <label asp-for="Photo" class="form-label d-block"></label>
+    <div class="d-flex align-items-center gap-3">
+        @* Click the box to pick a photo; site.js shows a preview straight away *@
+        <label class="upload-box upload-box-room" title="Click to choose JPG/PNG (max 1MB)">
+            <input asp-for="Photo" accept="image/jpeg,image/png" hidden />
+            @if (!string.IsNullOrEmpty(Model.PhotoURL))
+            {
+                <img src="~/rooms/@Model.PhotoURL" alt="Room photo" />
+                <span class="upload-placeholder d-none"><i class="bi bi-camera-fill fs-3"></i></span>
+            }
+            else
+            {
+                <img src="" alt="" class="d-none" />
+                <span class="upload-placeholder"><i class="bi bi-camera-fill fs-3"></i></span>
+            }
+        </label>
+        <span class="small text-muted">
+            Optional. JPG or PNG, max 1MB.<br />
+            Saved as 800 x 600.
+            @if (!string.IsNullOrEmpty(Model.PhotoURL))
+            {
+                <br /><text>Pick a new photo to replace the current one.</text>
+            }
+        </span>
+    </div>
+    <span asp-validation-for="Photo" class="text-danger small d-block mt-1"></span>
+</div>

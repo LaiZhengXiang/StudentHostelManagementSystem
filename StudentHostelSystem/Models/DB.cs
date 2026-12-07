@@ -15,6 +15,11 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<UserToken> UserTokens { get; set; }
     public DbSet<Announcement> Announcements { get; set; }
 
+    // Block, Unit & Room Maintenance (PIC: Lai Zheng Xiang)
+    public DbSet<Block> Blocks { get; set; }
+    public DbSet<Unit> Units { get; set; }
+    public DbSet<Room> Rooms { get; set; }
+
     // No OnModelCreating / Fluent API: the spec requires data annotations.
     // Unique indexes use [Index] on the class, delete rules use [DeleteBehavior] on the navigation.
 }
@@ -144,4 +149,75 @@ public class Announcement
     // Restrict = an admin who still has announcements cannot be deleted
     [DeleteBehavior(DeleteBehavior.Restrict)]
     public Admin Admin { get; set; } = null!;
+}
+
+// =====================================================================
+// Block, Unit & Room Maintenance (Lai Zheng Xiang)
+// ID format: Block "A" -> Unit "A-03-01" (floor 3, unit 01) -> Room "A-03-01-A"
+// =====================================================================
+
+public class Block
+{
+    [Key, MaxLength(2)]
+    public string Id { get; set; } = "";           // e.g. "A"
+
+    [MaxLength(50)]
+    public string Name { get; set; } = "";         // e.g. "Block A"
+
+    [MaxLength(1)]
+    public string Gender { get; set; } = "M";      // "M" or "F" (same codes as Student.Gender)
+
+    public List<Unit> Units { get; set; } = [];
+}
+
+public class Unit
+{
+    [Key, MaxLength(8)]
+    public string Id { get; set; } = "";           // e.g. "A-03-01"
+
+    [MaxLength(2)]
+    public string BlockId { get; set; } = "";
+
+    public int Floor { get; set; }                 // e.g. 3
+
+    [MaxLength(2)]
+    public string UnitNo { get; set; } = "";       // e.g. "01"
+
+    [ForeignKey(nameof(BlockId))]
+    // Restrict = a block that still has units cannot be deleted
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public Block Block { get; set; } = null!;
+
+    public List<Room> Rooms { get; set; } = [];
+}
+
+public class Room
+{
+    [Key, MaxLength(10)]
+    public string Id { get; set; } = "";           // e.g. "A-03-01-A"
+
+    [MaxLength(8)]
+    public string UnitId { get; set; } = "";
+
+    [MaxLength(1)]
+    public string RoomNo { get; set; } = "";       // e.g. "A"
+
+    [MaxLength(6)]
+    public string Size { get; set; } = "Single";   // "Single" (1 student) or "Double" (2 students)
+
+    [Precision(8, 2)]
+    public decimal Rent { get; set; }              // monthly rent in RM
+
+    [MaxLength(100)]
+    public string PhotoURL { get; set; } = "";
+
+    // Set by admin: "Available" or "Maintenance".
+    // "Full" is NOT stored: it is counted from approved applications.
+    [MaxLength(11)]
+    public string Status { get; set; } = "Available";
+
+    [ForeignKey(nameof(UnitId))]
+    // Restrict = a unit that still has rooms cannot be deleted
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public Unit Unit { get; set; } = null!;
 }

@@ -67,6 +67,95 @@ namespace StudentHostelSystem.Migrations
                     b.ToTable("Announcements");
                 });
 
+            modelBuilder.Entity("StudentHostelSystem.Models.Block", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<string>("Gender")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .HasColumnType("nvarchar(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Blocks");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Room", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("PhotoURL")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("Rent")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<string>("RoomNo")
+                        .IsRequired()
+                        .HasMaxLength(1)
+                        .HasColumnType("nvarchar(1)");
+
+                    b.Property<string>("Size")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("nvarchar(6)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
+
+                    b.Property<string>("UnitId")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UnitId");
+
+                    b.ToTable("Rooms");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Unit", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
+                    b.Property<string>("BlockId")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<int>("Floor")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UnitNo")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlockId");
+
+                    b.ToTable("Units");
+                });
+
             modelBuilder.Entity("StudentHostelSystem.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -231,6 +320,28 @@ namespace StudentHostelSystem.Migrations
                     b.Navigation("Admin");
                 });
 
+            modelBuilder.Entity("StudentHostelSystem.Models.Room", b =>
+                {
+                    b.HasOne("StudentHostelSystem.Models.Unit", "Unit")
+                        .WithMany("Rooms")
+                        .HasForeignKey("UnitId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Unit", b =>
+                {
+                    b.HasOne("StudentHostelSystem.Models.Block", "Block")
+                        .WithMany("Units")
+                        .HasForeignKey("BlockId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Block");
+                });
+
             modelBuilder.Entity("StudentHostelSystem.Models.UserToken", b =>
                 {
                     b.HasOne("StudentHostelSystem.Models.User", "User")
@@ -240,6 +351,16 @@ namespace StudentHostelSystem.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Block", b =>
+                {
+                    b.Navigation("Units");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Unit", b =>
+                {
+                    b.Navigation("Rooms");
                 });
 
             modelBuilder.Entity("StudentHostelSystem.Models.User", b =>

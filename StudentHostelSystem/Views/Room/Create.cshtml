@@ -1,0 +1,68 @@
+@* Room Maintenance - add (PIC: Lai Zheng Xiang) *@
+@model RoomVM
+@{
+    ViewData["Title"] = "Add Room";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-plus-square-fill"></i> Add Room
+                <a asp-action="Index" class="link"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+            </div>
+
+            @* enctype is needed to upload a file *@
+            <form method="post" asp-action="Create" enctype="multipart/form-data">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-8">
+                        <label asp-for="UnitId" class="form-label"></label>
+                        <select asp-for="UnitId" asp-items="ViewBag.Units" class="form-select">
+                            <option value="">-- Choose a unit --</option>
+                        </select>
+                        <span asp-validation-for="UnitId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-4">
+                        <label asp-for="RoomNo" class="form-label"></label>
+                        <input asp-for="RoomNo" class="form-control text-uppercase" maxlength="1" placeholder="e.g. A" data-trim />
+                        <span asp-validation-for="RoomNo" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                @* Live preview of the ID that will be saved *@
+                <div class="alert alert-light border small mb-3">
+                    Room ID will be: <b id="roomIdPreview">-</b>
+                </div>
+
+                <partial name="_RoomDetails" model="Model" />
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Create Room
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Shows the room ID as the admin types, e.g. A-03-01 + a -> "A-03-01-A"
+        function previewRoomId() {
+            const unit = $('#UnitId').val();
+            const room = $('#RoomNo').val().trim().toUpperCase();
+            $('#roomIdPreview').text(unit && room ? `${unit}-${room}` : '-');
+        }
+
+        $('#UnitId, #RoomNo').on('input change', previewRoomId);
+        previewRoomId();
+
+        // Unit changed: run the "already exists" check on Room No again
+        $('#UnitId').on('change', () => {
+            if ($('#RoomNo').val()) {
+                $('#RoomNo').removeData('previousValue').valid();
+            }
+        });
+    </script>
+}
