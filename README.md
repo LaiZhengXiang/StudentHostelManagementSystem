@@ -2,8 +2,7 @@
 
 BMIT2023 Web and Mobile Systems assignment — RSD2(S2) Group 1.
 
-> **Using AI to help you code?** Give it [AGENTS.md](AGENTS.md) first. It lists the team rules (ERD, no Fluent API, no Identity, Git workflow).
-> The ERD is in [docs/erd/ERD.png](docs/erd/ERD.png).
+> The agreed entity diagram (ERD) is in [docs/erd/ERD.png](docs/erd/ERD.png). Entity and field names must match it.
 
 .NET 10 · ASP.NET Core MVC · EF Core (code-first, data annotations) · SQL Server Express LocalDB (file-based `DB.mdf`) · jQuery · Bootstrap
 
