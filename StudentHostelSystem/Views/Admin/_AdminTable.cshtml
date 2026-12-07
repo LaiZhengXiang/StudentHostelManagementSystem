@@ -1,0 +1,137 @@
+@model IPagedList<Admin>
+@{
+    string SortDir(string col) => ViewBag.Sort == col && ViewBag.Dir == "asc" ? "des" : "asc";
+    string SortIcon(string col) => ViewBag.Sort != col ? "" : ViewBag.Dir == "asc" ? " ↑" : " ↓";
+    var currentUserId = User.GetUserId();
+    var now = DateTime.Now;
+
+    var pagerOptions = new PagedListRenderOptions
+    {
+        UlElementClasses = ["pagination", "pagination-sm", "mb-0"],
+        LiElementClasses = ["page-item"],
+        PageClasses = ["page-link"],
+        ActiveLiElementClass = "active",
+        DisplayLinkToFirstPage = PagedListDisplayMode.IfNeeded,
+        DisplayLinkToLastPage = PagedListDisplayMode.IfNeeded,
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+    <span>Showing @Model.Count of @Model.TotalItemCount admin(s)</span>
+    @if (Model.PageCount > 1)
+    {
+        <span>Page @Model.PageNumber of @Model.PageCount</span>
+    }
+</div>
+
+<div class="table-responsive">
+    <table class="table align-middle table-hover">
+        <thead>
+            <tr>
+                <th>
+                    <a class="text-reset" data-ajax-link="#adminTable"
+                       href="@Url.Action("Index", new { search = ViewBag.Search, status = ViewBag.Status, sort = "StaffNo", dir = SortDir("StaffNo") })">
+                        Staff No@(SortIcon("StaffNo"))
+                    </a>
+                </th>
+                <th>
+                    <a class="text-reset" data-ajax-link="#adminTable"
+                       href="@Url.Action("Index", new { search = ViewBag.Search, status = ViewBag.Status, sort = "Name", dir = SortDir("Name") })">
+                        Admin@(SortIcon("Name"))
+                    </a>
+                </th>
+                <th>Phone</th>
+                <th>
+                    <a class="text-reset" data-ajax-link="#adminTable"
+                       href="@Url.Action("Index", new { search = ViewBag.Search, status = ViewBag.Status, sort = "Status", dir = SortDir("Status") })">
+                        Status@(SortIcon("Status"))
+                    </a>
+                </th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">No admins found.</td>
+                </tr>
+            }
+            @foreach (var a in Model)
+            {
+                var isSelf = a.Id == currentUserId;
+                var isLocked = a.LockoutEnd.HasValue && a.LockoutEnd.Value > now;
+                <tr>
+                    <td class="fw-semibold">@(a.StaffNo ?? "-")</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            @if (!string.IsNullOrEmpty(a.PhotoURL))
+                            {
+                                <img src="~/photos/@a.PhotoURL" alt="@a.Name" class="table-avatar" />
+                            }
+                            else
+                            {
+                                <span class="table-avatar-placeholder"><i class="bi bi-shield-fill"></i></span>
+                            }
+                            <div>
+                                <div class="fw-semibold">
+                                    @a.Name
+                                    @if (isSelf)
+                                    {
+                                        <span class="role-badge ms-1">You</span>
+                                    }
+                                </div>
+                                <div class="small text-muted">@a.Email</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>@a.Phone</td>
+                    <td>
+                        @if (a.IsActive)
+                        {
+                            <span class="badge text-bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary">Inactive</span>
+                        }
+                        @if (isLocked)
+                        {
+                            <span class="badge text-bg-danger">Locked</span>
+                        }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                        @if (!isSelf)
+                        {
+                            <form method="post" asp-action="ToggleStatus" asp-route-id="@a.Id" class="d-inline">
+                                <button type="submit" class="btn btn-sm @(a.IsActive ? "btn-outline-warning" : "btn-outline-success")"
+                                        title="@(a.IsActive ? "Deactivate" : "Activate")">
+                                    <i class="bi @(a.IsActive ? "bi-person-slash" : "bi-person-check")"></i>
+                                </button>
+                            </form>
+                            <form method="post" asp-action="Delete" asp-route-id="@a.Id" class="d-inline"
+                                  onsubmit="return confirm('Delete admin @a.Name? This cannot be undone.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.PageCount > 1)
+{
+    <div class="mt-3 d-flex justify-content-end">
+        @Html.PagedListPager(
+            Model,
+            page => Url.Action("Index", new { search = ViewBag.Search, status = ViewBag.Status, sort = ViewBag.Sort, dir = ViewBag.Dir, page })!,
+            pagerOptions)
+    </div>
+}

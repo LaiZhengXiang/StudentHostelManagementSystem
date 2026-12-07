@@ -29,7 +29,7 @@
         {
             @* ======================= ADMIN MENU ======================= *@
             <li><a class="sidebar-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
-            <li><a class="sidebar-link" href="#"><i class="bi bi-megaphone-fill"></i> Announcements</a></li> @* PIC: Tan Jun Yuing *@
+            <li><a class="sidebar-link @Active("Announcement")" asp-controller="Announcement" asp-action="Manage"><i class="bi bi-megaphone-fill"></i> Announcements</a></li> @* PIC: Tan Jun Yuing *@
 
             <li class="menu-label">Hostel</li>
             @* PIC: Lai Zheng Xiang - Block, Unit & Room Maintenance *@
@@ -96,14 +96,14 @@
 
             <li class="menu-label">Users</li>
             @* PIC: Tan Jun Yuing - Admin & Student Maintenance *@
-            <li><a class="sidebar-link" href="#"><i class="bi bi-people-fill"></i> Students</a></li>
-            <li><a class="sidebar-link" href="#"><i class="bi bi-shield-lock-fill"></i> Admins</a></li>
+            <li><a class="sidebar-link @Active("Student")" asp-controller="Student" asp-action="Index"><i class="bi bi-people-fill"></i> Students</a></li>
+            <li><a class="sidebar-link @Active("Admin")" asp-controller="Admin" asp-action="Index"><i class="bi bi-shield-lock-fill"></i> Admins</a></li>
         }
         else if (User.IsInRole("Student"))
         {
             @* ======================= STUDENT MENU ======================= *@
             <li><a class="sidebar-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a></li>
-            <li><a class="sidebar-link" href="#"><i class="bi bi-megaphone-fill"></i> Announcements</a></li> @* PIC: Tan Jun Yuing *@
+            <li><a class="sidebar-link @Active("Announcement")" asp-controller="Announcement" asp-action="Index"><i class="bi bi-megaphone-fill"></i> Announcements</a></li> @* PIC: Tan Jun Yuing *@
 
             <li class="menu-label">My Hostel</li>
             @* PIC: Lai Zheng Xiang - Room Listing, Application, Renewal, Swap, Check-Out *@
@@ -148,8 +148,11 @@
     </ul>
 
     <div class="sidebar-footer">
-        <a class="sidebar-link" href="#"><i class="bi bi-person-circle"></i> My Profile</a>
-        <a class="sidebar-link" href="#"><i class="bi bi-box-arrow-right"></i> Logout</a>
+        <a class="sidebar-link @Active("Account")" asp-controller="Account" asp-action="UpdateProfile"><i class="bi bi-person-circle"></i> My Profile</a>
+        @* Logout is a POST form (with anti-forgery token), not a link *@
+        <form method="post" asp-controller="Account" asp-action="Logout">
+            <button type="submit" class="sidebar-link w-100 border-0 bg-transparent text-start"><i class="bi bi-box-arrow-right"></i> Logout</button>
+        </form>
     </div>
 </aside>
 <div class="sidebar-backdrop" data-sidebar-toggle></div>

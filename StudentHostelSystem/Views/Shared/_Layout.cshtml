@@ -1,9 +1,17 @@
-﻿@{
+﻿@inject DB db
+@{
     // Only TWO roles: Admin (blue theme) and Student (teal theme, see site.css .theme-student).
     // Not logged in = NO role: user only sees the login / register screen (no sidebar, no menu).
     var loggedIn = User.Identity?.IsAuthenticated == true;
     var role = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Student") ? "Student" : "";
     var themeClass = role == "Student" ? "theme-student" : "theme-admin";
+    var currentUserId = loggedIn ? User.GetUserId() : 0;
+    var currentUser = currentUserId > 0 ? db.Users.Find(currentUserId) : null;
+    var displayName = currentUser?.Name ?? User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? User.Identity?.Name;
+    var now = DateTime.Now;
+    var activeAnnouncementCount = loggedIn
+        ? db.Announcements.Count(a => a.IsPublished && a.PublishAt <= now && (a.ExpireAt == null || a.ExpireAt >= now))
+        : 0;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -43,7 +51,7 @@
             </section>
 
             <main class="auth-main">
-                <div class="auth-top"><partial name="_PreviewSwitch" model="role" /></div>
+                <div class="auth-top"></div>
                 <div class="auth-box">
                     <partial name="_Flash" />
                     @RenderBody()
@@ -64,27 +72,37 @@
                 <h1 class="page-title">@ViewData["Title"]</h1>
 
                 <div class="topbar-actions">
-                    <partial name="_PreviewSwitch" model="role" />
-
-                    @* Placeholder: notifications will come later *@
-                    <a href="#" class="topbar-bell" aria-label="Notifications">
+                    <a asp-controller="Announcement" asp-action="Index" class="topbar-bell" aria-label="Announcements">
                         <i class="bi bi-bell"></i>
-                        <span class="badge rounded-pill bg-danger">3</span>
+                        @if (activeAnnouncementCount > 0)
+                        {
+                            <span class="badge rounded-pill bg-danger">@activeAnnouncementCount</span>
+                        }
                     </a>
 
-                    @* Security module: show the user's real photo here (PhotoURL) *@
                     <div class="dropdown">
                         <a href="#" class="topbar-user dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                            <span class="avatar"><i class="bi bi-person-fill"></i></span>
+                            @if (!string.IsNullOrEmpty(currentUser?.PhotoURL))
+                            {
+                                <img src="~/photos/@currentUser.PhotoURL" alt="@displayName" class="avatar" />
+                            }
+                            else
+                            {
+                                <span class="avatar"><i class="bi bi-person-fill"></i></span>
+                            }
                             <span class="d-none d-sm-inline">
-                                @User.Identity?.Name <span class="role-badge ms-1">@role</span>
+                                @displayName <span class="role-badge ms-1">@role</span>
                             </span>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                            <li><a class="dropdown-item" href="#"><i class="bi bi-person-circle me-2"></i>My Profile</a></li>
-                            <li><a class="dropdown-item" href="#"><i class="bi bi-key me-2"></i>Change Password</a></li>
+                            <li><a class="dropdown-item" asp-controller="Account" asp-action="UpdateProfile"><i class="bi bi-person-circle me-2"></i>My Profile</a></li>
+                            <li><a class="dropdown-item" asp-controller="Account" asp-action="UpdatePassword"><i class="bi bi-key me-2"></i>Change Password</a></li>
                             <li><hr class="dropdown-divider" /></li>
-                            <li><a class="dropdown-item text-danger" href="#"><i class="bi bi-box-arrow-right me-2"></i>Logout</a></li>
+                            <li>
+                                <form method="post" asp-controller="Account" asp-action="Logout">
+                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Logout</button>
+                                </form>
+                            </li>
                         </ul>
                     </div>
                 </div>

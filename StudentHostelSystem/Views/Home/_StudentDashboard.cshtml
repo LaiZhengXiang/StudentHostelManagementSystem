@@ -1,8 +1,11 @@
 @* STUDENT dashboard (teal theme). Shown by Index.cshtml.
    ALL DATA IS SAMPLE DATA - each module owner replaces their card with the logged-in student's real records. *@
 
+@{
+    var displayName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? User.Identity?.Name;
+}
 <section class="hero hero-sm mb-4">
-    <h1>Hi, @User.Identity?.Name 👋</h1>
+    <h1>Hi, @displayName 👋</h1>
     <p>Welcome to your hostel. Here is your room, bills and bookings at a glance.</p>
 </section>
 
