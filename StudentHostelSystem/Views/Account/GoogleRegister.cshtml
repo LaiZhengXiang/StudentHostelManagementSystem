@@ -1,0 +1,64 @@
+@model GoogleRegisterVM
+@{
+    ViewData["Title"] = "Complete Google Sign Up";
+    var yearPrefix = DateTime.Now.ToString("yy");
+}
+
+<h2 class="fw-bold mb-1">Complete Registration</h2>
+<p class="text-muted mb-3">Finish setting up your student hostel account using your Google account.</p>
+
+<div class="alert alert-light border small py-2 mb-3">
+    <i class="bi bi-magic me-1 text-primary"></i>
+    Your Student ID will be generated automatically (format: <strong>@(yearPrefix)PMRxxxxx</strong>).
+</div>
+
+<form method="post" asp-action="GoogleRegister" data-live-validate>
+    <input asp-for="Email" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+    <div class="mb-3">
+        <label class="form-label">Google Email</label>
+        <input value="@Model.Email" class="form-control" disabled />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" data-trim />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+            <label asp-for="Gender" class="form-label"></label>
+            <select asp-for="Gender" class="form-select">
+                <option value="M">Male</option>
+                <option value="F">Female</option>
+            </select>
+            <span asp-validation-for="Gender" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-6">
+            <label asp-for="GraduationDate" class="form-label"></label>
+            <input asp-for="GraduationDate" type="date" class="form-control" />
+            <span asp-validation-for="GraduationDate" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="mb-4">
+        <label asp-for="PhoneNumber" class="form-label"></label>
+        <div class="input-group">
+            <partial name="_PhoneCountryButton" model="Model.PhoneCountry" />
+            <input asp-for="PhoneNumber" class="form-control" placeholder="e.g. 12-3456789" data-trim />
+        </div>
+        <div class="form-text" data-phone-hint></div>
+        <span asp-validation-for="PhoneCountry" class="text-danger small d-block"></span>
+        <span asp-validation-for="PhoneNumber" class="text-danger small d-block"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-lg w-100 mb-3">
+        <i class="bi bi-google me-2"></i>Complete Student Sign Up
+    </button>
+</form>
+
+<p class="text-center small text-muted mb-0">
+    <a asp-action="Login">Cancel and return to Login</a>
+</p>
