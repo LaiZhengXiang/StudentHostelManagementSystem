@@ -1,7 +1,9 @@
 // "global using" = every .cs file in the project can use these namespaces without writing "using".
 global using StudentHostelSystem;
 global using StudentHostelSystem.Models;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,6 +34,23 @@ var authBuilder = builder.Services
         options.LoginPath = "/Account/Login";
         options.AccessDeniedPath = "/Account/AccessDenied";
         options.ExpireTimeSpan = TimeSpan.FromDays(7);
+
+        // On every request, check the logged-in user still exists and is still active.
+        // If an admin deactivates or deletes the account, the user is logged out immediately
+        // instead of staying logged in until the cookie expires (up to 7 days).
+        options.Events.OnValidatePrincipal = async ctx =>
+        {
+            var idText = ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            var db = ctx.HttpContext.RequestServices.GetRequiredService<DB>();
+            var active = int.TryParse(idText, out var id)
+                && await db.Users.AnyAsync(u => u.Id == id && u.IsActive);
+
+            if (!active)
+            {
+                ctx.RejectPrincipal();
+                await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
     })
     .AddCookie("External", options =>
     {
