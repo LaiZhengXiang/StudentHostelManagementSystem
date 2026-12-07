@@ -437,3 +437,27 @@ public class AnnouncementVM
     [DisplayName("Expiry Date & Time (optional)")]
     public DateTime? ExpireAt { get; set; }
 }
+
+// =====================================================================
+// Block, Unit & Room Maintenance ViewModels (PIC: Lai Zheng Xiang)
+// =====================================================================
+
+// Used by both Block/Create and Block/Edit
+public class BlockVM
+{
+    [Required(ErrorMessage = "Block ID is required.")]
+    [RegularExpression(@"^[A-Za-z]{1,2}$", ErrorMessage = "Block ID must be 1 or 2 letters, e.g. A.")]
+    [Remote("CheckId", "Block", ErrorMessage = "This Block ID already exists.")]   // AJAX check while typing
+    [DisplayName("Block ID")]
+    public string Id { get; set; } = "";
+
+    [Required(ErrorMessage = "Block name is required.")]
+    [StringLength(50, ErrorMessage = "Block name can't be longer than 50 characters.")]
+    [DisplayName("Block Name")]
+    public string Name { get; set; } = "";
+
+    [Required(ErrorMessage = "Please choose Male or Female.")]
+    [RegularExpression("^(M|F)$", ErrorMessage = "Please choose Male or Female.")]
+    [DisplayName("For")]
+    public string Gender { get; set; } = "";
+}

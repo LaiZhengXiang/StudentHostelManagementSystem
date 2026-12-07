@@ -38,7 +38,7 @@
                     <i class="bi bi-building-fill-gear"></i> Room Maintenance <i class="bi bi-chevron-right chevron"></i>
                 </a>
                 <ul class="sidebar-sub collapse @Show("Block", "Unit", "Room")" id="mRoomMaint">
-                    <li><a href="#">Blocks</a></li>
+                    <li><a class="@Active("Block")" asp-controller="Block" asp-action="Index">Blocks</a></li>
                     <li><a href="#">Units</a></li>
                     <li><a href="#">Rooms</a></li>
                     <li><a href="#">Batch Upload (CSV)</a></li>

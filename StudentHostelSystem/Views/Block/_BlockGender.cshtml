@@ -1,0 +1,17 @@
+@* Male / Female choice, shared by Create and Edit (PIC: Lai Zheng Xiang) *@
+@model BlockVM
+
+<div class="mb-4">
+    <label asp-for="Gender" class="form-label d-block"></label>
+    <div class="form-check form-check-inline">
+        <input asp-for="Gender" type="radio" value="M" id="genderM" class="form-check-input" />
+        <label for="genderM" class="form-check-label"><i class="bi bi-gender-male me-1"></i>Male students</label>
+    </div>
+    <div class="form-check form-check-inline">
+        <input asp-for="Gender" type="radio" value="F" id="genderF" class="form-check-input" />
+        <label for="genderF" class="form-check-label"><i class="bi bi-gender-female me-1"></i>Female students</label>
+    </div>
+    <div>
+        <span asp-validation-for="Gender" class="text-danger small"></span>
+    </div>
+</div>
