@@ -1,12 +1,18 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+using X.PagedList.Extensions;
 
 namespace StudentHostelSystem.Controllers;
 
-// Student: apply for a room, see my application, cancel it (PIC: Lai Zheng Xiang)
-[Authorize(Roles = "Student")]
-public class ApplicationController(DB db) : Controller
+// Room applications (PIC: Lai Zheng Xiang)
+// Student: apply, see my application, cancel, e-sign the agreement
+// Admin:   list applications, view detail, approve (emails PDF offer letter) or reject
+// Both:    download the offer letter PDF and see the signature
+[Authorize]
+public class ApplicationController(DB db, Helper hp, IWebHostEnvironment env) : Controller
 {
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
@@ -57,6 +63,7 @@ public class ApplicationController(DB db) : Controller
     }
 
     // GET: Application/Apply/A-03-01-A
+    [Authorize(Roles = "Student")]
     public IActionResult Apply(string id)
     {
         var student = db.Students.Find(User.GetUserId());
@@ -73,6 +80,7 @@ public class ApplicationController(DB db) : Controller
     // POST: Application/Apply
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Student")]
     public IActionResult Apply(ApplyVM vm)
     {
         var student = db.Students.Find(User.GetUserId());
@@ -133,6 +141,7 @@ public class ApplicationController(DB db) : Controller
     }
 
     // GET: Application  ("My Application")
+    [Authorize(Roles = "Student")]
     public IActionResult Index()
     {
         var studentId = User.GetUserId();
@@ -149,6 +158,7 @@ public class ApplicationController(DB db) : Controller
     // POST: Application/Cancel/5
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Student")]
     public IActionResult Cancel(int id)
     {
         // Only the student's own application, and only before check-in
@@ -170,4 +180,319 @@ public class ApplicationController(DB db) : Controller
 
         return RedirectToAction(nameof(Index));
     }
+
+    // ======================================================================
+    // E-signature (Student)
+    // ======================================================================
+
+    // Signatures are private, so they are kept outside wwwroot (no public URL)
+    private string SignatureFolder => Path.Combine(env.ContentRootPath, "App_Data", "signatures");
+
+    // GET: Application/Sign/5
+    [Authorize(Roles = "Student")]
+    public IActionResult Sign(int id)
+    {
+        var a = db.RoomApplications
+            .Include(a => a.Student)
+            .Include(a => a.Room).ThenInclude(r => r.Unit).ThenInclude(u => u.Block)
+            .FirstOrDefault(a => a.Id == id && a.StudentId == User.GetUserId());
+
+        if (a == null || a.Status != AppStatus.Approved)
+        {
+            TempData["Info"] = "There's no agreement waiting for your signature.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        ViewBag.App = a;
+        return View(new SignVM { Id = id });
+    }
+
+    // POST: Application/Sign
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Student")]
+    public IActionResult Sign(SignVM vm)
+    {
+        var a = db.RoomApplications
+            .Include(a => a.Student)
+            .Include(a => a.Room).ThenInclude(r => r.Unit).ThenInclude(u => u.Block)
+            .FirstOrDefault(a => a.Id == vm.Id && a.StudentId == User.GetUserId());
+
+        if (a == null || a.Status != AppStatus.Approved)
+        {
+            TempData["Info"] = "There's no agreement waiting for your signature.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        if (!vm.Agree)
+        {
+            ModelState.AddModelError("Agree", "Tick the box to agree to the terms.");
+        }
+
+        // The signature box sends a PNG picture as text: "data:image/png;base64,iVBOR..."
+        const string prefix = "data:image/png;base64,";
+        Image<Rgba32>? picture = null;
+        if (string.IsNullOrEmpty(vm.Signature) || !vm.Signature.StartsWith(prefix) || vm.Signature.Length > 400_000)
+        {
+            ModelState.AddModelError("Signature", "Please sign in the box.");
+        }
+        else
+        {
+            try
+            {
+                picture = Image.Load<Rgba32>(Convert.FromBase64String(vm.Signature[prefix.Length..]));
+
+                // Count the pixels that have ink, so an empty box can't be sent
+                var ink = 0;
+                picture.ProcessPixelRows(rows =>
+                {
+                    for (var y = 0; y < rows.Height; y++)
+                        foreach (var px in rows.GetRowSpan(y))
+                            if (px.A > 0) ink++;
+                });
+                if (ink < 150)
+                {
+                    ModelState.AddModelError("Signature", "Your signature is too short. Please sign in the box.");
+                }
+            }
+            catch (Exception)
+            {
+                ModelState.AddModelError("Signature", "Please sign in the box.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            picture?.Dispose();
+            ViewBag.App = a;
+            return View(vm);
+        }
+
+        // Save it again with ImageSharp, so only a clean PNG is ever stored
+        Directory.CreateDirectory(SignatureFolder);
+        var file = Guid.NewGuid().ToString("n") + ".png";
+        using (var img = picture!)
+        {
+            img.SaveAsPng(Path.Combine(SignatureFolder, file));
+        }
+
+        a.SignatureURL = file;
+        a.SignedAt = DateTime.Now;
+        a.Status = AppStatus.Signed;
+        db.SaveChanges();
+
+        TempData["Info"] = $"Agreement signed. Collect your key at the hostel office from {a.StartDate:d MMM yyyy}.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // ======================================================================
+    // Offer letter PDF + signature picture (Student: own only, Admin: any)
+    // ======================================================================
+
+    // The application, only if this user may see it
+    private RoomApplication? LoadForViewer(int id)
+    {
+        var a = db.RoomApplications
+            .Include(a => a.Student)
+            .Include(a => a.Room).ThenInclude(r => r.Unit).ThenInclude(u => u.Block)
+            .FirstOrDefault(a => a.Id == id);
+
+        if (a == null) return null;
+        if (User.IsInRole("Admin") || a.StudentId == User.GetUserId()) return a;
+        return null;
+    }
+
+    private byte[]? ReadSignature(RoomApplication a)
+    {
+        if (string.IsNullOrEmpty(a.SignatureURL)) return null;
+        var path = Path.Combine(SignatureFolder, Path.GetFileName(a.SignatureURL));
+        return System.IO.File.Exists(path) ? System.IO.File.ReadAllBytes(path) : null;
+    }
+
+    // The letter exists from approval onwards (not for Pending / Rejected / Cancelled)
+    private static bool HasLetter(RoomApplication a) => a.ApprovedAt != null;
+
+    // GET: Application/OfferLetter/5  -> opens the PDF in the browser
+    public IActionResult OfferLetter(int id)
+    {
+        var a = LoadForViewer(id);
+        if (a == null || !HasLetter(a)) return NotFound();
+
+        var pdf = StudentHostelSystem.OfferLetter.Build(a, ReadSignature(a));
+        return File(pdf, "application/pdf");
+    }
+
+    // GET: Application/Signature/5  -> the signature PNG
+    public IActionResult Signature(int id)
+    {
+        var a = LoadForViewer(id);
+        var png = a == null ? null : ReadSignature(a);
+        return png == null ? NotFound() : File(png, "image/png");
+    }
+
+    // ======================================================================
+    // Admin: review applications
+    // ======================================================================
+
+    // GET: Application/Manage?status=Pending&blockId=A&search=ali&page=1
+    [Authorize(Roles = "Admin")]
+    public IActionResult Manage(string? status = AppStatus.Pending, string? blockId = null, string? search = null, int page = 1)
+    {
+        var q = db.RoomApplications
+            .Include(a => a.Student)
+            .Include(a => a.Room)
+            .AsQueryable();
+
+        // "All" = no status filter (an empty value would fall back to the default)
+        if (!string.IsNullOrEmpty(status) && status != "All") q = q.Where(a => a.Status == status);
+        if (!string.IsNullOrEmpty(blockId)) q = q.Where(a => a.RoomId.StartsWith(blockId + "-"));
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var s = search.Trim();
+            q = q.Where(a => a.Student.Name.Contains(s) || a.Student.StudentNo.Contains(s) || a.RoomId.Contains(s));
+        }
+
+        // Pending: oldest first (first come, first served). Others: newest first.
+        q = status == AppStatus.Pending ? q.OrderBy(a => a.AppliedAt) : q.OrderByDescending(a => a.AppliedAt);
+
+        if (page < 1) page = 1;
+        var model = q.ToPagedList(page, 10);
+        if (page > model.PageCount && model.PageCount > 0) model = q.ToPagedList(model.PageCount, 10);
+
+        // Beds already taken in the rooms on this page, so the admin sees if a room is full
+        var roomIds = model.Select(a => a.RoomId).Distinct().ToList();
+        ViewBag.BedsTaken = db.RoomApplications
+            .Where(a => roomIds.Contains(a.RoomId) && AppStatus.TakesBed.Contains(a.Status))
+            .GroupBy(a => a.RoomId)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        ViewBag.Status = status ?? "";
+        ViewBag.BlockId = blockId ?? "";
+        ViewBag.Search = search ?? "";
+
+        if (Request.IsAjax()) return PartialView("_ManageTable", model);
+
+        ViewBag.Blocks = db.Blocks.OrderBy(b => b.Id).ToList();
+        ViewBag.Counts = db.RoomApplications.GroupBy(a => a.Status).ToDictionary(g => g.Key, g => g.Count());
+        return View(model);
+    }
+
+    // GET: Application/Detail/5
+    [Authorize(Roles = "Admin")]
+    public IActionResult Detail(int id)
+    {
+        var a = db.RoomApplications
+            .Include(a => a.Student)
+            .Include(a => a.Room).ThenInclude(r => r.Unit).ThenInclude(u => u.Block)
+            .Include(a => a.Renewals)
+            .FirstOrDefault(a => a.Id == id);
+
+        if (a == null)
+        {
+            TempData["Info"] = "Application not found.";
+            return RedirectToAction(nameof(Manage));
+        }
+
+        ViewBag.BedsTaken = db.RoomApplications.Count(x => x.RoomId == a.RoomId && AppStatus.TakesBed.Contains(x.Status));
+        return View(a);
+    }
+
+    // POST: Application/Approve/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Approve(int id, string? returnUrl)
+    {
+        var a = db.RoomApplications
+            .Include(a => a.Student)
+            .Include(a => a.Room).ThenInclude(r => r.Unit).ThenInclude(u => u.Block)
+            .FirstOrDefault(a => a.Id == id);
+
+        if (a == null || a.Status != AppStatus.Pending)
+        {
+            TempData["Info"] = "Only pending applications can be approved.";
+            return Back(returnUrl);
+        }
+
+        // Check the room again: it may have filled up or gone under maintenance since the student applied
+        var taken = db.RoomApplications.Count(x => x.RoomId == a.RoomId && AppStatus.TakesBed.Contains(x.Status));
+        var capacity = a.Room.Size == "Double" ? 2 : 1;
+        if (a.Room.Status != "Available")
+        {
+            TempData["Info"] = $"Can't approve: Room {a.RoomId} is under maintenance. Reject it or make the room Available first.";
+            return Back(returnUrl);
+        }
+        if (taken >= capacity)
+        {
+            TempData["Info"] = $"Can't approve: Room {a.RoomId} is already full. Reject this application instead.";
+            return Back(returnUrl);
+        }
+
+        a.Status = AppStatus.Approved;
+        a.ApprovedAt = DateTime.Now;
+        db.SaveChanges();
+
+        // Email the PDF offer letter. The approval is already saved, so an email problem doesn't undo it.
+        var emailNote = await EmailOfferLetter(a);
+        TempData["Info"] = $"Application for Room {a.RoomId} approved. {emailNote}";
+        return Back(returnUrl);
+    }
+
+    private async Task<string> EmailOfferLetter(RoomApplication a)
+    {
+        if (!hp.IsEmailConfigured)
+        {
+            return "Email isn't set up, so no offer letter was sent (the student can still download it).";
+        }
+
+        try
+        {
+            var pdf = StudentHostelSystem.OfferLetter.Build(a, null);
+            var link = Url.Action(nameof(Index), "Application", null, Request.Scheme);
+            var body = $"""
+                <p>Dear {System.Net.WebUtility.HtmlEncode(a.Student.Name)},</p>
+                <p>Good news! Your application for <b>Room {a.RoomId}</b> has been <b>approved</b>.</p>
+                <p>Contract: {a.StartDate:d MMM yyyy} to {a.EndDate:d MMM yyyy}<br>Monthly rent: RM {a.Room.Rent:N2}</p>
+                <p>Your offer letter is attached. To accept it, please <a href="{link}">log in to SHMS</a>
+                   and sign your hostel agreement under <i>My Room &gt; My Application</i>.</p>
+                <p>SHMS Hostel Office</p>
+                """;
+            await hp.SendEmailAsync(a.Student.Email, $"Offer letter for Room {a.RoomId}", body, ($"OfferLetter-{a.RoomId}.pdf", pdf));
+            return $"Offer letter emailed to {a.Student.Email}.";
+        }
+        catch (Exception)
+        {
+            return "The offer letter email could not be sent (the student can still download it).";
+        }
+    }
+
+    // POST: Application/Reject
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Admin")]
+    public IActionResult Reject(RejectVM vm, string? returnUrl)
+    {
+        var a = db.RoomApplications.Find(vm.Id);
+        if (a == null || a.Status != AppStatus.Pending)
+        {
+            TempData["Info"] = "Only pending applications can be rejected.";
+        }
+        else if (!ModelState.IsValid)
+        {
+            TempData["Info"] = "Enter a reason (up to 200 characters) to reject an application.";
+        }
+        else
+        {
+            a.Status = AppStatus.Rejected;
+            a.RejectReason = vm.Reason!.Trim();
+            db.SaveChanges();
+            TempData["Info"] = $"Application for Room {a.RoomId} rejected.";
+        }
+
+        return Back(returnUrl);
+    }
+
+    // Go back to the page the button was on (only pages of this site), or the list
+    private IActionResult Back(string? returnUrl) =>
+        Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Manage));
 }

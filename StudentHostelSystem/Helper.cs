@@ -268,7 +268,9 @@ public class Helper(IWebHostEnvironment en, IHttpContextAccessor ct, IConfigurat
         !string.IsNullOrWhiteSpace(cfg["Authentication:Google:ClientId"]) &&
         !string.IsNullOrWhiteSpace(cfg["Authentication:Google:ClientSecret"]);
 
-    public async Task SendEmailAsync(string toEmail, string subject, string htmlBody)
+    // attachment (optional, added by Lai Zheng Xiang for the PDF offer letter):
+    // a file name and its bytes, e.g. ("OfferLetter.pdf", pdfBytes)
+    public async Task SendEmailAsync(string toEmail, string subject, string htmlBody, (string Name, byte[] Data)? attachment = null)
     {
         var host = cfg["Email:SmtpHost"] ?? throw new InvalidOperationException("Email:SmtpHost is missing.");
         var port = int.TryParse(cfg["Email:SmtpPort"], out var p) ? p : 587;
@@ -286,6 +288,12 @@ public class Helper(IWebHostEnvironment en, IHttpContextAccessor ct, IConfigurat
             IsBodyHtml = true,
         };
         msg.To.Add(toEmail);
+
+        if (attachment != null)
+        {
+            // The stream is closed when "msg" is disposed
+            msg.Attachments.Add(new Attachment(new MemoryStream(attachment.Value.Data), attachment.Value.Name));
+        }
 
         using var client = new SmtpClient(host, port)
         {

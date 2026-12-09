@@ -1,0 +1,80 @@
+@* Admin - Check-In / Check-Out queues (PIC: Lai Zheng Xiang) *@
+@{
+    ViewData["Title"] = "Check-In / Check-Out";
+    var checkIns = (List<RoomApplication>)ViewBag.CheckIns;
+    var checkOuts = (List<RoomApplication>)ViewBag.CheckOuts;
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="shms-card mb-4">
+    <div class="shms-card-title">
+        <i class="bi bi-key-fill"></i> Ready to Check In
+        <span class="badge text-bg-light border ms-2">@checkIns.Count</span>
+    </div>
+    <p class="small text-muted">Students who signed their agreement. Click <b>Key Collected</b> when they pick up their key.</p>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Student</th><th>Room</th><th>Contract Starts</th><th>Signed</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                @if (checkIns.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">No one is waiting to check in.</td></tr>
+                }
+                @foreach (var a in checkIns)
+                {
+                    var early = today < a.StartDate;
+                    <tr>
+                        <td><div class="fw-semibold">@a.Student.Name</div><div class="small text-muted">@a.Student.StudentNo</div></td>
+                        <td class="fw-semibold">@a.RoomId</td>
+                        <td>@a.StartDate.ToString("d MMM yyyy") @if (early) { <div class="small text-muted">not yet</div> }</td>
+                        <td class="small">@a.SignedAt?.ToString("d MMM yyyy")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-controller="Application" asp-action="Detail" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary" title="View details"><i class="bi bi-eye"></i></a>
+                            <form method="post" asp-action="CheckIn" asp-route-id="@a.Id" class="d-inline"
+                                  onsubmit="return confirm('Confirm @a.Student.Name has collected the key for Room @a.RoomId?');">
+                                <button class="btn btn-sm btn-primary" disabled="@early" title="@(early ? $"Opens {a.StartDate:d MMM yyyy}" : "")">
+                                    <i class="bi bi-key me-1"></i>Key Collected
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="shms-card">
+    <div class="shms-card-title">
+        <i class="bi bi-box-arrow-right"></i> Check-Out Requests
+        <span class="badge text-bg-light border ms-2">@checkOuts.Count</span>
+    </div>
+    <p class="small text-muted">Inspect the room and take back the key, then approve. The bed becomes free straight away.</p>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Student</th><th>Room</th><th>Contract Ends</th><th>Checked In</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                @if (checkOuts.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">No check-out requests.</td></tr>
+                }
+                @foreach (var a in checkOuts)
+                {
+                    <tr>
+                        <td><div class="fw-semibold">@a.Student.Name</div><div class="small text-muted">@a.Student.StudentNo</div></td>
+                        <td class="fw-semibold">@a.RoomId</td>
+                        <td>@a.EndDate.ToString("d MMM yyyy")</td>
+                        <td class="small">@a.CheckInAt?.ToString("d MMM yyyy")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-controller="Application" asp-action="Detail" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary" title="View details"><i class="bi bi-eye"></i></a>
+                            <form method="post" asp-action="ApproveCheckOut" asp-route-id="@a.Id" class="d-inline"
+                                  onsubmit="return confirm('Room @a.RoomId inspected and key returned?');">
+                                <button class="btn btn-sm btn-primary"><i class="bi bi-check-lg me-1"></i>Approve Check-Out</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

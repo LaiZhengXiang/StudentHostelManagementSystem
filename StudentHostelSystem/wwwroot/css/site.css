@@ -361,3 +361,38 @@ a { text-decoration: none; }
 .app-steps li.done::before, .app-steps li.now::before { background: var(--shms-blue); }
 .app-steps li.now .dot { border-color: var(--shms-blue); color: var(--shms-blue); }
 .app-steps li.now { color: var(--shms-blue); font-weight: 600; }
+
+/* E-signature box (PIC: Lai Zheng Xiang) */
+.signature-box { position: relative; border: 2px dashed var(--shms-border); border-radius: 12px; background: #fff; }
+.signature-box canvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; }
+.signature-box #clearPad { position: absolute; top: 8px; right: 8px; }
+.signature-hint {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    color: var(--shms-muted); pointer-events: none; font-size: .9rem;
+}
+
+/* Student - interactive floor plan (PIC: Lai Zheng Xiang) */
+.floor-plan { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.fp-unit { border: 2px solid var(--shms-border); border-radius: 12px; padding: 10px; background: var(--shms-bg); }
+.fp-unit-title { font-weight: 600; font-size: .85rem; margin-bottom: 8px; }
+.fp-rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(95px, 1fr)); gap: 8px; }
+.fp-room {
+    border: 2px solid transparent; border-radius: 10px; padding: 10px 6px; text-align: center;
+    display: flex; flex-direction: column; gap: 2px; transition: transform .1s, box-shadow .1s;
+}
+.fp-room-no { font-size: 1.3rem; font-weight: 700; line-height: 1; }
+.fp-room-size, .fp-room-beds { font-size: .72rem; }
+.fp-free, .fp-key.fp-free { background: #e3f7ec; color: #146c43; border-color: #a3dfbf; }
+.fp-free:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(20, 108, 67, .15); }
+.fp-full, .fp-key.fp-full { background: #eceef2; color: #6b7489; }
+.fp-maint, .fp-key.fp-maint {
+    background: repeating-linear-gradient(45deg, #fff4dc, #fff4dc 6px, #ffe9b8 6px, #ffe9b8 12px); color: #8a5a00;
+}
+.fp-room:disabled { cursor: not-allowed; opacity: 1; }
+.fp-room.selected { border-color: var(--shms-blue); box-shadow: 0 0 0 3px rgba(14, 159, 143, .25); }
+.fp-key { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; border: 1px solid transparent; }
+.live-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #22c55e;
+    animation: live-pulse 1.6s infinite;
+}
+@keyframes live-pulse { 50% { opacity: .3; } }

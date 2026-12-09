@@ -80,13 +80,47 @@
             }
         </div>
 
-        @if (AppStatus.CanCancel.Contains(current.Status))
+        @* What the student can do at this step *@
+        @if (current.Status == AppStatus.Approved)
         {
-            <form method="post" asp-action="Cancel" asp-route-id="@current.Id" class="mt-4 text-end"
-                  onsubmit="return confirm('Cancel your application for Room @current.RoomId? You will need to apply again if you change your mind.');">
-                <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle me-1"></i>Cancel Application</button>
-            </form>
+            <div class="alert alert-info d-flex align-items-center gap-2 mt-4 mb-0">
+                <i class="bi bi-envelope-paper fs-4"></i>
+                <div>Your application was approved! Please read your offer letter and sign the hostel agreement to confirm your room.</div>
+            </div>
         }
+        @if (current.Status == AppStatus.Signed)
+        {
+            <div class="alert alert-primary d-flex align-items-center gap-2 mt-4 mb-0">
+                <i class="bi bi-key fs-4"></i>
+                <div>Collect your key at the hostel office from <b>@current.StartDate.ToString("d MMM yyyy")</b>. Bring your student ID.</div>
+            </div>
+        }
+
+        <div class="d-flex flex-wrap gap-2 justify-content-end mt-4">
+            @if (current.Status == AppStatus.Approved)
+            {
+                <a asp-action="Sign" asp-route-id="@current.Id" class="btn btn-primary btn-sm"><i class="bi bi-pen me-1"></i>Sign Agreement</a>
+            }
+            @if (current.ApprovedAt != null)
+            {
+                <a asp-action="OfferLetter" asp-route-id="@current.Id" target="_blank" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>@(current.SignedAt != null ? "Signed Agreement (PDF)" : "Offer Letter (PDF)")
+                </a>
+            }
+            @if (current.Status == AppStatus.CheckedIn)
+            {
+                <a asp-controller="Renewal" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-repeat me-1"></i>Renew Contract</a>
+                <a asp-controller="Swap" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-left-right me-1"></i>Swap Room</a>
+                <a asp-controller="CheckInOut" asp-action="Request" class="btn btn-outline-secondary btn-sm"><i class="bi bi-box-arrow-right me-1"></i>Check Out</a>
+            }
+            @if (AppStatus.CanCancel.Contains(current.Status))
+            {
+                <form method="post" asp-action="Cancel" asp-route-id="@current.Id"
+                      onsubmit="return confirm('Cancel your application for Room @current.RoomId? You will need to apply again if you change your mind.');">
+                    <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle me-1"></i>Cancel Application</button>
+                </form>
+            }
+        </div>
     }
 </div>
 

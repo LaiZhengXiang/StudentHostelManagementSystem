@@ -273,11 +273,15 @@ public class RoomApplication
     [MaxLength(20)]
     public string Status { get; set; } = AppStatus.Pending;
 
+    public DateTime? ApprovedAt { get; set; }      // date printed on the offer letter
+
+    public DateTime? SignedAt { get; set; }        // when the student e-signed the agreement
+
     [MaxLength(200)]
     public string? RejectReason { get; set; }
 
     [MaxLength(100)]
-    public string? SignatureURL { get; set; }      // image of the student's e-signature
+    public string? SignatureURL { get; set; }      // file name of the e-signature PNG (App_Data/signatures, not public)
 
     public DateTime? CheckInAt { get; set; }
 
@@ -305,9 +309,12 @@ public class ContractRenewal
     public DateOnly NewEndDate { get; set; }
 
     [MaxLength(20)]
-    public string Status { get; set; } = "Pending";   // Pending / Approved / Rejected
+    public string Status { get; set; } = "Pending";   // Pending / Approved / Rejected / Cancelled
 
     public DateTime RequestedAt { get; set; } = DateTime.Now;
+
+    [MaxLength(200)]
+    public string? RejectReason { get; set; }
 
     [ForeignKey(nameof(ApplicationId))]
     // Cascade (default) = deleting an application also deletes its renewal requests
@@ -322,10 +329,20 @@ public class RoomSwap
 
     public int TargetStudentId { get; set; }       // student they want to swap rooms with
 
+    // Rooms at the time of the request, kept as plain text for history
+    [MaxLength(10)]
+    public string RequesterRoomId { get; set; } = "";
+
+    [MaxLength(10)]
+    public string TargetRoomId { get; set; } = "";
+
     [MaxLength(20)]
-    public string Status { get; set; } = "Pending";   // Pending / Accepted / Declined / Approved / Rejected
+    public string Status { get; set; } = "Pending";   // Pending / Accepted / Declined / Cancelled / Approved / Rejected
 
     public DateTime RequestedAt { get; set; } = DateTime.Now;
+
+    [MaxLength(200)]
+    public string? RejectReason { get; set; }
 
     [ForeignKey(nameof(RequesterId))]
     // Two links to Student: SQL Server only allows this if neither one cascades

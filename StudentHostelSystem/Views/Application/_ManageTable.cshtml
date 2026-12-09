@@ -1,0 +1,93 @@
+@* Admin - applications table + paging; sent alone for AJAX (PIC: Lai Zheng Xiang) *@
+@model IPagedList<RoomApplication>
+@{
+    var bedsTaken = (Dictionary<string, int>)ViewBag.BedsTaken;
+    var back = Url.Action("Manage", new { status = ViewBag.Status, blockId = ViewBag.BlockId, search = ViewBag.Search, page = Model.PageNumber });
+
+    var pagerOptions = new PagedListRenderOptions
+    {
+        UlElementClasses = ["pagination", "pagination-sm", "mb-0"],
+        LiElementClasses = ["page-item"],
+        PageClasses = ["page-link"],
+        ActiveLiElementClass = "active",
+    };
+}
+
+<div class="small text-muted mb-2">@Model.TotalItemCount application(s)</div>
+
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr>
+                <th>Applied</th>
+                <th>Student</th>
+                <th>Room</th>
+                <th>Contract</th>
+                <th>Status</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">No applications found.</td></tr>
+            }
+            @foreach (var a in Model)
+            {
+                var capacity = a.Room.Size == "Double" ? 2 : 1;
+                var free = capacity - bedsTaken.GetValueOrDefault(a.RoomId);
+                <tr>
+                    <td class="text-nowrap small">@a.AppliedAt.ToString("d MMM yyyy")<div class="text-muted">@a.AppliedAt.ToString("h:mm tt")</div></td>
+                    <td>
+                        <div class="fw-semibold">@a.Student.Name</div>
+                        <div class="small text-muted">@a.Student.StudentNo</div>
+                    </td>
+                    <td class="text-nowrap">
+                        <div class="fw-semibold">@a.RoomId</div>
+                        @if (a.Status == AppStatus.Pending)
+                        {
+                            @if (a.Room.Status != "Available")
+                            {
+                                <span class="badge text-bg-warning">Maintenance</span>
+                            }
+                            else if (free <= 0)
+                            {
+                                <span class="badge text-bg-secondary">Room full</span>
+                            }
+                            else
+                            {
+                                <span class="small text-success">@free of @capacity bed@(capacity > 1 ? "s" : "") free</span>
+                            }
+                        }
+                    </td>
+                    <td class="small text-nowrap">@a.StartDate.ToString("d MMM yyyy") &ndash;<br />@a.EndDate.ToString("d MMM yyyy")</td>
+                    <td><partial name="_AppStatus" model="a.Status" /></td>
+                    <td class="text-end text-nowrap">
+                        @if (a.Status == AppStatus.Pending)
+                        {
+                            <form method="post" asp-action="Approve" asp-route-id="@a.Id" class="d-inline"
+                                  onsubmit="return confirm('Approve @a.Student.Name for Room @a.RoomId? The offer letter will be emailed.');">
+                                <input type="hidden" name="returnUrl" value="@back" />
+                                <button class="btn btn-sm btn-success" title="Approve"><i class="bi bi-check-lg"></i></button>
+                            </form>
+                            <button type="button" class="btn btn-sm btn-outline-danger" title="Reject"
+                                    data-bs-toggle="modal" data-bs-target="#rejectModal" data-id="@a.Id" data-label="@a.Student.Name - Room @a.RoomId">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        }
+                        <a asp-action="Detail" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary" title="View details"><i class="bi bi-eye"></i></a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.PageCount > 1)
+{
+    <div class="d-flex justify-content-center">
+        @Html.PagedListPager(Model,
+            page => Url.Action("Manage", new { status = ViewBag.Status, blockId = ViewBag.BlockId, search = ViewBag.Search, page })!,
+            pagerOptions)
+    </div>
+}

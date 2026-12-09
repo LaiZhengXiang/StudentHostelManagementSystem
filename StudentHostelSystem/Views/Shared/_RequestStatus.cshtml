@@ -1,0 +1,15 @@
+@* Coloured badge for a renewal or swap request status (PIC: Lai Zheng Xiang) *@
+@model string
+@{
+    var (text, css) = Model switch
+    {
+        "Pending" => ("Pending", "text-bg-warning"),
+        "Accepted" => ("Accepted - waiting for admin", "text-bg-info"),
+        "Approved" => ("Approved", "text-bg-success"),
+        "Rejected" => ("Rejected", "text-bg-danger"),
+        "Declined" => ("Declined", "text-bg-danger"),
+        "Cancelled" => ("Cancelled", "text-bg-secondary"),
+        _ => (Model, "text-bg-light"),
+    };
+}
+<span class="badge @css">@text</span>

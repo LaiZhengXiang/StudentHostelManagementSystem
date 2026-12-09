@@ -1,0 +1,39 @@
+@*
+    "Reject with a reason" pop-up, shared by applications, renewals and swaps (PIC: Lai Zheng Xiang)
+    Usage: <partial name="_RejectModal" model="new RejectVM()" view-data='...' />
+    ViewData["RejectController"] = which controller's Reject action to post to
+    A button opens it with:  data-bs-toggle="modal" data-bs-target="#rejectModal" data-id="5" data-label="Room A-01-01-A"
+*@
+@model RejectVM
+
+<div class="modal fade" id="rejectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="post" asp-controller="@ViewData["RejectController"]" asp-action="Reject" class="modal-content">
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+            <div class="modal-header">
+                <h5 class="modal-title">Reject <span id="rejectLabel"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label asp-for="Reason" class="form-label">Reason (the student will see this)</label>
+                <textarea asp-for="Reason" rows="3" class="form-control" placeholder="e.g. Room reserved for final-year students"></textarea>
+                <span asp-validation-for="Reason" class="text-danger small"></span>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Back</button>
+                <button type="submit" class="btn btn-danger"><i class="bi bi-x-circle me-1"></i>Reject</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // When the pop-up opens, copy the clicked row's id and label into it
+    document.getElementById('rejectModal').addEventListener('show.bs.modal', e => {
+        const btn = e.relatedTarget;
+        document.querySelector('#rejectModal input[name=Id]').value = btn.dataset.id;
+        document.getElementById('rejectLabel').textContent = btn.dataset.label || '';
+        document.querySelector('#rejectModal textarea').value = '';
+    });
+</script>

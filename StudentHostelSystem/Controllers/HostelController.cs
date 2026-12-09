@@ -97,4 +97,65 @@ public class HostelController(DB db) : Controller
 
         return View(room);
     }
+
+    // ======================================================================
+    // Interactive floor plan with live availability
+    // ======================================================================
+
+    // GET: Hostel/FloorPlan
+    public IActionResult FloorPlan()
+    {
+        var student = db.Students.Find(User.GetUserId());
+        if (student == null) return RedirectToAction("Index", "Home");
+
+        var blocks = db.Blocks.Where(b => b.Gender == student.Gender).OrderBy(b => b.Id).ToList();
+
+        // Floors of each block, e.g. { "A": [1, 3], "B": [1] }, so the Floor dropdown can change without asking the server
+        ViewBag.Floors = db.Units
+            .Where(u => u.Block.Gender == student.Gender)
+            .Select(u => new { u.BlockId, u.Floor })
+            .Distinct()
+            .ToList()
+            .GroupBy(x => x.BlockId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Floor).OrderBy(f => f).ToList());
+
+        ViewBag.ActiveRoomId = db.RoomApplications
+            .Where(a => a.StudentId == student.Id && AppStatus.Active.Contains(a.Status))
+            .Select(a => a.RoomId)
+            .FirstOrDefault();
+
+        return View(blocks);
+    }
+
+    // GET: Hostel/FloorPlanData?blockId=A&floor=3
+    // Called by AJAX when the floor changes and again every 10 seconds, so the colours stay live.
+    public IActionResult FloorPlanData(string blockId, int floor)
+    {
+        var student = db.Students.Find(User.GetUserId());
+        if (student == null) return Unauthorized();
+
+        var units = db.Units
+            .Where(u => u.BlockId == blockId && u.Floor == floor && u.Block.Gender == student.Gender)
+            .OrderBy(u => u.Id)
+            .Select(u => new FloorUnitVM
+            {
+                UnitId = u.Id,
+                Rooms = u.Rooms.OrderBy(r => r.RoomNo).Select(r => new RoomCardVM
+                {
+                    Id = r.Id,
+                    BlockName = u.Block.Name,
+                    Floor = u.Floor,
+                    UnitId = u.Id,
+                    Size = r.Size,
+                    Rent = r.Rent,
+                    PhotoURL = r.PhotoURL,
+                    Status = r.Status,
+                    Capacity = r.Size == "Double" ? 2 : 1,
+                    Taken = r.Applications.Count(a => AppStatus.TakesBed.Contains(a.Status)),
+                }).ToList(),
+            })
+            .ToList();
+
+        return PartialView("_FloorPlan", units);
+    }
 }

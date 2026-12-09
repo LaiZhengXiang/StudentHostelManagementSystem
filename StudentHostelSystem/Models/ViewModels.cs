@@ -572,6 +572,14 @@ public class RoomCardVM
     public int Capacity { get; set; }      // Single = 1 bed, Double = 2 beds
     public int Taken { get; set; }         // beds used by approved / signed / checked-in applications
     public int BedsLeft => Capacity - Taken;
+    public string Status { get; set; } = "Available";   // Available / Maintenance (used by the floor plan)
+}
+
+// One unit on the floor plan, with its rooms
+public class FloorUnitVM
+{
+    public string UnitId { get; set; } = "";
+    public List<RoomCardVM> Rooms { get; set; } = [];
 }
 
 // Student's room application form
@@ -586,4 +594,41 @@ public class ApplyVM
     [Required(ErrorMessage = "Choose a contract length.")]
     [DisplayName("Contract Length")]
     public int? Months { get; set; }      // 6 or 12
+}
+
+// Admin rejects an application (or a renewal / swap)
+public class RejectVM
+{
+    public int Id { get; set; }
+
+    [Required(ErrorMessage = "Enter a reason so the student knows why.")]
+    [StringLength(200, ErrorMessage = "{0} can't be longer than {1} characters.")]
+    public string? Reason { get; set; }
+}
+
+// Student e-signs the hostel agreement
+public class SignVM
+{
+    public int Id { get; set; }
+
+    public string? Signature { get; set; }   // PNG image from the signature box, as "data:image/png;base64,..."
+
+    public bool Agree { get; set; }          // "I have read and agree" tick box
+}
+
+// Student requests a contract renewal
+public class RenewVM
+{
+    [Required(ErrorMessage = "Choose how many months to extend.")]
+    [DisplayName("Extend By")]
+    public int? Months { get; set; }         // 6 or 12
+}
+
+// Student asks another resident to swap rooms
+public class SwapVM
+{
+    [Required(ErrorMessage = "Enter the student ID of the person you want to swap with.")]
+    [StringLength(20, ErrorMessage = "{0} can't be longer than {1} characters.")]
+    [DisplayName("Their Student ID")]
+    public string? StudentNo { get; set; }
 }
