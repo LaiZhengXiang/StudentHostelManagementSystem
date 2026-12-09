@@ -554,3 +554,22 @@ public class RoomCsvRow
     public List<string> Errors { get; set; } = [];
     public bool IsValid => Errors.Count == 0;
 }
+
+// =====================================================================
+// Room Application & Check-In / Check-Out ViewModels (PIC: Lai Zheng Xiang)
+// =====================================================================
+
+// One room card on the student's "Browse Rooms" page
+public class RoomCardVM
+{
+    public string Id { get; set; } = "";
+    public string BlockName { get; set; } = "";
+    public int Floor { get; set; }
+    public string UnitId { get; set; } = "";
+    public string Size { get; set; } = "";
+    public decimal Rent { get; set; }
+    public string PhotoURL { get; set; } = "";
+    public int Capacity { get; set; }      // Single = 1 bed, Double = 2 beds
+    public int Taken { get; set; }         // beds used by approved / signed / checked-in applications
+    public int BedsLeft => Capacity - Taken;
+}
