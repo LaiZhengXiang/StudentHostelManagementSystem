@@ -25,7 +25,12 @@ public class BlockController(DB db) : Controller
             q = q.Where(b => b.Gender == gender);
         }
 
-        return View(q.OrderBy(b => b.Id).ToList());
+        var model = q.OrderBy(b => b.Id).ToList();
+
+        // AJAX filter (live-filter.js): send only the table
+        if (Request.IsAjax()) return PartialView("_BlockTable", model);
+
+        return View(model);
     }
 
     // GET: Block/CheckId?id=A   (called by [Remote] while the admin types)

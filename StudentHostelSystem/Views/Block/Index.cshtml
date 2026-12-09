@@ -1,4 +1,4 @@
-@* Block Maintenance - list (PIC: Lai Zheng Xiang) *@
+@* Room Management - Blocks list (PIC: Lai Zheng Xiang) *@
 @model List<Block>
 @{
     ViewData["Title"] = "Blocks";
@@ -6,76 +6,27 @@
 
 <div class="shms-card">
     <div class="shms-card-title">
-        <i class="bi bi-building-fill"></i> Block Maintenance
-        <a asp-action="Create" class="btn btn-primary btn-sm ms-auto">
-            <i class="bi bi-plus-lg me-1"></i>Add Block
+        <i class="bi bi-building-fill"></i> Blocks
+        <a asp-action="Create" class="btn btn-primary btn-sm ms-auto btn-add">
+            <i class="bi bi-plus-lg"></i><span>Add Block</span>
         </a>
     </div>
 
-    @* Filter by gender: just reloads this page with ?gender=M or ?gender=F *@
-    <form method="get" asp-action="Index" class="row g-2 mb-3">
-        <div class="col-sm-6 col-md-3">
-            <select name="gender" class="form-select" onchange="this.form.submit()">
-                <option value="">All Blocks</option>
-                <option value="M" selected="@(ViewBag.Gender == "M")">Male Blocks</option>
-                <option value="F" selected="@(ViewBag.Gender == "F")">Female Blocks</option>
-            </select>
-        </div>
+    @* Filter bar: changes reload only the table (live-filter.js) *@
+    <form method="get" asp-action="Index" data-live-filter="#results" class="filter-bar">
+        <select name="gender" class="form-select" aria-label="Filter by gender">
+            <option value="">All Blocks</option>
+            <option value="M" selected="@(ViewBag.Gender == "M")">Male Blocks</option>
+            <option value="F" selected="@(ViewBag.Gender == "F")">Female Blocks</option>
+        </select>
+        <a asp-action="Index" class="btn btn-light border btn-reset"><i class="bi bi-arrow-counterclockwise"></i>Reset</a>
     </form>
 
-    <div class="table-responsive">
-        <table class="table align-middle table-hover">
-            <thead>
-                <tr>
-                    <th>Block ID</th>
-                    <th>Name</th>
-                    <th>For</th>
-                    <th class="text-center">Units</th>
-                    <th class="text-center">Rooms</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Count == 0)
-                {
-                    <tr>
-                        <td colspan="6" class="text-center text-muted py-4">No blocks yet. Click <b>Add Block</b> to create one.</td>
-                    </tr>
-                }
-                @foreach (var b in Model)
-                {
-                    var rooms = b.Units.Sum(u => u.Rooms.Count);
-                    <tr>
-                        <td class="fw-semibold">@b.Id</td>
-                        <td>@b.Name</td>
-                        <td>
-                            @if (b.Gender == "M")
-                            {
-                                <span class="badge text-bg-primary"><i class="bi bi-gender-male me-1"></i>Male</span>
-                            }
-                            else
-                            {
-                                <span class="badge text-bg-danger"><i class="bi bi-gender-female me-1"></i>Female</span>
-                            }
-                        </td>
-                        <td class="text-center">
-                            <a asp-controller="Unit" asp-action="Index" asp-route-blockId="@b.Id" title="View units in Block @b.Id">@b.Units.Count</a>
-                        </td>
-                        <td class="text-center">@rooms</td>
-                        <td class="text-end text-nowrap">
-                            <a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary" title="Edit">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            <form method="post" asp-action="Delete" asp-route-id="@b.Id" class="d-inline"
-                                  onsubmit="return confirm('Delete Block @b.Id (@b.Name)? This cannot be undone.');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+    <div id="results" data-live-results>
+        <partial name="_BlockTable" model="Model" />
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/live-filter.js" asp-append-version="true"></script>
+}

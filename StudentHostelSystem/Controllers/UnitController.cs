@@ -48,6 +48,20 @@ public class UnitController(DB db) : Controller
             model = sorted.ToPagedList(model.PageCount, 15);
         }
 
+        // For the breadcrumb: "Blocks > Block A > Floor 3"
+        ViewBag.BlockName = db.Blocks.Where(b => b.Id == blockId).Select(b => b.Name).FirstOrDefault();
+
+        // AJAX filter (live-filter.js): send only the table
+        if (Request.IsAjax()) return PartialView("_UnitTable", model);
+
+        // Floors that exist in each block, e.g. { "A": [1, 3], "B": [1] }, for the Floor dropdown
+        ViewBag.FloorsByBlock = db.Units
+            .Select(u => new { u.BlockId, u.Floor })
+            .Distinct()
+            .ToList()
+            .GroupBy(x => x.BlockId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Floor).OrderBy(f => f).ToList());
+
         return View(model);
     }
 

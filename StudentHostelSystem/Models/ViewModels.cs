@@ -507,7 +507,7 @@ public class RoomVM
 
     [Required(ErrorMessage = "Monthly rent is required.")]
     [Range(50, 5000, ErrorMessage = "Rent must be between RM 50 and RM 5,000.")]
-    [DisplayName("Monthly Rent (RM)")]
+    [DisplayName("Monthly Rent per Bed (RM)")]
     public decimal? Rent { get; set; }
 
     [Required(ErrorMessage = "Please choose a status.")]

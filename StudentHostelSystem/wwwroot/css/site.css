@@ -322,14 +322,39 @@ a { text-decoration: none; }
     transition: color .15s ease;
 }
 
-/* Room Maintenance (PIC: Lai Zheng Xiang) */
+/* Room Management: Blocks / Units / Rooms (PIC: Lai Zheng Xiang) */
 .upload-box-room { width: 240px; height: 160px; }
-.room-thumb { width: 64px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+.room-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
 .room-thumb-placeholder {
-    width: 64px; height: 44px; border-radius: 8px; flex-shrink: 0;
     background: var(--shms-bg); color: var(--shms-muted);
-    display: inline-grid; place-items: center;
+    display: inline-grid; place-items: center; font-size: .95rem;
 }
+
+/* Buttons in a card title (e.g. "+ Add Room"): icon and text centred, and the icon keeps the button's
+   text colour. Without this, ".shms-card-title i" painted it blue on the blue button, so it was invisible. */
+.shms-card-title .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; white-space: nowrap; flex-shrink: 0; }
+.shms-card-title .btn i { color: inherit; font-size: 1rem; line-height: 1; }
+.shms-card-title .btn-add { padding-inline: .85rem; }
+
+/* One filter bar style for every list: wraps on small screens, Reset always last */
+.filter-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.filter-bar .form-select { width: auto; min-width: 150px; flex: 0 1 190px; }
+.filter-bar .filter-narrow { min-width: 115px; flex-basis: 115px; }
+.filter-bar .btn-reset { display: inline-flex; align-items: center; gap: .35rem; }
+.filter-search { position: relative; flex: 1 1 240px; min-width: 200px; }
+.filter-search i { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: var(--shms-muted); pointer-events: none; }
+.filter-search .form-control { padding-left: 2.2rem; }
+
+/* Breadcrumb + "Showing x of y" line above each table */
+.mgmt-crumbs { font-size: .85rem; margin-bottom: .35rem; }
+.mgmt-crumbs a { text-decoration: none; }
+.list-meta { display: flex; justify-content: space-between; font-size: .85rem; color: var(--shms-muted); margin-bottom: .5rem; }
+
+/* Tables: clickable counts, small header notes, numbers that line up */
+.mgmt-table .count-link { font-weight: 600; text-decoration: none; padding: .15rem .55rem; border-radius: 999px; background: var(--shms-c-blue-bg, #eaf1ff); }
+.mgmt-table .count-link:hover { text-decoration: underline; }
+.mgmt-table .th-note { display: block; text-transform: none; font-weight: 400; letter-spacing: 0; }
+.tabular { font-variant-numeric: tabular-nums; }
 
 /* Student - Browse Rooms cards (PIC: Lai Zheng Xiang) */
 .room-card {

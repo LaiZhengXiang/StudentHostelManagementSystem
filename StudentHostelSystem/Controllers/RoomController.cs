@@ -38,13 +38,16 @@ public class RoomController(DB db, Helper hp) : Controller
     }
 
     // GET: Room/Index?blockId=A&unitId=A-03-01&size=Double&status=Available&page=1
-    public IActionResult Index(string? blockId, string? unitId, string? size, string? status, int page = 1)
+    public IActionResult Index(string? blockId, string? unitId, string? size, string? status, string? search, int pageSize = 10, int page = 1)
     {
+        if (pageSize is not (10 or 20 or 50)) pageSize = 10;
+
         ViewBag.BlockId = blockId ?? "";
         ViewBag.UnitId = unitId ?? "";
         ViewBag.Size = size ?? "";
         ViewBag.Status = status ?? "";
-        ViewBag.Blocks = db.Blocks.OrderBy(b => b.Id).ToList();
+        ViewBag.Search = search ?? "";
+        ViewBag.PageSize = pageSize;
 
         var q = db.Rooms.Include(r => r.Unit).ThenInclude(u => u.Block).AsQueryable();
 
@@ -52,15 +55,47 @@ public class RoomController(DB db, Helper hp) : Controller
         if (!string.IsNullOrEmpty(unitId)) q = q.Where(r => r.UnitId == unitId);
         if (size is "Single" or "Double") q = q.Where(r => r.Size == size);
         if (status is "Available" or "Maintenance") q = q.Where(r => r.Status == status);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            // Room ID already holds block, floor, unit and room: "A-01-01-A"
+            var s = search.Trim();
+            q = q.Where(r => r.Id.Contains(s) || r.Unit.Block.Name.Contains(s));
+        }
 
         var sorted = q.OrderBy(r => r.Id);
 
         if (page < 1) page = 1;
-        var model = sorted.ToPagedList(page, 10);
+        var model = sorted.ToPagedList(page, pageSize);
         if (page > model.PageCount && model.PageCount > 0)
         {
-            model = sorted.ToPagedList(model.PageCount, 10);
+            model = sorted.ToPagedList(model.PageCount, pageSize);
         }
+
+        // For the rooms on this page: beds in use, and how many applications each has (any status)
+        var ids = model.Select(r => r.Id).ToList();
+        var apps = db.RoomApplications
+            .Where(a => ids.Contains(a.RoomId))
+            .GroupBy(a => a.RoomId)
+            .Select(g => new { g.Key, All = g.Count(), Taken = g.Count(a => AppStatus.TakesBed.Contains(a.Status)) })
+            .ToList();
+        ViewBag.AppCount = apps.ToDictionary(x => x.Key, x => x.All);
+        ViewBag.BedsTaken = apps.ToDictionary(x => x.Key, x => x.Taken);
+
+        // For the breadcrumb: "Blocks > Block A > Unit A-01-01"
+        ViewBag.BlockName = db.Blocks.Where(b => b.Id == blockId).Select(b => b.Name).FirstOrDefault();
+
+        // AJAX filter (live-filter.js): send only the table
+        if (Request.IsAjax()) return PartialView("_RoomTable", model);
+
+        ViewBag.Blocks = db.Blocks.OrderBy(b => b.Id).ToList();
+
+        // Units of each block, e.g. { "A": ["A-01-01", "A-03-01"] }, for the Unit dropdown
+        ViewBag.UnitsByBlock = db.Units
+            .OrderBy(u => u.Id)
+            .Select(u => new { u.BlockId, u.Id })
+            .ToList()
+            .GroupBy(x => x.BlockId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToList());
 
         return View(model);
     }
