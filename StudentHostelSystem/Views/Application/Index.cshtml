@@ -1,0 +1,123 @@
+@* Student - My Application: current application with progress steps + history (PIC: Lai Zheng Xiang) *@
+@model List<RoomApplication>
+@{
+    ViewData["Title"] = "My Application";
+    var current = Model.FirstOrDefault(a => AppStatus.Active.Contains(a.Status));
+    var history = Model.Where(a => a != current).ToList();
+
+    // The 5 steps shown as a progress bar
+    string[] steps = ["Applied", "Approved", "Signed", "Checked In", "Checked Out"];
+}
+@functions {
+    // Which step (0-4) an application has reached
+    static int StepOf(string status) => status switch
+    {
+        AppStatus.Approved => 1,
+        AppStatus.Signed => 2,
+        AppStatus.CheckedIn or AppStatus.CheckOutRequested => 3,
+        AppStatus.CheckedOut => 4,
+        _ => 0,
+    };
+
+    // Coloured label for a status
+    static (string Text, string Css) Badge(string status) => status switch
+    {
+        AppStatus.Pending => ("Waiting for review", "text-bg-warning"),
+        AppStatus.Approved => ("Approved - sign your agreement", "text-bg-info"),
+        AppStatus.Signed => ("Signed - ready to check in", "text-bg-primary"),
+        AppStatus.CheckedIn => ("Checked in", "text-bg-success"),
+        AppStatus.CheckOutRequested => ("Check-out requested", "text-bg-warning"),
+        AppStatus.CheckedOut => ("Checked out", "text-bg-secondary"),
+        AppStatus.Rejected => ("Rejected", "text-bg-danger"),
+        AppStatus.Cancelled => ("Cancelled", "text-bg-secondary"),
+        _ => (status, "text-bg-light"),
+    };
+}
+
+<div class="shms-card mb-4">
+    <div class="shms-card-title"><i class="bi bi-clipboard-check"></i> My Application</div>
+
+    @if (current == null)
+    {
+        <div class="text-center text-muted py-4">
+            <i class="bi bi-door-open fs-1 d-block mb-2"></i>
+            You don't have an open room application.
+            <div class="mt-3"><a asp-controller="Hostel" asp-action="Rooms" class="btn btn-primary"><i class="bi bi-search me-1"></i>Browse Rooms</a></div>
+        </div>
+    }
+    else
+    {
+        var step = StepOf(current.Status);
+        var badge = Badge(current.Status);
+
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+            <div>
+                <div class="fs-5 fw-bold">Room @current.RoomId</div>
+                <div class="small text-muted">
+                    @current.Room.Unit.Block.Name, Floor @current.Room.Unit.Floor &middot; @current.Room.Size &middot; RM @current.Room.Rent.ToString("N2") / month
+                </div>
+            </div>
+            <span class="badge @badge.Css fs-6">@badge.Text</span>
+        </div>
+
+        @* Progress steps: done steps are filled, the current one is highlighted *@
+        <ol class="app-steps mb-4">
+            @for (var i = 0; i < steps.Length; i++)
+            {
+                <li class="@(i < step ? "done" : i == step ? "now" : "")">
+                    <span class="dot">@if (i < step) { <i class="bi bi-check-lg"></i> } else { @(i + 1) }</span>
+                    <span class="label">@steps[i]</span>
+                </li>
+            }
+        </ol>
+
+        <div class="row g-3 small">
+            <div class="col-sm-4"><div class="text-muted">Applied on</div><b>@current.AppliedAt.ToString("d MMM yyyy, h:mm tt")</b></div>
+            <div class="col-sm-4"><div class="text-muted">Contract</div><b>@current.StartDate.ToString("d MMM yyyy") &ndash; @current.EndDate.ToString("d MMM yyyy")</b></div>
+            @if (current.CheckInAt != null)
+            {
+                <div class="col-sm-4"><div class="text-muted">Checked in</div><b>@current.CheckInAt.Value.ToString("d MMM yyyy")</b></div>
+            }
+        </div>
+
+        @if (AppStatus.CanCancel.Contains(current.Status))
+        {
+            <form method="post" asp-action="Cancel" asp-route-id="@current.Id" class="mt-4 text-end"
+                  onsubmit="return confirm('Cancel your application for Room @current.RoomId? You will need to apply again if you change your mind.');">
+                <button class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle me-1"></i>Cancel Application</button>
+            </form>
+        }
+    }
+</div>
+
+@if (history.Count > 0)
+{
+    <div class="shms-card">
+        <div class="shms-card-title"><i class="bi bi-clock-history"></i> Past Applications</div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>Room</th><th>Contract</th><th>Applied</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in history)
+                    {
+                        var b = Badge(a.Status);
+                        <tr>
+                            <td class="fw-semibold text-nowrap">@a.RoomId</td>
+                            <td class="text-nowrap">@a.StartDate.ToString("d MMM yyyy") &ndash; @a.EndDate.ToString("d MMM yyyy")</td>
+                            <td>@a.AppliedAt.ToString("d MMM yyyy")</td>
+                            <td>
+                                <span class="badge @b.Css">@b.Text</span>
+                                @if (!string.IsNullOrEmpty(a.RejectReason))
+                                {
+                                    <div class="small text-muted mt-1">Reason: @a.RejectReason</div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

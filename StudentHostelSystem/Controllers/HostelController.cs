@@ -9,8 +9,9 @@ namespace StudentHostelSystem.Controllers;
 public class HostelController(DB db) : Controller
 {
     // Rooms this student may see: Available rooms in blocks for their gender,
-    // with the number of beds already taken worked out by the database
-    private IQueryable<RoomCardVM> RoomsFor(string gender) =>
+    // with the number of beds already taken worked out by the database.
+    // Static so ApplicationController can use the same rule.
+    public static IQueryable<RoomCardVM> RoomsFor(DB db, string gender) =>
         db.Rooms
             .Where(r => r.Status == "Available" && r.Unit.Block.Gender == gender)
             .Select(r => new RoomCardVM
@@ -33,7 +34,7 @@ public class HostelController(DB db) : Controller
         var student = db.Students.Find(User.GetUserId());
         if (student == null) return RedirectToAction("Index", "Home");
 
-        var q = RoomsFor(student.Gender);
+        var q = RoomsFor(db, student.Gender);
 
         // Highest rent, so the slider's right end shows every room
         var highest = q.Select(r => (decimal?)r.Rent).Max() ?? 0;
@@ -81,12 +82,18 @@ public class HostelController(DB db) : Controller
         var student = db.Students.Find(User.GetUserId());
         if (student == null) return RedirectToAction("Index", "Home");
 
-        var room = RoomsFor(student.Gender).FirstOrDefault(r => r.Id == id);
+        var room = RoomsFor(db, student.Gender).FirstOrDefault(r => r.Id == id);
         if (room == null)
         {
             TempData["Info"] = "That room isn't available.";
             return RedirectToAction(nameof(Rooms));
         }
+
+        // So the page can say why the Apply button is off
+        ViewBag.ActiveRoomId = db.RoomApplications
+            .Where(a => a.StudentId == student.Id && AppStatus.Active.Contains(a.Status))
+            .Select(a => a.RoomId)
+            .FirstOrDefault();
 
         return View(room);
     }

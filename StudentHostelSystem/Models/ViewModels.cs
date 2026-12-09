@@ -573,3 +573,17 @@ public class RoomCardVM
     public int Taken { get; set; }         // beds used by approved / signed / checked-in applications
     public int BedsLeft => Capacity - Taken;
 }
+
+// Student's room application form
+public class ApplyVM
+{
+    public string RoomId { get; set; } = "";
+
+    [Required(ErrorMessage = "Choose a start date.")]
+    [DisplayName("Start Date")]
+    public DateOnly? StartDate { get; set; }
+
+    [Required(ErrorMessage = "Choose a contract length.")]
+    [DisplayName("Contract Length")]
+    public int? Months { get; set; }      // 6 or 12
+}

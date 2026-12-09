@@ -342,3 +342,22 @@ a { text-decoration: none; }
     display: grid; place-items: center; font-size: 2rem;
     background: var(--shms-bg); color: var(--shms-muted);
 }
+.contract-summary { background: var(--shms-bg); border-radius: 12px; padding: 14px 16px; }
+
+/* My Application - progress steps (PIC: Lai Zheng Xiang) */
+.app-steps { display: flex; list-style: none; padding: 0; margin: 0; }
+.app-steps li { flex: 1; text-align: center; position: relative; font-size: .85rem; color: var(--shms-muted); }
+.app-steps li::before {            /* line joining the dots */
+    content: ""; position: absolute; top: 15px; left: -50%; width: 100%; height: 3px; background: var(--shms-border); z-index: 0;
+}
+.app-steps li:first-child::before { display: none; }
+.app-steps .dot {
+    position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%;
+    display: inline-grid; place-items: center; font-weight: 600;
+    background: #fff; border: 2px solid var(--shms-border); margin-bottom: 6px;
+}
+.app-steps .label { display: block; }
+.app-steps li.done .dot { background: var(--shms-blue); border-color: var(--shms-blue); color: #fff; }
+.app-steps li.done::before, .app-steps li.now::before { background: var(--shms-blue); }
+.app-steps li.now .dot { border-color: var(--shms-blue); color: var(--shms-blue); }
+.app-steps li.now { color: var(--shms-blue); font-weight: 600; }

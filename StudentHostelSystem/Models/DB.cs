@@ -247,6 +247,12 @@ public static class AppStatus
 
     // These applications use up a bed in the room
     public static readonly string[] TakesBed = [Approved, Signed, CheckedIn, CheckOutRequested];
+
+    // Still "open": a student may only have one of these at a time
+    public static readonly string[] Active = [Pending, .. TakesBed];
+
+    // The student can still cancel before they check in
+    public static readonly string[] CanCancel = [Pending, Approved, Signed];
 }
 
 public class RoomApplication
