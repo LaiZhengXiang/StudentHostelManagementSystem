@@ -282,6 +282,15 @@ public class StudentController(DB db, Helper hp) : Controller
     public IActionResult Delete(int id)
     {
         var s = db.Students.Find(id);
+
+        // Added by Lai Zheng Xiang (Module 5): RoomApplication uses [DeleteBehavior(Restrict)],
+        // so a student with room applications can't be deleted. Deactivate them instead.
+        if (s != null && db.RoomApplications.Any(a => a.StudentId == id))
+        {
+            TempData["Info"] = $"Can't delete '{s.Name}': they have room application records. Deactivate the account instead.";
+            return RedirectToAction(nameof(Index));
+        }
+
         if (s != null)
         {
             hp.DeletePhoto(s.PhotoURL, "photos");

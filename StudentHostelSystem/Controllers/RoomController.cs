@@ -196,14 +196,20 @@ public class RoomController(DB db, Helper hp) : Controller
     [ValidateAntiForgeryToken]
     public IActionResult Delete(string id)
     {
-        var r = db.Rooms.Find(id);
+        var r = db.Rooms.Include(r => r.Applications).FirstOrDefault(r => r.Id == id);
         if (r == null)
         {
             TempData["Info"] = "Room not found.";
             return RedirectToAction(nameof(Index));
         }
 
-        // TODO (Module 5): block deleting a room that has room applications
+        // Same rule as [DeleteBehavior(Restrict)] on RoomApplication.Room, with a friendly message
+        if (r.Applications.Count > 0)
+        {
+            TempData["Info"] = $"Can't delete Room {r.Id}: it has {r.Applications.Count} application(s). Set it to Maintenance instead.";
+            return RedirectToAction(nameof(Index), new { unitId = r.UnitId });
+        }
+
         hp.DeletePhoto(r.PhotoURL, PhotoFolder);
         db.Rooms.Remove(r);
         db.SaveChanges();
