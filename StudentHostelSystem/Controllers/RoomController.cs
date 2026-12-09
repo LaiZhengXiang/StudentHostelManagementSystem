@@ -81,8 +81,17 @@ public class RoomController(DB db, Helper hp) : Controller
         ViewBag.AppCount = apps.ToDictionary(x => x.Key, x => x.All);
         ViewBag.BedsTaken = apps.ToDictionary(x => x.Key, x => x.Taken);
 
-        // For the breadcrumb: "Blocks > Block A > Unit A-01-01"
-        ViewBag.BlockName = db.Blocks.Where(b => b.Id == blockId).Select(b => b.Name).FirstOrDefault();
+        // What's inside each block / unit (floors, rooms single/double, beds), for the unit headings
+        var (blockStats, unitStats) = RoomStats.Load(db);
+        ViewBag.UnitStats = unitStats;
+
+        // Clicked into a unit (or a block)? Show its summary card on top
+        var scopeUnit = db.Units.Include(u => u.Block).FirstOrDefault(u => u.Id == unitId);
+        var scopeBlock = db.Blocks.FirstOrDefault(b => b.Id == blockId);
+        if (scopeUnit != null)
+            ViewBag.Scope = new ScopeVM(scopeUnit.Block, scopeUnit, null, unitStats.GetValueOrDefault(scopeUnit.Id) ?? new(), Url.Action("Index")!);
+        else if (scopeBlock != null)
+            ViewBag.Scope = new ScopeVM(scopeBlock, null, null, blockStats.GetValueOrDefault(scopeBlock.Id) ?? new(), Url.Action("Index")!);
 
         // AJAX filter (live-filter.js): send only the table
         if (Request.IsAjax()) return PartialView("_RoomTable", model);
@@ -99,6 +108,11 @@ public class RoomController(DB db, Helper hp) : Controller
 
         return View(model);
     }
+
+    // After add / edit / delete: go back to the page the admin came from (Hostel Layout tree or All Rooms).
+    // No returnUrl (or one pointing to another site) -> the tree, opened at this room / unit.
+    private IActionResult Back(string? returnUrl, string open) =>
+        Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction("Index", "Block", new { open });
 
     // GET: Room/CheckRoom?unitId=A-03-01&roomNo=A   (called by [Remote] while typing)
     public IActionResult CheckRoom(string? unitId, string? roomNo)
@@ -132,7 +146,7 @@ public class RoomController(DB db, Helper hp) : Controller
     // POST: Room/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(RoomVM vm)
+    public IActionResult Create(RoomVM vm, string? returnUrl)
     {
         var id = MakeId(vm.UnitId, vm.RoomNo ?? "");
 
@@ -162,7 +176,7 @@ public class RoomController(DB db, Helper hp) : Controller
             db.SaveChanges();
 
             TempData["Info"] = $"Room {id} created.";
-            return RedirectToAction(nameof(Index), new { unitId = vm.UnitId });
+            return Back(returnUrl, id);
         }
 
         LoadUnits();
@@ -193,7 +207,7 @@ public class RoomController(DB db, Helper hp) : Controller
     // POST: Room/Edit/A-03-01-A
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Edit(string id, RoomVM vm)
+    public IActionResult Edit(string id, RoomVM vm, string? returnUrl)
     {
         var r = db.Rooms.Find(id);
         if (r == null)
@@ -219,7 +233,7 @@ public class RoomController(DB db, Helper hp) : Controller
             db.SaveChanges();
 
             TempData["Info"] = $"Room {r.Id} updated.";
-            return RedirectToAction(nameof(Index), new { unitId = r.UnitId });
+            return Back(returnUrl, r.Id);
         }
 
         vm.PhotoURL = r.PhotoURL;
@@ -229,7 +243,7 @@ public class RoomController(DB db, Helper hp) : Controller
     // POST: Room/Delete/A-03-01-A
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Delete(string id)
+    public IActionResult Delete(string id, string? returnUrl)
     {
         var r = db.Rooms.Include(r => r.Applications).FirstOrDefault(r => r.Id == id);
         if (r == null)
@@ -242,7 +256,7 @@ public class RoomController(DB db, Helper hp) : Controller
         if (r.Applications.Count > 0)
         {
             TempData["Info"] = $"Can't delete Room {r.Id}: it has {r.Applications.Count} application(s). Set it to Maintenance instead.";
-            return RedirectToAction(nameof(Index), new { unitId = r.UnitId });
+            return Back(returnUrl, r.UnitId);
         }
 
         hp.DeletePhoto(r.PhotoURL, PhotoFolder);
@@ -250,6 +264,6 @@ public class RoomController(DB db, Helper hp) : Controller
         db.SaveChanges();
 
         TempData["Info"] = $"Room {r.Id} deleted.";
-        return RedirectToAction(nameof(Index), new { unitId = r.UnitId });
+        return Back(returnUrl, r.UnitId);
     }
 }

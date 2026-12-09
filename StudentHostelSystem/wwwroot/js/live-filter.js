@@ -2,6 +2,7 @@
 //
 // <form data-live-filter="#results"> ... </form>
 //   - changing a dropdown reloads only #results by AJAX (no page reload)
+//   - a dropdown outside the form joins it with form="formId" (HTML feature)
 //   - typing in a search box waits until you stop typing (0.4 s), then reloads
 //   - the address bar is updated too, so Refresh, Back and copied links keep the filters
 // Paging links inside #results load by AJAX as well.
@@ -33,8 +34,9 @@
         load(document.querySelector(form.dataset.liveFilter), urlOf(form));
     }
 
-    $(document).on('change', 'form[data-live-filter] select', function () {
-        submit(this.form);
+    // Dropdowns inside the form, plus ones placed elsewhere with form="..." (e.g. rows per page in the footer)
+    $(document).on('change', 'form[data-live-filter] select, select[form]', function () {
+        if (this.form && this.form.dataset.liveFilter) submit(this.form);
     });
 
     let timer;

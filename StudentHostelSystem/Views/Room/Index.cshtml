@@ -8,15 +8,17 @@
 }
 
 <div class="shms-card">
-    <div class="shms-card-title">
-        <i class="bi bi-door-open-fill"></i> Rooms
-        <a asp-action="Create" asp-route-unitId="@ViewBag.UnitId" class="btn btn-primary btn-sm ms-auto btn-add">
-            <i class="bi bi-plus-lg"></i><span>Add Room</span>
-        </a>
+    @* Header: Blocks / Units / Rooms tabs + the page's buttons *@
+    <div class="mgmt-head">
+        <partial name="_RoomMgmtTabs" model="@("Rooms")" />
+        <div class="mgmt-actions">
+            <a asp-controller="RoomBatch" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-filetype-csv" aria-hidden="true"></i>Upload CSV</a>
+            <a asp-action="Create" asp-route-unitId="@ViewBag.UnitId" asp-route-returnUrl="@(Url.Action("Index") + Context.Request.QueryString)" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add Room</a>
+        </div>
     </div>
 
-    @* Filter bar: changes reload only the table (live-filter.js) *@
-    <form method="get" asp-action="Index" data-live-filter="#results" class="filter-bar">
+    @* Toolbar: changes reload only the table (live-filter.js). Rows per page sits in the footer. *@
+    <form method="get" asp-action="Index" id="filterForm" data-live-filter="#results" class="mgmt-toolbar" role="search">
         <div class="filter-search">
             <i class="bi bi-search" aria-hidden="true"></i>
             <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search room, e.g. A-01-01-A" aria-label="Search rooms" />
@@ -45,13 +47,7 @@
             <option value="Available" selected="@(ViewBag.Status == "Available")">Available</option>
             <option value="Maintenance" selected="@(ViewBag.Status == "Maintenance")">Under Maintenance</option>
         </select>
-        <select name="pageSize" class="form-select filter-narrow" aria-label="Rooms per page">
-            @foreach (var n in new[] { 10, 20, 50 })
-            {
-                <option value="@n" selected="@(n == ViewBag.PageSize)">@n / page</option>
-            }
-        </select>
-        <a asp-action="Index" class="btn btn-light border btn-reset"><i class="bi bi-arrow-counterclockwise"></i>Reset</a>
+        <a asp-action="Index" class="btn btn-light border btn-reset"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset</a>
     </form>
 
     <div id="results" data-live-results>

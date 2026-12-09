@@ -1,9 +1,12 @@
-@* Rooms table + breadcrumb + paging; sent alone for AJAX filtering (PIC: Lai Zheng Xiang) *@
+@* Rooms summary card + table + footer; sent alone for AJAX filtering (PIC: Lai Zheng Xiang) *@
 @model IPagedList<Room>
 @{
-    var blockId = (string)ViewBag.BlockId;
-    var blockName = (string?)ViewBag.BlockName;
-    var unitId = (string)ViewBag.UnitId;
+    var scope = (ScopeVM?)ViewBag.Scope;
+    var unitStats = (Dictionary<string, SpaceStats>)ViewBag.UnitStats;
+    var inOneUnit = scope?.Unit != null;
+
+    // This page's address with its filters, so Add / Edit / Delete come back to the same list
+    var here = Url.Action("Index", "Room") + Context.Request.QueryString;
     var appCount = (Dictionary<string, int>)ViewBag.AppCount;
     var bedsTaken = (Dictionary<string, int>)ViewBag.BedsTaken;
 
@@ -16,48 +19,23 @@
     };
 }
 
-@* Where am I? Blocks > Block A > Unit A-01-01. Each step links back up. *@
-<nav aria-label="breadcrumb">
-    <ol class="breadcrumb mgmt-crumbs">
-        <li class="breadcrumb-item"><a asp-controller="Block" asp-action="Index">Blocks</a></li>
-        @if (blockName == null)
-        {
-            <li class="breadcrumb-item active" aria-current="page">All Rooms</li>
-        }
-        else
-        {
-            <li class="breadcrumb-item"><a asp-controller="Unit" asp-action="Index" asp-route-blockId="@blockId">@blockName</a></li>
-            @if (string.IsNullOrEmpty(unitId))
-            {
-                <li class="breadcrumb-item active" aria-current="page">Rooms</li>
-            }
-            else
-            {
-                <li class="breadcrumb-item"><a asp-action="Index" asp-route-blockId="@blockId">Rooms</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Unit @unitId</li>
-            }
-        }
-    </ol>
-</nav>
+@* Clicked into a unit or block? Show where you are and what's inside *@
+@if (scope != null)
+{
+    <partial name="_ScopeCard" model="scope" />
+}
 
-<div class="list-meta">
-    <span>Showing @Model.Count of @Model.TotalItemCount room(s)</span>
-    @if (Model.PageCount > 1)
-    {
-        <span>Page @Model.PageNumber of @Model.PageCount</span>
-    }
-</div>
-
+<div class="mgmt-frame">
 <div class="table-responsive">
     <table class="table align-middle table-hover mgmt-table">
         <thead>
             <tr>
                 <th>Room</th>
-                <th>Size</th>
-                <th class="text-end">Rent / month <span class="th-note">(per bed)</span></th>
-                <th class="text-center">Beds used</th>
-                <th>Status</th>
-                <th class="text-end">Actions</th>
+                <th class="col-md">Size</th>
+                <th class="col-md text-end">Rent / month <span class="th-note">(per bed)</span></th>
+                <th class="col-num text-center">Beds used</th>
+                <th class="col-md">Status</th>
+                <th class="col-fit text-end">Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -65,13 +43,38 @@
             {
                 <tr><td colspan="6" class="text-center text-muted py-4">No rooms found. Try another search or filter, or click <b>Reset</b>.</td></tr>
             }
-            @foreach (var r in Model)
+            @* Rooms come sorted by ID, so rooms of the same unit are next to each other.
+               GroupBy puts them under one heading row with the unit's summary.
+               Inside one unit the card on top already says it, so no heading is needed. *@
+            @foreach (var group in Model.GroupBy(r => r.UnitId))
+            {
+                var unit = group.First().Unit;
+                if (!inOneUnit)
+                {
+                <tr class="group-row">
+                    <td colspan="6">
+                        <div class="group-head">
+                            <i class="bi bi-door-closed-fill" aria-hidden="true"></i>
+                            <span class="group-title">Unit @unit.Id</span>
+                            @if (scope == null)
+                            {
+                                @* Inside one block the card on top already names the block *@
+                                <span class="group-path">in @unit.Block.Name</span>
+                                <partial name="_GenderBadge" model="unit.Block.Gender" />
+                            }
+                            <partial name="_SpaceStats" model="unitStats.GetValueOrDefault(unit.Id) ?? new SpaceStats()" />
+                            <a asp-action="Create" asp-route-unitId="@unit.Id" asp-route-returnUrl="@here" class="group-add"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add room here</a>
+                        </div>
+                    </td>
+                </tr>
+                }
+            @foreach (var r in group)
             {
                 var beds = r.Size == "Double" ? 2 : 1;
                 var taken = bedsTaken.GetValueOrDefault(r.Id);
                 var apps = appCount.GetValueOrDefault(r.Id);
                 <tr>
-                    <td>
+                    <td class="@(inOneUnit ? "" : "group-item")">
                         <div class="d-flex align-items-center gap-2">
                             @if (!string.IsNullOrEmpty(r.PhotoURL))
                             {
@@ -83,7 +86,7 @@
                             }
                             <div>
                                 <div class="fw-semibold text-nowrap">@r.Id</div>
-                                <div class="small text-muted text-nowrap">@r.Unit.Block.Name &middot; Floor @r.Unit.Floor</div>
+                                <div class="small text-muted text-nowrap">Room @r.RoomNo</div>
                             </div>
                         </div>
                     </td>
@@ -103,7 +106,7 @@
                         }
                     </td>
                     <td class="text-end text-nowrap">
-                        <a asp-action="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-primary" title="Edit" aria-label="Edit Room @r.Id">
+                        <a asp-action="Edit" asp-route-id="@r.Id" asp-route-returnUrl="@here" class="btn btn-sm btn-outline-primary" title="Edit" aria-label="Edit Room @r.Id">
                             <i class="bi bi-pencil" aria-hidden="true"></i>
                         </a>
                         @if (apps > 0)
@@ -118,6 +121,7 @@
                         {
                             <form method="post" asp-action="Delete" asp-route-id="@r.Id" class="d-inline"
                                   onsubmit="return confirm('Delete Room @r.Id? This cannot be undone.');">
+                                <input type="hidden" name="returnUrl" value="@here" />
                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete" aria-label="Delete Room @r.Id">
                                     <i class="bi bi-trash" aria-hidden="true"></i>
                                 </button>
@@ -126,15 +130,30 @@
                     </td>
                 </tr>
             }
+            }
         </tbody>
     </table>
 </div>
+</div>
 
-@if (Model.PageCount > 1)
-{
-    <div class="mt-3 d-flex justify-content-end">
-        @Html.PagedListPager(Model,
-            page => Url.Action("Index", "Room", new { blockId = ViewBag.BlockId, unitId = ViewBag.UnitId, size = ViewBag.Size, status = ViewBag.Status, search = ViewBag.Search, pageSize = ViewBag.PageSize, page })!,
-            pagerOptions)
+@* Footer: rows per page (joins the toolbar form with form="filterForm") + "1-10 of 23" + page numbers *@
+<div class="mgmt-footer">
+    <label class="d-flex align-items-center gap-2 mb-0">
+        Rows per page
+        <select name="pageSize" form="filterForm" class="form-select">
+            @foreach (var n in new[] { 10, 20, 50 })
+            {
+                <option value="@n" selected="@(n == ViewBag.PageSize)">@n</option>
+            }
+        </select>
+    </label>
+    <div class="pager-side">
+        <span>@(Model.TotalItemCount == 0 ? "0" : $"{Model.FirstItemOnPage}–{Model.LastItemOnPage}") of @Model.TotalItemCount room(s)</span>
+        @if (Model.PageCount > 1)
+        {
+            @Html.PagedListPager(Model,
+                page => Url.Action("Index", "Room", new { blockId = ViewBag.BlockId, unitId = ViewBag.UnitId, size = ViewBag.Size, status = ViewBag.Status, search = ViewBag.Search, pageSize = ViewBag.PageSize, page })!,
+                pagerOptions)
+        }
     </div>
-}
+</div>
