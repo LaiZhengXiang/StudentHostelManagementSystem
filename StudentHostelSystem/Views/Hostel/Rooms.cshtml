@@ -1,0 +1,78 @@
+@* Student - Browse Rooms (PIC: Lai Zheng Xiang) *@
+@model IPagedList<RoomCardVM>
+@{
+    ViewData["Title"] = "Browse Rooms";
+    var blocks = (List<Block>)ViewBag.Blocks;
+}
+
+<div class="shms-card">
+    <div class="shms-card-title">
+        <i class="bi bi-search"></i> Browse Rooms
+        <span class="badge text-bg-light border ms-2">
+            @(ViewBag.Gender == "M" ? "Male" : "Female") blocks
+        </span>
+    </div>
+
+    @* data-ajax-filter: site.js sends this form with AJAX and puts the answer into #roomList,
+       so the cards change without reloading the page *@
+    <form method="get" asp-action="Rooms" data-ajax-filter="#roomList" id="roomFilter" class="row g-3 align-items-end mb-3">
+        <div class="col-sm-6 col-lg-3">
+            <label class="form-label small mb-1">Block</label>
+            <select name="blockId" class="form-select">
+                <option value="">All Blocks</option>
+                @foreach (var b in blocks)
+                {
+                    <option value="@b.Id" selected="@(b.Id == ViewBag.BlockId)">@b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label class="form-label small mb-1">Room Size</label>
+            <select name="size" class="form-select">
+                <option value="">Any Size</option>
+                <option value="Single" selected="@(ViewBag.Size == "Single")">Single</option>
+                <option value="Double" selected="@(ViewBag.Size == "Double")">Double</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label class="form-label small mb-1">Max Rent: <b>RM <span id="maxRentText">@ViewBag.MaxRent</span></b></label>
+            <input type="range" name="maxRent" class="form-range" min="50" max="@ViewBag.TopRent" step="10" value="@ViewBag.MaxRent" />
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label class="form-label small mb-1">Sort By</label>
+            <select name="sort" class="form-select">
+                <option value="rent" selected="@(ViewBag.Sort == "rent")">Rent: Low to High</option>
+                <option value="rent_desc" selected="@(ViewBag.Sort == "rent_desc")">Rent: High to Low</option>
+                <option value="room" selected="@(ViewBag.Sort == "room")">Room No</option>
+            </select>
+        </div>
+        <div class="col-lg-2">
+            <div class="form-check">
+                @* value=true when ticked; the hidden false is sent when it isn't *@
+                <input type="checkbox" name="freeOnly" value="true" id="freeOnly" class="form-check-input" checked="@ViewBag.FreeOnly" />
+                <input type="hidden" name="freeOnly" value="false" />
+                <label for="freeOnly" class="form-check-label small">Free beds only</label>
+            </div>
+        </div>
+    </form>
+
+    <div id="roomList">
+        <partial name="_RoomCards" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Any filter change -> send the form again (AJAX, see site.js)
+        $('#roomFilter').on('change', 'select, input[type=checkbox], input[type=range]', () => $('#roomFilter').trigger('submit'));
+
+        // Show the slider value while dragging
+        $('#roomFilter input[type=range]').on('input', e => $('#maxRentText').text(e.target.value));
+
+        // Page links inside the cards also load with AJAX
+        $(document).on('click', '#roomList .pagination a', function (e) {
+            e.preventDefault();
+            $('#roomList').load(this.href);
+        });
+    </script>
+}

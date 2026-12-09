@@ -1,0 +1,55 @@
+@* Student - Room Detail (PIC: Lai Zheng Xiang) *@
+@model RoomCardVM
+@{
+    ViewData["Title"] = $"Room {Model.Id}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-door-open-fill"></i> Room @Model.Id
+                <a asp-action="Rooms" class="link"><i class="bi bi-arrow-left me-1"></i>Back to Rooms</a>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-md-7">
+                    @if (!string.IsNullOrEmpty(Model.PhotoURL))
+                    {
+                        <img src="~/rooms/@Model.PhotoURL" alt="Room @Model.Id" class="img-fluid rounded-3 w-100" />
+                    }
+                    else
+                    {
+                        <div class="room-card-img room-card-noimg rounded-3" style="height:260px"><i class="bi bi-image"></i></div>
+                    }
+                </div>
+                <div class="col-md-5">
+                    <div class="fs-3 fw-bold text-primary">RM @Model.Rent.ToString("N2") <span class="fs-6 text-muted fw-normal">/ month</span></div>
+
+                    <ul class="list-unstyled mt-3 mb-4">
+                        <li class="mb-2"><i class="bi bi-building me-2"></i>@Model.BlockName</li>
+                        <li class="mb-2"><i class="bi bi-layers me-2"></i>Floor @Model.Floor, Unit @Model.UnitId</li>
+                        <li class="mb-2"><i class="bi bi-person me-2"></i>@Model.Size room (@Model.Capacity bed@(Model.Capacity > 1 ? "s" : ""))</li>
+                        <li class="mb-2">
+                            <i class="bi bi-check2-circle me-2"></i>
+                            @if (Model.BedsLeft > 0)
+                            {
+                                <span class="text-success fw-semibold">@Model.BedsLeft bed@(Model.BedsLeft > 1 ? "s" : "") free</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted fw-semibold">Full</span>
+                            }
+                        </li>
+                    </ul>
+
+                    @* The application form is the next step of Module 5 *@
+                    <button class="btn btn-primary w-100" disabled title="Coming next">
+                        <i class="bi bi-send me-1"></i>Apply for this Room
+                    </button>
+                    <div class="form-text text-center">Applying opens in the next update.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

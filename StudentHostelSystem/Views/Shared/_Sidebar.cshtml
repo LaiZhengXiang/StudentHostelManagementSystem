@@ -108,11 +108,11 @@
             <li class="menu-label">My Hostel</li>
             @* PIC: Lai Zheng Xiang - Room Listing, Application, Renewal, Swap, Check-Out *@
             <li>
-                <a class="sidebar-link" data-bs-toggle="collapse" href="#sRoom" role="button" aria-expanded="false">
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#sRoom" role="button" aria-expanded="@Expanded("Hostel")">
                     <i class="bi bi-door-open-fill"></i> My Room <i class="bi bi-chevron-right chevron"></i>
                 </a>
-                <ul class="sidebar-sub collapse" id="sRoom">
-                    <li><a href="#">Browse Rooms</a></li>
+                <ul class="sidebar-sub collapse @Show("Hostel")" id="sRoom">
+                    <li><a class="@Active("Hostel")" asp-controller="Hostel" asp-action="Rooms">Browse Rooms</a></li>
                     <li><a href="#">My Application</a></li>
                     <li><a href="#">Contract Renewal</a></li>
                     <li><a href="#">Room Swap</a></li>

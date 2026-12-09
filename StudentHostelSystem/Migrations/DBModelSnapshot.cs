@@ -88,6 +88,35 @@ namespace StudentHostelSystem.Migrations
                     b.ToTable("Blocks");
                 });
 
+            modelBuilder.Entity("StudentHostelSystem.Models.ContractRenewal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ApplicationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("NewEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.ToTable("ContractRenewals");
+                });
+
             modelBuilder.Entity("StudentHostelSystem.Models.Room", b =>
                 {
                     b.Property<string>("Id")
@@ -128,6 +157,90 @@ namespace StudentHostelSystem.Migrations
                     b.HasIndex("UnitId");
 
                     b.ToTable("Rooms");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.RoomApplication", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AppliedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CheckInAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CheckOutAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("RoomId")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("SignatureURL")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("RoomApplications");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.RoomSwap", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RequesterId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("TargetStudentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequesterId");
+
+                    b.HasIndex("TargetStudentId");
+
+                    b.ToTable("RoomSwaps");
                 });
 
             modelBuilder.Entity("StudentHostelSystem.Models.Unit", b =>
@@ -320,6 +433,17 @@ namespace StudentHostelSystem.Migrations
                     b.Navigation("Admin");
                 });
 
+            modelBuilder.Entity("StudentHostelSystem.Models.ContractRenewal", b =>
+                {
+                    b.HasOne("StudentHostelSystem.Models.RoomApplication", "Application")
+                        .WithMany("Renewals")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+                });
+
             modelBuilder.Entity("StudentHostelSystem.Models.Room", b =>
                 {
                     b.HasOne("StudentHostelSystem.Models.Unit", "Unit")
@@ -329,6 +453,44 @@ namespace StudentHostelSystem.Migrations
                         .IsRequired();
 
                     b.Navigation("Unit");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.RoomApplication", b =>
+                {
+                    b.HasOne("StudentHostelSystem.Models.Room", "Room")
+                        .WithMany("Applications")
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StudentHostelSystem.Models.Student", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Room");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.RoomSwap", b =>
+                {
+                    b.HasOne("StudentHostelSystem.Models.Student", "Requester")
+                        .WithMany()
+                        .HasForeignKey("RequesterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StudentHostelSystem.Models.Student", "TargetStudent")
+                        .WithMany()
+                        .HasForeignKey("TargetStudentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Requester");
+
+                    b.Navigation("TargetStudent");
                 });
 
             modelBuilder.Entity("StudentHostelSystem.Models.Unit", b =>
@@ -356,6 +518,16 @@ namespace StudentHostelSystem.Migrations
             modelBuilder.Entity("StudentHostelSystem.Models.Block", b =>
                 {
                     b.Navigation("Units");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Room", b =>
+                {
+                    b.Navigation("Applications");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.RoomApplication", b =>
+                {
+                    b.Navigation("Renewals");
                 });
 
             modelBuilder.Entity("StudentHostelSystem.Models.Unit", b =>

@@ -1,0 +1,93 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using X.PagedList.Extensions;
+
+namespace StudentHostelSystem.Controllers;
+
+// Student side of the hostel: browse rooms, room detail (PIC: Lai Zheng Xiang)
+[Authorize(Roles = "Student")]
+public class HostelController(DB db) : Controller
+{
+    // Rooms this student may see: Available rooms in blocks for their gender,
+    // with the number of beds already taken worked out by the database
+    private IQueryable<RoomCardVM> RoomsFor(string gender) =>
+        db.Rooms
+            .Where(r => r.Status == "Available" && r.Unit.Block.Gender == gender)
+            .Select(r => new RoomCardVM
+            {
+                Id = r.Id,
+                BlockName = r.Unit.Block.Name,
+                Floor = r.Unit.Floor,
+                UnitId = r.UnitId,
+                Size = r.Size,
+                Rent = r.Rent,
+                PhotoURL = r.PhotoURL,
+                Capacity = r.Size == "Double" ? 2 : 1,
+                Taken = r.Applications.Count(a => AppStatus.TakesBed.Contains(a.Status)),
+            });
+
+    // GET: Hostel/Rooms?blockId=A&size=Double&maxRent=400&freeOnly=true&sort=rent&page=1
+    // Called normally (whole page) and by AJAX when a filter changes (only the cards).
+    public IActionResult Rooms(string? blockId, string? size, decimal? maxRent, bool freeOnly = true, string? sort = "rent", int page = 1)
+    {
+        var student = db.Students.Find(User.GetUserId());
+        if (student == null) return RedirectToAction("Index", "Home");
+
+        var q = RoomsFor(student.Gender);
+
+        // Highest rent, so the slider's right end shows every room
+        var highest = q.Select(r => (decimal?)r.Rent).Max() ?? 0;
+        var topRent = Math.Max(100, (int)Math.Ceiling(highest / 50) * 50);   // round up to the next RM 50
+
+        if (!string.IsNullOrEmpty(blockId)) q = q.Where(r => r.Id.StartsWith(blockId + "-"));
+        if (size is "Single" or "Double") q = q.Where(r => r.Size == size);
+        if (maxRent != null) q = q.Where(r => r.Rent <= maxRent);
+        if (freeOnly) q = q.Where(r => r.Taken < r.Capacity);
+
+        q = sort switch
+        {
+            "rent_desc" => q.OrderByDescending(r => r.Rent).ThenBy(r => r.Id),
+            "room" => q.OrderBy(r => r.Id),
+            _ => q.OrderBy(r => r.Rent).ThenBy(r => r.Id),
+        };
+
+        if (page < 1) page = 1;
+        var model = q.ToPagedList(page, 9);
+        if (page > model.PageCount && model.PageCount > 0)
+        {
+            model = q.ToPagedList(model.PageCount, 9);
+        }
+
+        ViewBag.BlockId = blockId ?? "";
+        ViewBag.Size = size ?? "";
+        ViewBag.MaxRent = maxRent ?? topRent;
+        ViewBag.TopRent = topRent;
+        ViewBag.FreeOnly = freeOnly;
+        ViewBag.Sort = sort ?? "rent";
+
+        if (Request.IsAjax())
+        {
+            return PartialView("_RoomCards", model);   // AJAX: only the cards, no page reload
+        }
+
+        ViewBag.Gender = student.Gender;
+        ViewBag.Blocks = db.Blocks.Where(b => b.Gender == student.Gender).OrderBy(b => b.Id).ToList();
+        return View(model);
+    }
+
+    // GET: Hostel/RoomDetail/A-03-01-A
+    public IActionResult RoomDetail(string id)
+    {
+        var student = db.Students.Find(User.GetUserId());
+        if (student == null) return RedirectToAction("Index", "Home");
+
+        var room = RoomsFor(student.Gender).FirstOrDefault(r => r.Id == id);
+        if (room == null)
+        {
+            TempData["Info"] = "That room isn't available.";
+            return RedirectToAction(nameof(Rooms));
+        }
+
+        return View(room);
+    }
+}

@@ -20,6 +20,11 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<Unit> Units { get; set; }
     public DbSet<Room> Rooms { get; set; }
 
+    // Room Application & Check-In / Check-Out (PIC: Lai Zheng Xiang)
+    public DbSet<RoomApplication> RoomApplications { get; set; }
+    public DbSet<ContractRenewal> ContractRenewals { get; set; }
+    public DbSet<RoomSwap> RoomSwaps { get; set; }
+
     // No OnModelCreating / Fluent API: the spec requires data annotations.
     // Unique indexes use [Index] on the class, delete rules use [DeleteBehavior] on the navigation.
 }
@@ -220,4 +225,108 @@ public class Room
     // Restrict = a unit that still has rooms cannot be deleted
     [DeleteBehavior(DeleteBehavior.Restrict)]
     public Unit Unit { get; set; } = null!;
+
+    public List<RoomApplication> Applications { get; set; } = [];
+}
+
+// =====================================================================
+// Room Application & Check-In / Check-Out (Lai Zheng Xiang)
+// =====================================================================
+
+// All the steps an application goes through (one place, so there are no typos)
+public static class AppStatus
+{
+    public const string Pending = "Pending";                      // student applied, waiting for admin
+    public const string Rejected = "Rejected";                    // admin said no (RejectReason says why)
+    public const string Cancelled = "Cancelled";                  // student cancelled before check-in
+    public const string Approved = "Approved";                    // admin said yes, PDF offer letter emailed
+    public const string Signed = "Signed";                        // student e-signed the hostel agreement
+    public const string CheckedIn = "CheckedIn";                  // admin confirmed key collected
+    public const string CheckOutRequested = "CheckOutRequested";  // student asked to leave
+    public const string CheckedOut = "CheckedOut";                // admin approved, student has left
+
+    // These applications use up a bed in the room
+    public static readonly string[] TakesBed = [Approved, Signed, CheckedIn, CheckOutRequested];
+}
+
+public class RoomApplication
+{
+    public int Id { get; set; }
+
+    public int StudentId { get; set; }
+
+    [MaxLength(10)]
+    public string RoomId { get; set; } = "";
+
+    public DateOnly StartDate { get; set; }
+
+    public DateOnly EndDate { get; set; }          // start + 6 or 12 months, never after graduation
+
+    public DateTime AppliedAt { get; set; } = DateTime.Now;
+
+    [MaxLength(20)]
+    public string Status { get; set; } = AppStatus.Pending;
+
+    [MaxLength(200)]
+    public string? RejectReason { get; set; }
+
+    [MaxLength(100)]
+    public string? SignatureURL { get; set; }      // image of the student's e-signature
+
+    public DateTime? CheckInAt { get; set; }
+
+    public DateTime? CheckOutAt { get; set; }
+
+    [ForeignKey(nameof(StudentId))]
+    // Restrict = a student who has applications cannot be deleted (keeps the history)
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public Student Student { get; set; } = null!;
+
+    [ForeignKey(nameof(RoomId))]
+    // Restrict = a room that has applications cannot be deleted
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public Room Room { get; set; } = null!;
+
+    public List<ContractRenewal> Renewals { get; set; } = [];
+}
+
+public class ContractRenewal
+{
+    public int Id { get; set; }
+
+    public int ApplicationId { get; set; }
+
+    public DateOnly NewEndDate { get; set; }
+
+    [MaxLength(20)]
+    public string Status { get; set; } = "Pending";   // Pending / Approved / Rejected
+
+    public DateTime RequestedAt { get; set; } = DateTime.Now;
+
+    [ForeignKey(nameof(ApplicationId))]
+    // Cascade (default) = deleting an application also deletes its renewal requests
+    public RoomApplication Application { get; set; } = null!;
+}
+
+public class RoomSwap
+{
+    public int Id { get; set; }
+
+    public int RequesterId { get; set; }           // student who asks to swap
+
+    public int TargetStudentId { get; set; }       // student they want to swap rooms with
+
+    [MaxLength(20)]
+    public string Status { get; set; } = "Pending";   // Pending / Accepted / Declined / Approved / Rejected
+
+    public DateTime RequestedAt { get; set; } = DateTime.Now;
+
+    [ForeignKey(nameof(RequesterId))]
+    // Two links to Student: SQL Server only allows this if neither one cascades
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public Student Requester { get; set; } = null!;
+
+    [ForeignKey(nameof(TargetStudentId))]
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public Student TargetStudent { get; set; } = null!;
 }
