@@ -1,0 +1,87 @@
+@* Admin - Room Applications (PIC: Lai Zheng Xiang) *@
+@model IPagedList<RoomApplication>
+@{
+    ViewData["Title"] = "Room Applications";
+    var blocks = (List<Block>)ViewBag.Blocks;
+    var counts = (Dictionary<string, int>)ViewBag.Counts;
+    int Count(string s) => counts.GetValueOrDefault(s);
+
+    // Status tabs: (value, label)
+    (string Value, string Label)[] tabs =
+    [
+        (AppStatus.Pending, "Pending"),
+        (AppStatus.Approved, "Approved"),
+        (AppStatus.Signed, "Signed"),
+        (AppStatus.CheckedIn, "Checked In"),
+        (AppStatus.Rejected, "Rejected"),
+        (AppStatus.Cancelled, "Cancelled"),
+        ("All", "All"),
+    ];
+}
+
+<div class="shms-card">
+    <div class="shms-card-title"><i class="bi bi-clipboard-check-fill"></i> Room Applications</div>
+
+    @* Status tabs: clicking one puts its value in the hidden "status" box and sends the filter form *@
+    <ul class="nav nav-pills small mb-3" id="statusTabs">
+        @foreach (var t in tabs)
+        {
+            <li class="nav-item">
+                <button type="button" class="nav-link @(t.Value == ViewBag.Status ? "active" : "")" data-status="@t.Value">
+                    @t.Label
+                    @if (t.Value != "All")
+                    {
+                        <span class="badge rounded-pill text-bg-light border ms-1">@Count(t.Value)</span>
+                    }
+                </button>
+            </li>
+        }
+    </ul>
+
+    @* data-ajax-filter: site.js sends this with AJAX and swaps in the table only *@
+    <form method="get" asp-action="Manage" data-ajax-filter="#appTable" id="appFilter" class="row g-2 mb-3">
+        <input type="hidden" name="status" value="@ViewBag.Status" />
+        <div class="col-sm-4 col-md-3">
+            <select name="blockId" class="form-select">
+                <option value="">All Blocks</option>
+                @foreach (var b in blocks)
+                {
+                    <option value="@b.Id" selected="@(b.Id == ViewBag.BlockId)">@b.Id - @b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-8 col-md-5">
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search student name, student ID or room" />
+        </div>
+    </form>
+
+    <div id="appTable">
+        <partial name="_ManageTable" model="Model" />
+    </div>
+</div>
+
+<partial name="_RejectModal" model="new RejectVM()" view-data='new ViewDataDictionary(ViewData) { ["RejectController"] = "Application" }' />
+
+@section Scripts {
+    <script>
+        const $form = $('#appFilter');
+        $form.on('change', 'select', () => $form.trigger('submit'));
+
+        // Search as you type, but wait until typing stops for 0.4 s
+        let timer;
+        $form.on('input', 'input[name=search]', () => { clearTimeout(timer); timer = setTimeout(() => $form.trigger('submit'), 400); });
+
+        $('#statusTabs').on('click', 'button', function () {
+            $('#statusTabs button').removeClass('active');
+            $(this).addClass('active');
+            $form.find('input[name=status]').val($(this).data('status'));
+            $form.trigger('submit');
+        });
+
+        // Paging links load with AJAX too
+        $(document).on('click', '#appTable .pagination a', function (e) {
+            e.preventDefault();
+            $('#appTable').load(this.href);
+        });
+    </script>
+}

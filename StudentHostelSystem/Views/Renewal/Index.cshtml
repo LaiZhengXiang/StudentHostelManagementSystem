@@ -1,0 +1,88 @@
+@* Student - Contract Renewal (PIC: Lai Zheng Xiang) *@
+@model RenewVM
+@{
+    ViewData["Title"] = "Contract Renewal";
+    var stay = (RoomApplication?)ViewBag.Stay;
+    var pending = stay?.Renewals.FirstOrDefault(n => n.Status == "Pending");
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="shms-card mb-4">
+            <div class="shms-card-title"><i class="bi bi-arrow-repeat"></i> Contract Renewal</div>
+
+            @if (stay == null)
+            {
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-house fs-1 d-block mb-2"></i>
+                    You can renew once you've checked in to a hostel room.
+                </div>
+            }
+            else
+            {
+                <div class="contract-summary mb-4">
+                    <div class="fw-bold">Room @stay.RoomId</div>
+                    <div class="small">Current contract: @stay.StartDate.ToString("d MMM yyyy") to <b>@stay.EndDate.ToString("d MMM yyyy")</b></div>
+                    <div class="small text-muted">Your graduation: @stay.Student.GraduationDate.ToString("d MMM yyyy")</div>
+                </div>
+
+                @if (pending != null)
+                {
+                    <div class="alert alert-warning d-flex justify-content-between align-items-center mb-0">
+                        <div><i class="bi bi-hourglass-split me-1"></i>Waiting for approval: extend until <b>@pending.NewEndDate.ToString("d MMM yyyy")</b>.</div>
+                        <form method="post" asp-action="Cancel" asp-route-id="@pending.Id" onsubmit="return confirm('Cancel this renewal request?');">
+                            <button class="btn btn-sm btn-outline-danger">Cancel Request</button>
+                        </form>
+                    </div>
+                }
+                else if (stay.Status != AppStatus.CheckedIn)
+                {
+                    <div class="alert alert-secondary mb-0">You've requested check-out, so you can't renew.</div>
+                }
+                else
+                {
+                    <form method="post" asp-action="Index">
+                        <label asp-for="Months" class="form-label d-block"></label>
+                        @foreach (var m in new[] { 6, 12 })
+                        {
+                            <div class="form-check form-check-inline">
+                                <input asp-for="Months" type="radio" value="@m" id="ext@(m)" class="form-check-input" />
+                                <label for="ext@(m)" class="form-check-label">
+                                    @m months <span class="text-muted small">(until @StudentHostelSystem.Controllers.RenewalController.Extend(stay.EndDate, m).ToString("d MMM yyyy"))</span>
+                                </label>
+                            </div>
+                        }
+                        <span asp-validation-for="Months" class="text-danger small d-block"></span>
+                        <button class="btn btn-primary w-100 mt-4"><i class="bi bi-send me-1"></i>Request Renewal</button>
+                    </form>
+                }
+            }
+        </div>
+
+        @if (stay != null && stay.Renewals.Any(n => n.Status != "Pending"))
+        {
+            <div class="shms-card">
+                <div class="shms-card-title"><i class="bi bi-clock-history"></i> Past Requests</div>
+                <table class="table align-middle mb-0">
+                    <thead><tr><th>Requested</th><th>Extend Until</th><th>Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var n in stay.Renewals.Where(n => n.Status != "Pending").OrderByDescending(n => n.RequestedAt))
+                        {
+                            <tr>
+                                <td>@n.RequestedAt.ToString("d MMM yyyy")</td>
+                                <td>@n.NewEndDate.ToString("d MMM yyyy")</td>
+                                <td>
+                                    <partial name="_RequestStatus" model="n.Status" />
+                                    @if (!string.IsNullOrEmpty(n.RejectReason))
+                                    {
+                                        <div class="small text-muted mt-1">Reason: @n.RejectReason</div>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

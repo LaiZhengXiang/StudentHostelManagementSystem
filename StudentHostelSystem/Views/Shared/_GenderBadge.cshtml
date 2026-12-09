@@ -1,0 +1,11 @@
+@* Blue "Male" / red "Female" badge for a block (PIC: Lai Zheng Xiang). Model = "M" or "F" *@
+@model string
+
+@if (Model == "M")
+{
+    <span class="badge text-bg-primary"><i class="bi bi-gender-male me-1" aria-hidden="true"></i>Male</span>
+}
+else
+{
+    <span class="badge text-bg-danger"><i class="bi bi-gender-female me-1" aria-hidden="true"></i>Female</span>
+}

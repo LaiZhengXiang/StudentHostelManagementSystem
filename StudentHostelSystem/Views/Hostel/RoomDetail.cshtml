@@ -43,11 +43,26 @@
                         </li>
                     </ul>
 
-                    @* The application form is the next step of Module 5 *@
-                    <button class="btn btn-primary w-100" disabled title="Coming next">
-                        <i class="bi bi-send me-1"></i>Apply for this Room
-                    </button>
-                    <div class="form-text text-center">Applying opens in the next update.</div>
+                    @{ var activeRoom = (string?)ViewBag.ActiveRoomId; }
+                    @if (activeRoom != null)
+                    {
+                        @* One application at a time *@
+                        <button class="btn btn-primary w-100" disabled><i class="bi bi-send me-1"></i>Apply for this Room</button>
+                        <div class="form-text text-center">
+                            You already have an application for Room @activeRoom.
+                            <a asp-controller="Application" asp-action="Index">View it</a>
+                        </div>
+                    }
+                    else if (Model.BedsLeft <= 0)
+                    {
+                        <button class="btn btn-secondary w-100" disabled>Room is full</button>
+                    }
+                    else
+                    {
+                        <a asp-controller="Application" asp-action="Apply" asp-route-id="@Model.Id" class="btn btn-primary w-100">
+                            <i class="bi bi-send me-1"></i>Apply for this Room
+                        </a>
+                    }
                 </div>
             </div>
         </div>

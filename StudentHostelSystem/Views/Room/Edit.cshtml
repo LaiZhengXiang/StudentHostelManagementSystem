@@ -10,10 +10,12 @@
         <div class="shms-card">
             <div class="shms-card-title">
                 <i class="bi bi-pencil-square"></i> Edit Room @id
-                <a asp-action="Index" asp-route-unitId="@Model.UnitId" class="link"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+                @* Back = the page the admin came from (?returnUrl=...), otherwise the Hostel Layout tree *@
+                @{ var returnUrl = Context.Request.Query["returnUrl"].ToString(); }
+                <a href="@(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Action("Index", "Block"))" class="link"><i class="bi bi-arrow-left me-1"></i>Back</a>
             </div>
 
-            <form method="post" asp-action="Edit" asp-route-id="@id" enctype="multipart/form-data">
+            <form method="post" asp-action="Edit" asp-route-id="@id" asp-route-returnUrl="@returnUrl" enctype="multipart/form-data">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
 
                 @* The ID can't change. Plain hidden inputs (not asp-for), so the

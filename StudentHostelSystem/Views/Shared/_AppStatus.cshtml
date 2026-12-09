@@ -1,0 +1,17 @@
+@* Coloured badge for an application status, used on admin pages (PIC: Lai Zheng Xiang) *@
+@model string
+@{
+    var (text, css) = Model switch
+    {
+        AppStatus.Pending => ("Pending", "text-bg-warning"),
+        AppStatus.Approved => ("Approved - awaiting signature", "text-bg-info"),
+        AppStatus.Signed => ("Signed - ready to check in", "text-bg-primary"),
+        AppStatus.CheckedIn => ("Checked in", "text-bg-success"),
+        AppStatus.CheckOutRequested => ("Check-out requested", "text-bg-warning"),
+        AppStatus.CheckedOut => ("Checked out", "text-bg-secondary"),
+        AppStatus.Rejected => ("Rejected", "text-bg-danger"),
+        AppStatus.Cancelled => ("Cancelled", "text-bg-secondary"),
+        _ => (Model, "text-bg-light"),
+    };
+}
+<span class="badge @css">@text</span>

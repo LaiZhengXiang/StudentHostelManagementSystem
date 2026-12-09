@@ -1,81 +1,172 @@
-@* Block Maintenance - list (PIC: Lai Zheng Xiang) *@
+@* Room Management - Hostel Layout: Block > Floor > Unit > Room in one tree (PIC: Lai Zheng Xiang)
+   Every row shows what's inside it. Rows start closed; click one to open it.
+   hostel-tree.js does the opening, remembers open rows, and runs the search. *@
 @model List<Block>
 @{
-    ViewData["Title"] = "Blocks";
+    ViewData["Title"] = "Hostel Layout";
+    var blockStats = (Dictionary<string, SpaceStats>)ViewBag.BlockStats;
+    var unitStats = (Dictionary<string, SpaceStats>)ViewBag.UnitStats;
+    var whole = RoomStats.Sum(blockStats.Values);
+
+    SpaceStats StatsOf(string unitId) => unitStats.GetValueOrDefault(unitId) ?? new SpaceStats();
+
+    // Chip options (see _SpaceStats): blocks show the unit count; floors/units don't repeat the floor number
+    var showUnits = new ViewDataDictionary(ViewData) { ["ShowUnits"] = true };
+    var floorChips = new ViewDataDictionary(ViewData) { ["ShowUnits"] = true, ["HideFloors"] = true };
+    var unitChips = new ViewDataDictionary(ViewData) { ["HideFloors"] = true };
 }
 
 <div class="shms-card">
-    <div class="shms-card-title">
-        <i class="bi bi-building-fill"></i> Block Maintenance
-        <a asp-action="Create" class="btn btn-primary btn-sm ms-auto">
-            <i class="bi bi-plus-lg me-1"></i>Add Block
-        </a>
+    @* Header: tabs + buttons *@
+    <div class="mgmt-head">
+        <partial name="_RoomMgmtTabs" model="@("Layout")" />
+        <div class="mgmt-actions">
+            <a asp-controller="RoomBatch" asp-action="Index" class="btn btn-outline-primary btn-sm"><i class="bi bi-filetype-csv" aria-hidden="true"></i>Upload CSV</a>
+            <a asp-action="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add Block</a>
+        </div>
     </div>
 
-    @* Filter by gender: just reloads this page with ?gender=M or ?gender=F *@
-    <form method="get" asp-action="Index" class="row g-2 mb-3">
-        <div class="col-sm-6 col-md-3">
-            <select name="gender" class="form-select" onchange="this.form.submit()">
-                <option value="">All Blocks</option>
-                <option value="M" selected="@(ViewBag.Gender == "M")">Male Blocks</option>
-                <option value="F" selected="@(ViewBag.Gender == "F")">Female Blocks</option>
-            </select>
+    @* Toolbar: search and filter happen in the browser (hostel-tree.js), no page reload *@
+    <div class="mgmt-toolbar" role="search">
+        <div class="filter-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" id="treeSearch" class="form-control" placeholder="Find a block, unit or room, e.g. A-02-01" aria-label="Search the hostel layout" />
         </div>
-    </form>
+        <select id="treeGender" class="form-select" aria-label="Filter by gender">
+            <option value="">All Genders</option>
+            <option value="M">Male blocks</option>
+            <option value="F">Female blocks</option>
+        </select>
+        <button type="button" id="treeOpenAll" class="btn btn-light border btn-reset"><i class="bi bi-arrows-expand" aria-hidden="true"></i>Open all</button>
+        <button type="button" id="treeCloseAll" class="btn btn-light border btn-reset"><i class="bi bi-arrows-collapse" aria-hidden="true"></i>Close all</button>
+    </div>
 
-    <div class="table-responsive">
-        <table class="table align-middle table-hover">
-            <thead>
-                <tr>
-                    <th>Block ID</th>
-                    <th>Name</th>
-                    <th>For</th>
-                    <th class="text-center">Units</th>
-                    <th class="text-center">Rooms</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (Model.Count == 0)
-                {
-                    <tr>
-                        <td colspan="6" class="text-center text-muted py-4">No blocks yet. Click <b>Add Block</b> to create one.</td>
-                    </tr>
-                }
-                @foreach (var b in Model)
-                {
-                    var rooms = b.Units.Sum(u => u.Rooms.Count);
-                    <tr>
-                        <td class="fw-semibold">@b.Id</td>
-                        <td>@b.Name</td>
-                        <td>
-                            @if (b.Gender == "M")
-                            {
-                                <span class="badge text-bg-primary"><i class="bi bi-gender-male me-1"></i>Male</span>
-                            }
-                            else
-                            {
-                                <span class="badge text-bg-danger"><i class="bi bi-gender-female me-1"></i>Female</span>
-                            }
-                        </td>
-                        <td class="text-center">
-                            <a asp-controller="Unit" asp-action="Index" asp-route-blockId="@b.Id" title="View units in Block @b.Id">@b.Units.Count</a>
-                        </td>
-                        <td class="text-center">@rooms</td>
-                        <td class="text-end text-nowrap">
-                            <a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary" title="Edit">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            <form method="post" asp-action="Delete" asp-route-id="@b.Id" class="d-inline"
-                                  onsubmit="return confirm('Delete Block @b.Id (@b.Name)? This cannot be undone.');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
-                                    <i class="bi bi-trash"></i>
-                                </button>
+    <div class="tree-summary">
+        <span class="fw-semibold">Whole hostel</span>
+        <partial name="_SpaceStats" model="whole" view-data="showUnits" />
+    </div>
+
+    <div class="tree" id="hostelTree">
+        @if (Model.Count == 0)
+        {
+            <div class="tree-empty">No blocks yet. Click <b>Add Block</b> to create one.</div>
+        }
+
+        @* ===== Level 1: Blocks ===== *@
+        @foreach (var b in Model)
+        {
+            var bs = blockStats.GetValueOrDefault(b.Id) ?? new SpaceStats();
+            <div class="tree-node lvl-block @(b.Gender == "M" ? "is-male" : "is-female")" id="node-@b.Id"
+                 data-id="@b.Id" data-gender="@b.Gender" data-text="@($"{b.Name} {b.Id}".ToLower())">
+                <div class="tree-row">
+                    <button type="button" class="tree-toggle" aria-expanded="false" aria-controls="kids-@b.Id">
+                        <i class="bi bi-chevron-right chev" aria-hidden="true"></i>
+                        <i class="bi bi-building-fill lvl-icon" aria-hidden="true"></i>
+                        <span class="tree-name">@b.Name</span>
+                    </button>
+                    <partial name="_GenderBadge" model="b.Gender" />
+                    <partial name="_SpaceStats" model="bs" view-data="showUnits" />
+                    <span class="tree-actions">
+                        <a asp-controller="Unit" asp-action="Create" asp-route-blockId="@b.Id" class="btn btn-sm btn-outline-primary tree-add"><i class="bi bi-plus-lg" aria-hidden="true"></i>Unit</a>
+                        <a asp-action="Edit" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary" title="Edit" aria-label="Edit @b.Name"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                        @if (bs.Units > 0)
+                        {
+                            @* Disabled buttons don't show tooltips, so the wrapper <span> shows it *@
+                            <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" title="Can't delete: @b.Name still has @bs.Units unit(s). Delete its units first.">
+                                <button class="btn btn-sm btn-outline-danger" disabled aria-label="Delete (not allowed)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                            </span>
+                        }
+                        else
+                        {
+                            <form method="post" asp-action="Delete" asp-route-id="@b.Id" class="d-inline" onsubmit="return confirm('Delete @b.Name? This cannot be undone.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete" aria-label="Delete @b.Name"><i class="bi bi-trash" aria-hidden="true"></i></button>
                             </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                        }
+                    </span>
+                </div>
+
+                <div class="tree-kids" id="kids-@b.Id" hidden>
+                    @if (b.Units.Count == 0)
+                    {
+                        <div class="tree-empty">No units yet. <a asp-controller="Unit" asp-action="Create" asp-route-blockId="@b.Id">Add the first unit</a></div>
+                    }
+
+                    @* ===== Level 2: Floors (not a table: units grouped by their Floor number) ===== *@
+                    @foreach (var floor in b.Units.GroupBy(u => u.Floor).OrderBy(g => g.Key))
+                    {
+                        var fid = $"{b.Id}-{floor.Key:00}";   // "A-03", same start as its unit IDs "A-03-01"
+                        <div class="tree-node lvl-floor" id="node-@fid" data-id="@fid" data-text="floor @floor.Key">
+                            <div class="tree-row">
+                                <button type="button" class="tree-toggle" aria-expanded="false" aria-controls="kids-@fid">
+                                    <i class="bi bi-chevron-right chev" aria-hidden="true"></i>
+                                    <i class="bi bi-layers-fill lvl-icon" aria-hidden="true"></i>
+                                    <span class="tree-name">Floor @floor.Key</span>
+                                </button>
+                                <partial name="_SpaceStats" model="RoomStats.Sum(floor.Select(u => StatsOf(u.Id)))" view-data="floorChips" />
+                                <span class="tree-actions">
+                                    <a asp-controller="Unit" asp-action="Create" asp-route-blockId="@b.Id" asp-route-floor="@floor.Key" class="btn btn-sm btn-outline-primary tree-add"><i class="bi bi-plus-lg" aria-hidden="true"></i>Unit</a>
+                                </span>
+                            </div>
+
+                            <div class="tree-kids" id="kids-@fid" hidden>
+                                @* ===== Level 3: Units ===== *@
+                                @foreach (var u in floor.OrderBy(u => u.Id))
+                                {
+                                    var us = StatsOf(u.Id);
+                                    <div class="tree-node lvl-unit" id="node-@u.Id" data-id="@u.Id" data-text="unit @u.Id.ToLower()">
+                                        <div class="tree-row">
+                                            <button type="button" class="tree-toggle" aria-expanded="false" aria-controls="kids-@u.Id">
+                                                <i class="bi bi-chevron-right chev" aria-hidden="true"></i>
+                                                <i class="bi bi-door-closed-fill lvl-icon" aria-hidden="true"></i>
+                                                <span class="tree-name">Unit @u.Id</span>
+                                            </button>
+                                            <partial name="_SpaceStats" model="us" view-data="unitChips" />
+                                            <span class="tree-actions">
+                                                <a asp-controller="Room" asp-action="Create" asp-route-unitId="@u.Id" asp-route-returnUrl="@Url.Action("Index", new { open = u.Id })" class="btn btn-sm btn-outline-primary tree-add"><i class="bi bi-plus-lg" aria-hidden="true"></i>Room</a>
+                                                @if (us.Rooms > 0)
+                                                {
+                                                    @* Room IDs are built from the unit ID, so a unit with rooms can't be changed or deleted *@
+                                                    <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" title="Can't edit: room IDs use this unit ID. Delete its rooms first.">
+                                                        <button class="btn btn-sm btn-outline-secondary" disabled aria-label="Edit (not allowed)"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                                                    </span>
+                                                    <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" title="Can't delete: Unit @u.Id still has @us.Rooms room(s). Delete its rooms first.">
+                                                        <button class="btn btn-sm btn-outline-danger" disabled aria-label="Delete (not allowed)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <a asp-controller="Unit" asp-action="Edit" asp-route-id="@u.Id" class="btn btn-sm btn-outline-primary" title="Edit" aria-label="Edit Unit @u.Id"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                                    <form method="post" asp-controller="Unit" asp-action="Delete" asp-route-id="@u.Id" class="d-inline" onsubmit="return confirm('Delete Unit @u.Id? This cannot be undone.');">
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete" aria-label="Delete Unit @u.Id"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                                    </form>
+                                                }
+                                            </span>
+                                        </div>
+
+                                        <div class="tree-kids" id="kids-@u.Id" hidden>
+                                            @if (u.Rooms.Count == 0)
+                                            {
+                                                <div class="tree-empty">No rooms yet. <a asp-controller="Room" asp-action="Create" asp-route-unitId="@u.Id" asp-route-returnUrl="@Url.Action("Index", new { open = u.Id })">Add the first room</a></div>
+                                            }
+                                            @* ===== Level 4: Rooms ===== *@
+                                            @foreach (var r in u.Rooms.OrderBy(r => r.Id))
+                                            {
+                                                <partial name="_TreeRoom" model="r" />
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="tree-empty tree-nomatch" hidden>Nothing matches. Try another search, or choose All Genders.</div>
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/hostel-tree.js" asp-append-version="true"></script>
+}

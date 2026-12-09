@@ -1,0 +1,50 @@
+@* Student - Check-Out Request (PIC: Lai Zheng Xiang) *@
+@model RoomApplication?
+@{
+    ViewData["Title"] = "Check-Out Request";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="shms-card">
+            <div class="shms-card-title"><i class="bi bi-box-arrow-right"></i> Check-Out Request</div>
+
+            @if (Model == null)
+            {
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-house fs-1 d-block mb-2"></i>
+                    You aren't staying in a hostel room right now.
+                </div>
+            }
+            else
+            {
+                <div class="contract-summary mb-4">
+                    <div class="fw-bold">Room @Model.RoomId</div>
+                    <div class="small text-muted">@Model.Room.Unit.Block.Name, Floor @Model.Room.Unit.Floor</div>
+                    <div class="small mt-1">Checked in @Model.CheckInAt?.ToString("d MMM yyyy") &middot; Contract ends @Model.EndDate.ToString("d MMM yyyy")</div>
+                </div>
+
+                @if (Model.Status == AppStatus.CheckOutRequested)
+                {
+                    <div class="alert alert-warning mb-0">
+                        <i class="bi bi-hourglass-split me-1"></i>
+                        Your check-out request was sent. Return your key at the hostel office; we'll inspect the room and confirm.
+                    </div>
+                }
+                else
+                {
+                    <p class="small">Before you leave:</p>
+                    <ul class="small">
+                        <li>Clear and clean your room.</li>
+                        <li>Pay any outstanding bills.</li>
+                        <li>Return your key at the hostel office.</li>
+                    </ul>
+                    <form method="post" asp-action="Request"
+                          onsubmit="return confirm('Request check-out from Room @Model.RoomId? Any pending renewal or room swap will be cancelled.');">
+                        <button class="btn btn-primary w-100"><i class="bi bi-box-arrow-right me-1"></i>Request Check-Out</button>
+                    </form>
+                }
+            }
+        </div>
+    </div>
+</div>

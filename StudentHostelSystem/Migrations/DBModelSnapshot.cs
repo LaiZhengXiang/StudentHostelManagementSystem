@@ -102,6 +102,10 @@ namespace StudentHostelSystem.Migrations
                     b.Property<DateOnly>("NewEndDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTime>("RequestedAt")
                         .HasColumnType("datetime2");
 
@@ -170,6 +174,9 @@ namespace StudentHostelSystem.Migrations
                     b.Property<DateTime>("AppliedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("CheckInAt")
                         .HasColumnType("datetime2");
 
@@ -191,6 +198,9 @@ namespace StudentHostelSystem.Migrations
                     b.Property<string>("SignatureURL")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("SignedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");
@@ -220,16 +230,30 @@ namespace StudentHostelSystem.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<DateTime>("RequestedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<int>("RequesterId")
                         .HasColumnType("int");
 
+                    b.Property<string>("RequesterRoomId")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TargetRoomId")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<int>("TargetStudentId")
                         .HasColumnType("int");

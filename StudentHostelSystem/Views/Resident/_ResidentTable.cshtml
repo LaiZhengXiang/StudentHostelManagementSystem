@@ -1,0 +1,50 @@
+@* Admin - residents table + paging; sent alone for AJAX (PIC: Lai Zheng Xiang) *@
+@model IPagedList<RoomApplication>
+@{
+    var pagerOptions = new PagedListRenderOptions
+    {
+        UlElementClasses = ["pagination", "pagination-sm", "mb-0"],
+        LiElementClasses = ["page-item"],
+        PageClasses = ["page-link"],
+        ActiveLiElementClass = "active",
+    };
+}
+
+<div class="small text-muted mb-2">@Model.TotalItemCount resident(s) found</div>
+
+<div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr><th>Room</th><th>Student</th><th>Contact</th><th>Contract</th><th>Checked In</th><th></th></tr>
+        </thead>
+        <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="6" class="text-center text-muted py-4">No residents found.</td></tr>
+            }
+            @foreach (var a in Model)
+            {
+                <tr>
+                    <td class="text-nowrap"><div class="fw-semibold">@a.RoomId</div><div class="small text-muted">@a.Room.Size</div></td>
+                    <td><div class="fw-semibold">@a.Student.Name</div><div class="small text-muted">@a.Student.StudentNo</div></td>
+                    <td class="small"><div>@a.Student.Email</div><div class="text-muted">@a.Student.Phone</div></td>
+                    <td class="small text-nowrap">@a.StartDate.ToString("d MMM yyyy") &ndash;<br />@a.EndDate.ToString("d MMM yyyy")</td>
+                    <td class="small text-nowrap">
+                        @a.CheckInAt?.ToString("d MMM yyyy")
+                        @if (a.Status == AppStatus.CheckOutRequested) { <div><span class="badge text-bg-warning">Leaving</span></div> }
+                    </td>
+                    <td class="text-end"><a asp-controller="Application" asp-action="Detail" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary" title="View details"><i class="bi bi-eye"></i></a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@if (Model.PageCount > 1)
+{
+    <div class="d-flex justify-content-center">
+        @Html.PagedListPager(Model,
+            page => Url.Action("Index", new { blockId = ViewBag.BlockId, unitId = ViewBag.UnitId, search = ViewBag.Search, page })!,
+            pagerOptions)
+    </div>
+}

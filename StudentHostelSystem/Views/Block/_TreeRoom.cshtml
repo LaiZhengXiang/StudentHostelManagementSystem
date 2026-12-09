@@ -1,0 +1,62 @@
+@* One room line in the Hostel Layout tree (PIC: Lai Zheng Xiang) *@
+@model Room
+@{
+    var bedsTaken = (Dictionary<string, int>)ViewBag.BedsTaken;
+    var appCount = (Dictionary<string, int>)ViewBag.AppCount;
+
+    var beds = Model.Size == "Double" ? 2 : 1;
+    var taken = bedsTaken.GetValueOrDefault(Model.Id);
+    var apps = appCount.GetValueOrDefault(Model.Id);
+
+    // Search text: "a-01-01-a double maintenance" so the admin can also search "maintenance" or "single"
+    var text = $"{Model.Id} {Model.Size} {(Model.Status == "Available" ? "available" : "maintenance")}".ToLower();
+}
+
+<div class="tree-node lvl-room" id="node-@Model.Id" data-id="@Model.Id" data-text="@text">
+    <div class="tree-row tree-room">
+        <span class="room-cell">
+            @if (!string.IsNullOrEmpty(Model.PhotoURL))
+            {
+                <img src="~/rooms/@Model.PhotoURL" alt="" class="room-thumb" loading="lazy" />
+            }
+            else
+            {
+                <span class="room-thumb room-thumb-placeholder" aria-hidden="true"><i class="bi bi-image"></i></span>
+            }
+            <span>
+                <span class="fw-semibold d-block">@Model.Id</span>
+                <span class="small text-muted">Room @Model.RoomNo</span>
+            </span>
+        </span>
+        <span class="text-nowrap">@Model.Size <span class="small text-muted">&middot; @beds bed@(beds > 1 ? "s" : "")</span></span>
+        <span class="text-nowrap tabular">RM @Model.Rent.ToString("N2") <span class="small text-muted">/ bed</span></span>
+        <span class="text-nowrap tabular @(taken >= beds ? "fw-semibold" : "text-muted")" title="Beds in use"><i class="bi bi-people me-1" aria-hidden="true"></i>@taken / @beds</span>
+        <span>
+            @if (Model.Status == "Available")
+            {
+                <span class="badge text-bg-success">Available</span>
+            }
+            else
+            {
+                <span class="badge text-bg-warning"><i class="bi bi-tools me-1" aria-hidden="true"></i>Under Maintenance</span>
+            }
+        </span>
+        <span class="tree-actions">
+            <a asp-controller="Room" asp-action="Edit" asp-route-id="@Model.Id" asp-route-returnUrl="@Url.Action("Index", new { open = Model.Id })" class="btn btn-sm btn-outline-primary" title="Edit" aria-label="Edit Room @Model.Id"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+            @if (apps > 0)
+            {
+                @* Applications point to this room, so it must stay (history). Maintenance hides it from students instead. *@
+                <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" title="Can't delete: Room @Model.Id has @apps application(s). Set it to Under Maintenance instead.">
+                    <button class="btn btn-sm btn-outline-danger" disabled aria-label="Delete (not allowed)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                </span>
+            }
+            else
+            {
+                <form method="post" asp-controller="Room" asp-action="Delete" asp-route-id="@Model.Id" class="d-inline" onsubmit="return confirm('Delete Room @Model.Id? This cannot be undone.');">
+                    <input type="hidden" name="returnUrl" value="@Url.Action("Index", new { open = Model.UnitId })" />
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete" aria-label="Delete Room @Model.Id"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                </form>
+            }
+        </span>
+    </div>
+</div>

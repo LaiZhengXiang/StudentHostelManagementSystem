@@ -1,0 +1,38 @@
+@* "You are inside ..." card at the top of All Rooms after choosing a block or unit (PIC: Lai Zheng Xiang)
+   Shows the path back up, the block's gender, and what's inside, so the admin never has to decode an ID. *@
+@model ScopeVM
+@{
+    var b = Model.Block;
+    var u = Model.Unit;
+}
+
+<div class="scope-card @(b.Gender == "M" ? "scope-male" : "scope-female")">
+    <div class="scope-icon" aria-hidden="true"><i class="bi @(u == null ? "bi-building-fill" : "bi-door-closed-fill")"></i></div>
+    <div class="scope-body">
+        @* Path: Blocks > Block A > Floor 3  /  Blocks > Block A > Unit A-01-01 *@
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb scope-path">
+                <li class="breadcrumb-item"><a asp-controller="Block" asp-action="Index">Hostel Layout</a></li>
+                @if (u == null && Model.Floor == null)
+                {
+                    <li class="breadcrumb-item active" aria-current="page">@b.Name</li>
+                }
+                else
+                {
+                    <li class="breadcrumb-item"><a asp-controller="Block" asp-action="Index" asp-route-open="@b.Id">@b.Name</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">@(u != null ? $"Unit {u.Id}" : $"Floor {Model.Floor}")</li>
+                }
+            </ol>
+        </nav>
+        <div class="scope-title">
+            @(u != null ? $"Unit {u.Id}" : b.Name)
+            <partial name="_GenderBadge" model="b.Gender" />
+            @if (u != null)
+            {
+                <span class="scope-sub">in @b.Name, Floor @u.Floor</span>
+            }
+        </div>
+        <partial name="_SpaceStats" model="Model.Stats" view-data="@(new ViewDataDictionary(ViewData) { ["ShowUnits"] = u == null })" />
+    </div>
+    <a href="@Model.ClearUrl" class="btn btn-sm btn-light border scope-clear"><i class="bi bi-x-lg" aria-hidden="true"></i>Show all</a>
+</div>

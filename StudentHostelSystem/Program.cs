@@ -8,6 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// QuestPDF (PDF offer letter) is free under its Community licence for students and small teams
+QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
+
 // Allow personal secrets in gitignored .env or appsettings.*.local.json
 LoadDotEnv(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Configuration.AddJsonFile(

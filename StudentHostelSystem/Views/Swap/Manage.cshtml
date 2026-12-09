@@ -1,0 +1,61 @@
+@* Admin - Room Swaps (PIC: Lai Zheng Xiang) *@
+@model List<RoomSwap>
+@{
+    ViewData["Title"] = "Room Swaps";
+    (string Value, string Label)[] tabs =
+    [
+        ("Accepted", "Waiting for Approval"), ("Pending", "Waiting for Student"),
+        ("Approved", "Approved"), ("Rejected", "Rejected"), ("All", "All"),
+    ];
+}
+
+<div class="shms-card">
+    <div class="shms-card-title"><i class="bi bi-arrow-left-right"></i> Room Swaps</div>
+
+    <ul class="nav nav-pills small mb-3">
+        @foreach (var t in tabs)
+        {
+            <li class="nav-item"><a asp-action="Manage" asp-route-status="@t.Value" class="nav-link @(t.Value == ViewBag.Status ? "active" : "")">@t.Label</a></li>
+        }
+    </ul>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Requested</th><th>Student A</th><th></th><th>Student B</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No swap requests.</td></tr>
+                }
+                @foreach (var s in Model)
+                {
+                    <tr>
+                        <td class="small text-nowrap">@s.RequestedAt.ToString("d MMM yyyy")</td>
+                        <td><div class="fw-semibold">@s.Requester.Name</div><div class="small text-muted">@s.Requester.StudentNo &middot; Room @s.RequesterRoomId</div></td>
+                        <td><i class="bi bi-arrow-left-right"></i></td>
+                        <td><div class="fw-semibold">@s.TargetStudent.Name</div><div class="small text-muted">@s.TargetStudent.StudentNo &middot; Room @s.TargetRoomId</div></td>
+                        <td>
+                            <partial name="_RequestStatus" model="s.Status" />
+                            @if (!string.IsNullOrEmpty(s.RejectReason)) { <div class="small text-muted mt-1">@s.RejectReason</div> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (s.Status == "Accepted")
+                            {
+                                <form method="post" asp-action="Approve" asp-route-id="@s.Id" class="d-inline"
+                                      onsubmit="return confirm('Swap Room @s.RequesterRoomId and Room @s.TargetRoomId?');">
+                                    <button class="btn btn-sm btn-success" title="Approve"><i class="bi bi-check-lg"></i></button>
+                                </form>
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Reject"
+                                        data-bs-toggle="modal" data-bs-target="#rejectModal" data-id="@s.Id" data-label="swap @s.RequesterRoomId / @s.TargetRoomId">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_RejectModal" model="new RejectVM()" view-data='new ViewDataDictionary(ViewData) { ["RejectController"] = "Swap" }' />

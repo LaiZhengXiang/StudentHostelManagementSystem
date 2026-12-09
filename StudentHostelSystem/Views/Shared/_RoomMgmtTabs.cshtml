@@ -1,0 +1,22 @@
+@* Room Management tabs (PIC: Lai Zheng Xiang)
+   Hostel Layout = the Block > Floor > Unit > Room tree, All Rooms = flat list with search and filters.
+   Usage: <partial name="_RoomMgmtTabs" model="@("Layout")" />   (the model is the active tab: "Layout" or "Rooms") *@
+@model string
+@inject DB db
+@{
+    var tabs = new[]
+    {
+        (Key: "Layout", Name: "Hostel Layout", Controller: "Block", Icon: "bi-diagram-3", Count: $"{db.Blocks.Count()} blocks"),
+        (Key: "Rooms",  Name: "All Rooms",     Controller: "Room",  Icon: "bi-door-open", Count: $"{db.Rooms.Count()}"),
+    };
+}
+
+<nav class="mgmt-tabs" aria-label="Room Management">
+    @foreach (var t in tabs)
+    {
+        var active = t.Key == Model;
+        <a asp-controller="@t.Controller" asp-action="Index" class="@(active ? "active" : "")" aria-current="@(active ? "page" : null)">
+            <i class="bi @t.Icon" aria-hidden="true"></i>@t.Name<span class="count">@t.Count</span>
+        </a>
+    }
+</nav>

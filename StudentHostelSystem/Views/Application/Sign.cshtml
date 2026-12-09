@@ -1,0 +1,109 @@
+@* Student - e-sign the hostel agreement (PIC: Lai Zheng Xiang) *@
+@model SignVM
+@{
+    ViewData["Title"] = "Sign Hostel Agreement";
+    var a = (RoomApplication)ViewBag.App;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-pen-fill"></i> Hostel Agreement &ndash; Room @a.RoomId
+                <a asp-action="OfferLetter" asp-route-id="@a.Id" target="_blank" class="link"><i class="bi bi-file-earmark-pdf me-1"></i>View offer letter (PDF)</a>
+            </div>
+
+            <div class="contract-summary small mb-3">
+                <b>@a.Student.Name</b> (@a.Student.StudentNo) &middot; Room @a.RoomId, @a.Room.Unit.Block.Name &middot;
+                @a.StartDate.ToString("d MMM yyyy") to @a.EndDate.ToString("d MMM yyyy") &middot; RM @a.Room.Rent.ToString("N2") / month
+            </div>
+
+            <div class="fw-semibold mb-2">Terms</div>
+            <ol class="small mb-4">
+                @foreach (var t in OfferLetter.Terms)
+                {
+                    <li class="mb-1">@t</li>
+                }
+            </ol>
+
+            <form method="post" asp-action="Sign" id="signForm">
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="Signature" />
+
+                <label class="form-label fw-semibold">Sign below</label>
+                <div class="signature-box">
+                    @* The student draws here; the script turns the drawing into a PNG picture *@
+                    <canvas id="pad" width="600" height="180"></canvas>
+                    <button type="button" id="clearPad" class="btn btn-sm btn-light border"><i class="bi bi-eraser me-1"></i>Clear</button>
+                    <div class="signature-hint" id="padHint">Sign here with your mouse or finger</div>
+                </div>
+                <span asp-validation-for="Signature" class="text-danger small d-block"></span>
+
+                <div class="form-check mt-3">
+                    <input asp-for="Agree" class="form-check-input" />
+                    <label asp-for="Agree" class="form-check-label">I have read and agree to the terms of this hostel agreement.</label>
+                </div>
+                <span asp-validation-for="Agree" class="text-danger small d-block"></span>
+
+                <button type="submit" id="signBtn" class="btn btn-primary w-100 mt-4" disabled>
+                    <i class="bi bi-pen me-1"></i>Sign Agreement
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const pad = document.getElementById('pad');
+        const ctx = pad.getContext('2d');
+        let drawing = false, hasInk = false;
+
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#1d2433';
+
+        // Mouse/finger position inside the canvas (the canvas may be shown smaller than 600 px)
+        function point(e) {
+            const box = pad.getBoundingClientRect();
+            return { x: (e.clientX - box.left) * pad.width / box.width, y: (e.clientY - box.top) * pad.height / box.height };
+        }
+
+        // Pointer events work for mouse, touch and pen
+        pad.addEventListener('pointerdown', e => {
+            drawing = true;
+            pad.setPointerCapture(e.pointerId);
+            const p = point(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+        });
+        pad.addEventListener('pointermove', e => {
+            if (!drawing) return;
+            const p = point(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            hasInk = true;
+            $('#padHint').hide();
+            updateButton();
+        });
+        pad.addEventListener('pointerup', () => drawing = false);
+        pad.addEventListener('pointercancel', () => drawing = false);
+
+        $('#clearPad').on('click', () => {
+            ctx.clearRect(0, 0, pad.width, pad.height);
+            hasInk = false;
+            $('#padHint').show();
+            updateButton();
+        });
+
+        // Button only works once there is a signature AND the box is ticked
+        function updateButton() {
+            $('#signBtn').prop('disabled', !(hasInk && $('#Agree').is(':checked')));
+        }
+        $('#Agree').on('change', updateButton);
+
+        // Put the drawing into the hidden field as "data:image/png;base64,..." before sending
+        $('#signForm').on('submit', () => $('#Signature').val(pad.toDataURL('image/png')));
+    </script>
+}

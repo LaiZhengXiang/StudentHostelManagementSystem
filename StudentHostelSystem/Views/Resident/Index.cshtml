@@ -1,0 +1,74 @@
+@* Admin - Current Residents (PIC: Lai Zheng Xiang) *@
+@model IPagedList<RoomApplication>
+@{
+    ViewData["Title"] = "Current Residents";
+    var blocks = (List<Block>)ViewBag.Blocks;
+    var units = (List<string>)ViewBag.Units;
+}
+
+<div class="shms-card">
+    <div class="shms-card-title">
+        <i class="bi bi-people-fill"></i> Current Residents
+        <span class="badge text-bg-light border ms-2">@ViewBag.Total living in the hostel</span>
+    </div>
+
+    @* data-ajax-filter: site.js sends this with AJAX and swaps in the table only *@
+    <form method="get" asp-action="Index" data-ajax-filter="#residentTable" id="residentFilter" class="row g-2 mb-3">
+        <div class="col-sm-4 col-md-3">
+            <select name="blockId" id="blockSelect" class="form-select">
+                <option value="">All Blocks</option>
+                @foreach (var b in blocks)
+                {
+                    <option value="@b.Id" selected="@(b.Id == ViewBag.BlockId)">@b.Id - @b.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-4 col-md-3">
+            <select name="unitId" id="unitSelect" class="form-select" disabled="@(units.Count == 0)">
+                <option value="">All Units</option>
+                @foreach (var u in units)
+                {
+                    <option value="@u" selected="@(u == ViewBag.UnitId)">@u</option>
+                }
+            </select>
+        </div>
+        <div class="col-sm-4 col-md-4">
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search name, student ID or room" />
+        </div>
+    </form>
+
+    <div id="residentTable">
+        <partial name="_ResidentTable" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const $form = $('#residentFilter');
+
+        // New block -> ask the server for that block's units, refill the Unit dropdown, then filter
+        $('#blockSelect').on('change', function () {
+            const $unit = $('#unitSelect').html('<option value="">All Units</option>');
+            if (!this.value) {
+                $unit.prop('disabled', true);
+                $form.trigger('submit');
+                return;
+            }
+            $.getJSON('@Url.Action("Units")', { blockId: this.value }, ids => {
+                ids.forEach(id => $unit.append($('<option>').val(id).text(id)));
+                $unit.prop('disabled', false);
+                $form.trigger('submit');
+            });
+        });
+
+        $('#unitSelect').on('change', () => $form.trigger('submit'));
+
+        let timer;
+        $form.on('input', 'input[name=search]', () => { clearTimeout(timer); timer = setTimeout(() => $form.trigger('submit'), 400); });
+
+        $(document).on('click', '#residentTable .pagination a', function (e) {
+            e.preventDefault();
+            $('#residentTable').load(this.href);
+        });
+    </script>
+}

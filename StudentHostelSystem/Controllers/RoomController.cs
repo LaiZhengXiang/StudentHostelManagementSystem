@@ -38,13 +38,16 @@ public class RoomController(DB db, Helper hp) : Controller
     }
 
     // GET: Room/Index?blockId=A&unitId=A-03-01&size=Double&status=Available&page=1
-    public IActionResult Index(string? blockId, string? unitId, string? size, string? status, int page = 1)
+    public IActionResult Index(string? blockId, string? unitId, string? size, string? status, string? search, int pageSize = 10, int page = 1)
     {
+        if (pageSize is not (10 or 20 or 50)) pageSize = 10;
+
         ViewBag.BlockId = blockId ?? "";
         ViewBag.UnitId = unitId ?? "";
         ViewBag.Size = size ?? "";
         ViewBag.Status = status ?? "";
-        ViewBag.Blocks = db.Blocks.OrderBy(b => b.Id).ToList();
+        ViewBag.Search = search ?? "";
+        ViewBag.PageSize = pageSize;
 
         var q = db.Rooms.Include(r => r.Unit).ThenInclude(u => u.Block).AsQueryable();
 
@@ -52,18 +55,64 @@ public class RoomController(DB db, Helper hp) : Controller
         if (!string.IsNullOrEmpty(unitId)) q = q.Where(r => r.UnitId == unitId);
         if (size is "Single" or "Double") q = q.Where(r => r.Size == size);
         if (status is "Available" or "Maintenance") q = q.Where(r => r.Status == status);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            // Room ID already holds block, floor, unit and room: "A-01-01-A"
+            var s = search.Trim();
+            q = q.Where(r => r.Id.Contains(s) || r.Unit.Block.Name.Contains(s));
+        }
 
         var sorted = q.OrderBy(r => r.Id);
 
         if (page < 1) page = 1;
-        var model = sorted.ToPagedList(page, 10);
+        var model = sorted.ToPagedList(page, pageSize);
         if (page > model.PageCount && model.PageCount > 0)
         {
-            model = sorted.ToPagedList(model.PageCount, 10);
+            model = sorted.ToPagedList(model.PageCount, pageSize);
         }
+
+        // For the rooms on this page: beds in use, and how many applications each has (any status)
+        var ids = model.Select(r => r.Id).ToList();
+        var apps = db.RoomApplications
+            .Where(a => ids.Contains(a.RoomId))
+            .GroupBy(a => a.RoomId)
+            .Select(g => new { g.Key, All = g.Count(), Taken = g.Count(a => AppStatus.TakesBed.Contains(a.Status)) })
+            .ToList();
+        ViewBag.AppCount = apps.ToDictionary(x => x.Key, x => x.All);
+        ViewBag.BedsTaken = apps.ToDictionary(x => x.Key, x => x.Taken);
+
+        // What's inside each block / unit (floors, rooms single/double, beds), for the unit headings
+        var (blockStats, unitStats) = RoomStats.Load(db);
+        ViewBag.UnitStats = unitStats;
+
+        // Clicked into a unit (or a block)? Show its summary card on top
+        var scopeUnit = db.Units.Include(u => u.Block).FirstOrDefault(u => u.Id == unitId);
+        var scopeBlock = db.Blocks.FirstOrDefault(b => b.Id == blockId);
+        if (scopeUnit != null)
+            ViewBag.Scope = new ScopeVM(scopeUnit.Block, scopeUnit, null, unitStats.GetValueOrDefault(scopeUnit.Id) ?? new(), Url.Action("Index")!);
+        else if (scopeBlock != null)
+            ViewBag.Scope = new ScopeVM(scopeBlock, null, null, blockStats.GetValueOrDefault(scopeBlock.Id) ?? new(), Url.Action("Index")!);
+
+        // AJAX filter (live-filter.js): send only the table
+        if (Request.IsAjax()) return PartialView("_RoomTable", model);
+
+        ViewBag.Blocks = db.Blocks.OrderBy(b => b.Id).ToList();
+
+        // Units of each block, e.g. { "A": ["A-01-01", "A-03-01"] }, for the Unit dropdown
+        ViewBag.UnitsByBlock = db.Units
+            .OrderBy(u => u.Id)
+            .Select(u => new { u.BlockId, u.Id })
+            .ToList()
+            .GroupBy(x => x.BlockId)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.Id).ToList());
 
         return View(model);
     }
+
+    // After add / edit / delete: go back to the page the admin came from (Hostel Layout tree or All Rooms).
+    // No returnUrl (or one pointing to another site) -> the tree, opened at this room / unit.
+    private IActionResult Back(string? returnUrl, string open) =>
+        Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction("Index", "Block", new { open });
 
     // GET: Room/CheckRoom?unitId=A-03-01&roomNo=A   (called by [Remote] while typing)
     public IActionResult CheckRoom(string? unitId, string? roomNo)
@@ -97,7 +146,7 @@ public class RoomController(DB db, Helper hp) : Controller
     // POST: Room/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(RoomVM vm)
+    public IActionResult Create(RoomVM vm, string? returnUrl)
     {
         var id = MakeId(vm.UnitId, vm.RoomNo ?? "");
 
@@ -127,7 +176,7 @@ public class RoomController(DB db, Helper hp) : Controller
             db.SaveChanges();
 
             TempData["Info"] = $"Room {id} created.";
-            return RedirectToAction(nameof(Index), new { unitId = vm.UnitId });
+            return Back(returnUrl, id);
         }
 
         LoadUnits();
@@ -158,7 +207,7 @@ public class RoomController(DB db, Helper hp) : Controller
     // POST: Room/Edit/A-03-01-A
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Edit(string id, RoomVM vm)
+    public IActionResult Edit(string id, RoomVM vm, string? returnUrl)
     {
         var r = db.Rooms.Find(id);
         if (r == null)
@@ -184,7 +233,7 @@ public class RoomController(DB db, Helper hp) : Controller
             db.SaveChanges();
 
             TempData["Info"] = $"Room {r.Id} updated.";
-            return RedirectToAction(nameof(Index), new { unitId = r.UnitId });
+            return Back(returnUrl, r.Id);
         }
 
         vm.PhotoURL = r.PhotoURL;
@@ -194,7 +243,7 @@ public class RoomController(DB db, Helper hp) : Controller
     // POST: Room/Delete/A-03-01-A
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Delete(string id)
+    public IActionResult Delete(string id, string? returnUrl)
     {
         var r = db.Rooms.Include(r => r.Applications).FirstOrDefault(r => r.Id == id);
         if (r == null)
@@ -207,7 +256,7 @@ public class RoomController(DB db, Helper hp) : Controller
         if (r.Applications.Count > 0)
         {
             TempData["Info"] = $"Can't delete Room {r.Id}: it has {r.Applications.Count} application(s). Set it to Maintenance instead.";
-            return RedirectToAction(nameof(Index), new { unitId = r.UnitId });
+            return Back(returnUrl, r.UnitId);
         }
 
         hp.DeletePhoto(r.PhotoURL, PhotoFolder);
@@ -215,6 +264,6 @@ public class RoomController(DB db, Helper hp) : Controller
         db.SaveChanges();
 
         TempData["Info"] = $"Room {r.Id} deleted.";
-        return RedirectToAction(nameof(Index), new { unitId = r.UnitId });
+        return Back(returnUrl, r.UnitId);
     }
 }

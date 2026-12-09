@@ -1,0 +1,59 @@
+@* Admin - Contract Renewals (PIC: Lai Zheng Xiang) *@
+@model List<ContractRenewal>
+@{
+    ViewData["Title"] = "Contract Renewals";
+    (string Value, string Label)[] tabs = [("Pending", "Pending"), ("Approved", "Approved"), ("Rejected", "Rejected"), ("All", "All")];
+}
+
+<div class="shms-card">
+    <div class="shms-card-title"><i class="bi bi-arrow-repeat"></i> Contract Renewals</div>
+
+    <ul class="nav nav-pills small mb-3">
+        @foreach (var t in tabs)
+        {
+            <li class="nav-item"><a asp-action="Manage" asp-route-status="@t.Value" class="nav-link @(t.Value == ViewBag.Status ? "active" : "")">@t.Label</a></li>
+        }
+    </ul>
+
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Requested</th><th>Student</th><th>Room</th><th>Current End</th><th>New End</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No renewal requests.</td></tr>
+                }
+                @foreach (var n in Model)
+                {
+                    var a = n.Application;
+                    <tr>
+                        <td class="small text-nowrap">@n.RequestedAt.ToString("d MMM yyyy")</td>
+                        <td><div class="fw-semibold">@a.Student.Name</div><div class="small text-muted">@a.Student.StudentNo &middot; graduates @a.Student.GraduationDate.ToString("MMM yyyy")</div></td>
+                        <td class="fw-semibold"><a asp-controller="Application" asp-action="Detail" asp-route-id="@a.Id">@a.RoomId</a></td>
+                        <td class="text-nowrap">@a.EndDate.ToString("d MMM yyyy")</td>
+                        <td class="text-nowrap fw-semibold">@n.NewEndDate.ToString("d MMM yyyy")</td>
+                        <td>
+                            <partial name="_RequestStatus" model="n.Status" />
+                            @if (!string.IsNullOrEmpty(n.RejectReason)) { <div class="small text-muted mt-1">@n.RejectReason</div> }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (n.Status == "Pending")
+                            {
+                                <form method="post" asp-action="Approve" asp-route-id="@n.Id" class="d-inline"
+                                      onsubmit="return confirm('Extend the contract of @a.Student.Name to @n.NewEndDate.ToString("d MMM yyyy")?');">
+                                    <button class="btn btn-sm btn-success" title="Approve"><i class="bi bi-check-lg"></i></button>
+                                </form>
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Reject"
+                                        data-bs-toggle="modal" data-bs-target="#rejectModal" data-id="@n.Id" data-label="renewal for @a.Student.Name">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_RejectModal" model="new RejectVM()" view-data='new ViewDataDictionary(ViewData) { ["RejectController"] = "Renewal" }' />

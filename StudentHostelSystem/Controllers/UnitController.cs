@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using X.PagedList.Extensions;
 
 namespace StudentHostelSystem.Controllers;
 
@@ -26,30 +25,11 @@ public class UnitController(DB db) : Controller
             .ToList();
     }
 
-    // GET: Unit/Index?blockId=A&floor=3&page=1
-    public IActionResult Index(string? blockId, int? floor, int page = 1)
-    {
-        ViewBag.BlockId = blockId ?? "";
-        ViewBag.Floor = floor;
-        LoadBlocks();
+    // Units are listed in the Hostel Layout tree (Block/Index). Old links like /Unit?blockId=A open that block there.
+    public IActionResult Index(string? blockId) => Tree(blockId);
 
-        var q = db.Units.Include(u => u.Block).Include(u => u.Rooms).AsQueryable();
-
-        if (!string.IsNullOrEmpty(blockId)) q = q.Where(u => u.BlockId == blockId);
-        if (floor != null) q = q.Where(u => u.Floor == floor);
-
-        // IDs are zero-padded ("A-03-01"), so sorting by ID sorts by block, floor, unit
-        var sorted = q.OrderBy(u => u.Id);
-
-        if (page < 1) page = 1;
-        var model = sorted.ToPagedList(page, 15);
-        if (page > model.PageCount && model.PageCount > 0)
-        {
-            model = sorted.ToPagedList(model.PageCount, 15);
-        }
-
-        return View(model);
-    }
+    // Go to the Hostel Layout tree, opened at a block / floor ("A-03") / unit
+    private IActionResult Tree(string? open) => RedirectToAction("Index", "Block", new { open });
 
     // GET: Unit/CheckUnit?blockId=A&floor=3&unitNo=1&oldId=   (called by [Remote] while typing)
     public IActionResult CheckUnit(string? blockId, int? floor, int? unitNo, string? oldId)
@@ -77,11 +57,11 @@ public class UnitController(DB db) : Controller
         }
     }
 
-    // GET: Unit/Create?blockId=A
-    public IActionResult Create(string? blockId)
+    // GET: Unit/Create?blockId=A&floor=3   ("+ Unit" in the tree fills in block and floor)
+    public IActionResult Create(string? blockId, int? floor)
     {
         LoadBlocks();
-        return View(new UnitVM { BlockId = blockId ?? "" });
+        return View(new UnitVM { BlockId = blockId ?? "", Floor = floor });
     }
 
     // POST: Unit/Create
@@ -105,7 +85,7 @@ public class UnitController(DB db) : Controller
             db.SaveChanges();
 
             TempData["Info"] = $"Unit {id} created.";
-            return RedirectToAction(nameof(Index), new { blockId = vm.BlockId });
+            return Tree(id);
         }
 
         LoadBlocks();
@@ -119,12 +99,12 @@ public class UnitController(DB db) : Controller
         if (u == null)
         {
             TempData["Info"] = "Unit not found.";
-            return RedirectToAction(nameof(Index));
+            return Tree(null);
         }
         if (u.Rooms.Count > 0)
         {
             TempData["Info"] = $"Can't edit Unit {u.Id}: it has {u.Rooms.Count} room(s) whose IDs depend on it.";
-            return RedirectToAction(nameof(Index), new { blockId = u.BlockId });
+            return Tree(u.Id);
         }
 
         LoadBlocks();
@@ -146,12 +126,12 @@ public class UnitController(DB db) : Controller
         if (u == null)
         {
             TempData["Info"] = "Unit not found.";
-            return RedirectToAction(nameof(Index));
+            return Tree(null);
         }
         if (u.Rooms.Count > 0)
         {
             TempData["Info"] = $"Can't edit Unit {u.Id}: it has {u.Rooms.Count} room(s) whose IDs depend on it.";
-            return RedirectToAction(nameof(Index), new { blockId = u.BlockId });
+            return Tree(u.Id);
         }
 
         var newId = MakeId(vm.BlockId, vm.Floor ?? 0, vm.UnitNo ?? 0);
@@ -160,7 +140,7 @@ public class UnitController(DB db) : Controller
         if (ModelState.IsValid && newId == u.Id)
         {
             TempData["Info"] = "No changes made.";
-            return RedirectToAction(nameof(Index), new { blockId = u.BlockId });
+            return Tree(u.Id);
         }
 
         if (ModelState.IsValid)
@@ -178,7 +158,7 @@ public class UnitController(DB db) : Controller
             db.SaveChanges();
 
             TempData["Info"] = $"Unit {u.Id} changed to {newId}.";
-            return RedirectToAction(nameof(Index), new { blockId = vm.BlockId });
+            return Tree(newId);
         }
 
         LoadBlocks();
@@ -194,7 +174,7 @@ public class UnitController(DB db) : Controller
         if (u == null)
         {
             TempData["Info"] = "Unit not found.";
-            return RedirectToAction(nameof(Index));
+            return Tree(null);
         }
 
         if (u.Rooms.Count > 0)
@@ -209,6 +189,6 @@ public class UnitController(DB db) : Controller
             TempData["Info"] = $"Unit {u.Id} deleted.";
         }
 
-        return RedirectToAction(nameof(Index), new { blockId = u.BlockId });
+        return Tree($"{u.BlockId}-{u.Floor:00}");   // the unit is gone, so open its floor
     }
 }

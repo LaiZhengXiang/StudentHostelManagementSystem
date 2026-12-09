@@ -9,23 +9,30 @@ namespace StudentHostelSystem.Controllers;
 [Authorize(Roles = "Admin")]
 public class BlockController(DB db) : Controller
 {
-    // GET: Block/Index?gender=M
-    public IActionResult Index(string? gender)
+    // GET: Block?open=A-01-01   -> Hostel Layout: Block > Floor > Unit > Room in one tree
+    // "open" (optional) is the block / floor / unit / room to open and highlight; hostel-tree.js reads it.
+    public IActionResult Index()
     {
-        ViewBag.Gender = gender ?? "";
+        // Every block with its units and rooms (a hostel has tens to hundreds of rooms, fine to load at once)
+        var model = db.Blocks
+            .Include(b => b.Units).ThenInclude(u => u.Rooms)
+            .OrderBy(b => b.Id)
+            .ToList();
 
-        // Include units and their rooms so the list can show how many each block has
-        var q = db.Blocks
-            .Include(b => b.Units)
-            .ThenInclude(u => u.Rooms)
-            .AsQueryable();
+        // Floors, units, rooms (single/double) and beds of every block and unit, for the summary chips
+        var (blockStats, unitStats) = RoomStats.Load(db);
+        ViewBag.BlockStats = blockStats;
+        ViewBag.UnitStats = unitStats;
 
-        if (gender is "M" or "F")
-        {
-            q = q.Where(b => b.Gender == gender);
-        }
+        // Per room: beds in use, and how many applications it has (a room with applications can't be deleted)
+        var apps = db.RoomApplications
+            .GroupBy(a => a.RoomId)
+            .Select(g => new { g.Key, All = g.Count(), Taken = g.Count(a => AppStatus.TakesBed.Contains(a.Status)) })
+            .ToList();
+        ViewBag.AppCount = apps.ToDictionary(x => x.Key, x => x.All);
+        ViewBag.BedsTaken = apps.ToDictionary(x => x.Key, x => x.Taken);
 
-        return View(q.OrderBy(b => b.Id).ToList());
+        return View(model);
     }
 
     // GET: Block/CheckId?id=A   (called by [Remote] while the admin types)
@@ -65,7 +72,7 @@ public class BlockController(DB db) : Controller
             db.SaveChanges();
 
             TempData["Info"] = $"Block {id} created.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { open = id });
         }
 
         return View(vm);
@@ -109,7 +116,7 @@ public class BlockController(DB db) : Controller
             db.SaveChanges();
 
             TempData["Info"] = $"Block {b.Id} updated.";
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { open = b.Id });
         }
 
         return View(vm);

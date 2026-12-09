@@ -9,11 +9,13 @@
         <div class="shms-card">
             <div class="shms-card-title">
                 <i class="bi bi-plus-square-fill"></i> Add Room
-                <a asp-action="Index" class="link"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
+                @* Back = the page the admin came from (?returnUrl=...), otherwise the Hostel Layout tree *@
+                @{ var returnUrl = Context.Request.Query["returnUrl"].ToString(); }
+                <a href="@(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Action("Index", "Block"))" class="link"><i class="bi bi-arrow-left me-1"></i>Back</a>
             </div>
 
             @* enctype is needed to upload a file *@
-            <form method="post" asp-action="Create" enctype="multipart/form-data">
+            <form method="post" asp-action="Create" asp-route-returnUrl="@returnUrl" enctype="multipart/form-data">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
 
                 <div class="row g-3 mb-3">

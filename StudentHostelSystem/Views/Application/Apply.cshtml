@@ -1,0 +1,115 @@
+@* Student - Apply for a Room (PIC: Lai Zheng Xiang) *@
+@model ApplyVM
+@{
+    ViewData["Title"] = "Apply for a Room";
+    var room = (RoomCardVM)ViewBag.Room;
+    var grad = (DateOnly)ViewBag.Graduation;
+    var minStart = (DateOnly)ViewBag.MinStart;
+    var maxStart = (DateOnly)ViewBag.MaxStart;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-send-fill"></i> Apply for Room @room.Id
+                <a asp-controller="Hostel" asp-action="RoomDetail" asp-route-id="@room.Id" class="link"><i class="bi bi-arrow-left me-1"></i>Back to Room</a>
+            </div>
+
+            <div class="row g-4">
+                @* Left: the form *@
+                <div class="col-md-7">
+                    <form method="post" asp-action="Apply" id="applyForm">
+                        <input type="hidden" asp-for="RoomId" />
+
+                        <div class="mb-3">
+                            <label asp-for="StartDate" class="form-label"></label>
+                            @* min/max grey out dates in the picker; data-msg-* replaces the browser's own wording *@
+                            <input asp-for="StartDate" type="date" class="form-control"
+                                   min="@minStart.ToString("yyyy-MM-dd")" max="@maxStart.ToString("yyyy-MM-dd")"
+                                   data-msg-min="Start date can't be in the past."
+                                   data-msg-max="Start date must be within the next 90 days." />
+                            <div class="form-text">Any day from today to @maxStart.ToString("d MMM yyyy").</div>
+                            <span asp-validation-for="StartDate" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Months" class="form-label d-block"></label>
+                            @foreach (var m in new[] { 6, 12 })
+                            {
+                                <div class="form-check form-check-inline">
+                                    <input asp-for="Months" type="radio" value="@m" id="months@(m)" class="form-check-input" />
+                                    <label for="months@(m)" class="form-check-label">@m months</label>
+                                </div>
+                            }
+                            <span asp-validation-for="Months" class="text-danger small d-block"></span>
+                        </div>
+
+                        @* Filled in by the script below as soon as both fields are chosen *@
+                        <div id="contractSummary" class="contract-summary mb-4" hidden>
+                            <div class="d-flex justify-content-between"><span>Contract ends</span><b id="endText"></b></div>
+                            <div class="d-flex justify-content-between"><span>Total rent</span><b id="totalText"></b></div>
+                            <div id="gradWarning" class="text-danger small mt-2" hidden>
+                                <i class="bi bi-exclamation-circle me-1"></i>This is after your graduation date. Choose a shorter contract or an earlier start date.
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-send me-1"></i>Submit Application</button>
+                    </form>
+                </div>
+
+                @* Right: what they are applying for *@
+                <div class="col-md-5">
+                    <div class="contract-summary">
+                        <div class="fw-bold mb-2">Room @room.Id</div>
+                        <ul class="list-unstyled small mb-0">
+                            <li class="mb-1"><i class="bi bi-building me-2"></i>@room.BlockName, Floor @room.Floor</li>
+                            <li class="mb-1"><i class="bi bi-person me-2"></i>@room.Size room</li>
+                            <li class="mb-1"><i class="bi bi-cash me-2"></i>RM @room.Rent.ToString("N2") / month</li>
+                            <li><i class="bi bi-mortarboard me-2"></i>Your graduation: @grad.ToString("d MMM yyyy")</li>
+                        </ul>
+                    </div>
+                    <div class="small text-muted mt-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        After you apply, the hostel office reviews your application. If approved, you'll get an
+                        offer letter by email and can sign your agreement online.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const rent = @room.Rent.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        const graduation = new Date('@grad.ToString("yyyy-MM-dd")T00:00:00');
+        const fmt = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+
+        // Same as C# DateOnly.AddMonths: 31 Jan + 1 month = 28 Feb (not 3 Mar)
+        function addMonths(d, months) {
+            const r = new Date(d.getFullYear(), d.getMonth() + months, 1);
+            const lastDay = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
+            r.setDate(Math.min(d.getDate(), lastDay));
+            return r;
+        }
+
+        // Show the end date and total rent whenever the start date or length changes
+        function updateSummary() {
+            const start = $('#StartDate').val();
+            const months = Number($('input[name=Months]:checked').val());
+            if (!start || !months) { $('#contractSummary').prop('hidden', true); return; }
+
+            const end = addMonths(new Date(start + 'T00:00:00'), months);
+            end.setDate(end.getDate() - 1);                      // end = start + months - 1 day
+
+            $('#endText').text(fmt(end));
+            $('#totalText').text('RM ' + (rent * months).toLocaleString('en-MY', { minimumFractionDigits: 2 }));
+            $('#gradWarning').prop('hidden', end <= graduation);
+            $('#contractSummary').prop('hidden', false);
+        }
+
+        $('#StartDate, input[name=Months]').on('change input', updateSummary);
+        updateSummary();
+    </script>
+}

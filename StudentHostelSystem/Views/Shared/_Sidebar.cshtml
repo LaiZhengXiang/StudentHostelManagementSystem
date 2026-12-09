@@ -35,26 +35,25 @@
             @* PIC: Lai Zheng Xiang - Block, Unit & Room Maintenance *@
             <li>
                 <a class="sidebar-link" data-bs-toggle="collapse" href="#mRoomMaint" role="button" aria-expanded="@Expanded("Block", "Unit", "Room", "RoomBatch")">
-                    <i class="bi bi-building-fill-gear"></i> Room Maintenance <i class="bi bi-chevron-right chevron"></i>
+                    <i class="bi bi-building-fill-gear"></i> Room Management <i class="bi bi-chevron-right chevron"></i>
                 </a>
                 <ul class="sidebar-sub collapse @Show("Block", "Unit", "Room", "RoomBatch")" id="mRoomMaint">
-                    <li><a class="@Active("Block")" asp-controller="Block" asp-action="Index">Blocks</a></li>
-                    <li><a class="@Active("Unit")" asp-controller="Unit" asp-action="Index">Units</a></li>
-                    <li><a class="@Active("Room")" asp-controller="Room" asp-action="Index">Rooms</a></li>
+                    <li><a class="@Active("Block", "Unit")" asp-controller="Block" asp-action="Index">Hostel Layout</a></li>
+                    <li><a class="@Active("Room")" asp-controller="Room" asp-action="Index">All Rooms</a></li>
                     <li><a class="@Active("RoomBatch")" asp-controller="RoomBatch" asp-action="Index">Batch Upload (CSV)</a></li>
                 </ul>
             </li>
             @* PIC: Lai Zheng Xiang - Room Application & Check-In / Check-Out *@
             <li>
-                <a class="sidebar-link" data-bs-toggle="collapse" href="#mApplications" role="button" aria-expanded="false">
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#mApplications" role="button" aria-expanded="@Expanded("Application", "CheckInOut", "Renewal", "Swap", "Resident")">
                     <i class="bi bi-clipboard-check-fill"></i> Applications <i class="bi bi-chevron-right chevron"></i>
                 </a>
-                <ul class="sidebar-sub collapse" id="mApplications">
-                    <li><a href="#">Room Applications</a></li>
-                    <li><a href="#">Check-In / Check-Out</a></li>
-                    <li><a href="#">Contract Renewals</a></li>
-                    <li><a href="#">Room Swaps</a></li>
-                    <li><a href="#">Current Residents</a></li>
+                <ul class="sidebar-sub collapse @Show("Application", "CheckInOut", "Renewal", "Swap", "Resident")" id="mApplications">
+                    <li><a class="@Active("Application")" asp-controller="Application" asp-action="Manage">Room Applications</a></li>
+                    <li><a class="@Active("CheckInOut")" asp-controller="CheckInOut" asp-action="Index">Check-In / Check-Out</a></li>
+                    <li><a class="@Active("Renewal")" asp-controller="Renewal" asp-action="Manage">Contract Renewals</a></li>
+                    <li><a class="@Active("Swap")" asp-controller="Swap" asp-action="Manage">Room Swaps</a></li>
+                    <li><a class="@Active("Resident")" asp-controller="Resident" asp-action="Index">Current Residents</a></li>
                 </ul>
             </li>
             @* PIC: Desmond Ong Li Heng - Facility Maintenance & Booking *@
@@ -108,15 +107,15 @@
             <li class="menu-label">My Hostel</li>
             @* PIC: Lai Zheng Xiang - Room Listing, Application, Renewal, Swap, Check-Out *@
             <li>
-                <a class="sidebar-link" data-bs-toggle="collapse" href="#sRoom" role="button" aria-expanded="@Expanded("Hostel")">
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#sRoom" role="button" aria-expanded="@Expanded("Hostel", "Application", "Renewal", "Swap", "CheckInOut")">
                     <i class="bi bi-door-open-fill"></i> My Room <i class="bi bi-chevron-right chevron"></i>
                 </a>
-                <ul class="sidebar-sub collapse @Show("Hostel")" id="sRoom">
+                <ul class="sidebar-sub collapse @Show("Hostel", "Application", "Renewal", "Swap", "CheckInOut")" id="sRoom">
                     <li><a class="@Active("Hostel")" asp-controller="Hostel" asp-action="Rooms">Browse Rooms</a></li>
-                    <li><a href="#">My Application</a></li>
-                    <li><a href="#">Contract Renewal</a></li>
-                    <li><a href="#">Room Swap</a></li>
-                    <li><a href="#">Check-Out Request</a></li>
+                    <li><a class="@Active("Application")" asp-controller="Application" asp-action="Index">My Application</a></li>
+                    <li><a class="@Active("Renewal")" asp-controller="Renewal" asp-action="Index">Contract Renewal</a></li>
+                    <li><a class="@Active("Swap")" asp-controller="Swap" asp-action="Index">Room Swap</a></li>
+                    <li><a class="@Active("CheckInOut")" asp-controller="CheckInOut" asp-action="Request">Check-Out Request</a></li>
                 </ul>
             </li>
             @* PIC: Desmond Ong Li Heng - Facility Booking *@
