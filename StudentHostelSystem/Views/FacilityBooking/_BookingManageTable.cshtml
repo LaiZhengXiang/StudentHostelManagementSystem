@@ -105,6 +105,9 @@
                         <td class="text-end text-nowrap">
                             @if (b.Status == BookingStatus.Booked)
                             {
+                                @* No-Show button only appears once the time slot has started *@
+                                @if (b.BookingDate.ToDateTime(b.TimeSlot.StartTime) <= DateTime.Now)
+                                {
                                 <form method="post" asp-action="MarkNoShow" asp-route-id="@b.Id" class="d-inline"
                                       onsubmit="return confirm('Mark @b.Student.Name as No-Show? (3 strikes = 7-day suspension)');">
                                     <input type="hidden" name="returnUrl" value="@here" />
@@ -112,6 +115,7 @@
                                         <i class="bi bi-person-x me-1"></i>No-Show
                                     </button>
                                 </form>
+                                }
                                 <form method="post" asp-action="AdminCancel" asp-route-id="@b.Id" class="d-inline"
                                       onsubmit="return confirm('Cancel booking #@b.Id for @b.Student.Name?');">
                                     <input type="hidden" name="returnUrl" value="@here" />

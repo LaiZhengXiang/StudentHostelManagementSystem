@@ -639,6 +639,14 @@ public class FacilityBookingController(
             return RedirectToAction(nameof(Manage));
         }
 
+        // A booking can only be a No-Show once its time slot has started
+        var slotStart = booking.BookingDate.ToDateTime(booking.TimeSlot.StartTime);
+        if (slotStart > DateTime.Now)
+        {
+            TempData["Info"] = $"Cannot mark No-Show yet: this booking starts on {slotStart:d MMM yyyy h\\:mm tt}.";
+            return Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction(nameof(Manage));
+        }
+
         var banned = FacilityService.ApplyNoShow(booking, booking.Student);
         await db.SaveChangesAsync();
 
