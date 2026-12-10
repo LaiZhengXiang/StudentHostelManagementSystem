@@ -1,0 +1,44 @@
+@* Time Slot Maintenance - Edit (PIC: Desmond Ong Li Heng) *@
+@model TimeSlotVM
+@{
+    ViewData["Title"] = "Edit Time Slot";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-pencil-square"></i> Edit Time Slot
+                <a asp-action="Index" asp-route-facilityId="@Model.FacilityId" class="link"><i class="bi bi-arrow-left me-1"></i>Back</a>
+            </div>
+
+            <form method="post" asp-action="Edit">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="FacilityId" class="form-label"></label>
+                    <select asp-for="FacilityId" asp-items="ViewBag.Facilities" class="form-select"></select>
+                    <span asp-validation-for="FacilityId" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <label asp-for="StartTime" class="form-label"></label>
+                        <input asp-for="StartTime" type="time" class="form-control" />
+                        <span asp-validation-for="StartTime" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="EndTime" class="form-label"></label>
+                        <input asp-for="EndTime" type="time" class="form-control" />
+                        <span asp-validation-for="EndTime" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Save Changes
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

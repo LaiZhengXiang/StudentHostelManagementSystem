@@ -1,0 +1,201 @@
+@* Admin - Facility Peak Hours Report (Chart.js) (PIC: Desmond Ong Li Heng) *@
+@{
+    ViewData["Title"] = "Facility Peak Hours Report";
+    var facilities = (List<Facility>)ViewBag.FacilityList;
+}
+
+<div class="shms-card mb-3">
+    <div class="mgmt-head">
+        <partial name="_FacilityMgmtTabs" model="@("PeakHours")" />
+    </div>
+
+    <form id="chartFilter" class="mgmt-toolbar mb-0">
+        <select id="filterType" class="form-select" aria-label="Facility type">
+            <option value="">All Facility Types</option>
+            @foreach (var t in FacilityTypes.All)
+            {
+                <option value="@t">@t</option>
+            }
+        </select>
+        <select id="filterFacility" class="form-select" aria-label="Facility">
+            <option value="">All Facilities</option>
+            @foreach (var f in facilities)
+            {
+                <option value="@f.Id">@f.Name</option>
+            }
+        </select>
+        <select id="filterDays" class="form-select" aria-label="Date range">
+            <option value="7">Last 7 Days</option>
+            <option value="30" selected>Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="0">All Time</option>
+        </select>
+    </form>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6 col-xl-3">
+        <div class="shms-card stat">
+            <span class="stat-icon blue"><i class="bi bi-calendar2-check-fill"></i></span>
+            <div><div class="stat-value" id="kpiTotal">—</div><div class="stat-label">Total Bookings</div></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="shms-card stat">
+            <span class="stat-icon purple"><i class="bi bi-alarm-fill"></i></span>
+            <div><div class="stat-value" id="kpiPeak">—</div><div class="stat-label" id="kpiPeakSub">Peak Booking Hour</div></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="shms-card stat">
+            <span class="stat-icon green"><i class="bi bi-qr-code-scan"></i></span>
+            <div><div class="stat-value" id="kpiCheckIn">—</div><div class="stat-label">Check-In / Completion Rate</div></div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="shms-card stat">
+            <span class="stat-icon orange"><i class="bi bi-person-x-fill"></i></span>
+            <div><div class="stat-value" id="kpiNoShow">—</div><div class="stat-label">No-Show Rate</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-8">
+        <div class="shms-card h-100">
+            <div class="shms-card-title">
+                <i class="bi bi-bar-chart-fill"></i> Bookings by Hour of Day (Peak Hours)
+            </div>
+            <div style="position:relative;height:300px;">
+                <canvas id="peakHoursChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="shms-card h-100">
+            <div class="shms-card-title">
+                <i class="bi bi-pie-chart-fill"></i> Bookings by Facility Type
+            </div>
+            <div style="position:relative;height:260px;">
+                <canvas id="typeChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="shms-card h-100">
+            <div class="shms-card-title"><i class="bi bi-trophy-fill"></i> Most Booked Facilities</div>
+            <div class="table-responsive">
+                <table class="table align-middle table-sm">
+                    <thead>
+                        <tr><th>Facility</th><th>Type</th><th class="text-end">Bookings</th><th class="text-end">Checked In</th><th class="text-end">No-Show</th></tr>
+                    </thead>
+                    <tbody id="topFacilitiesBody">
+                        <tr><td colspan="5" class="text-muted text-center py-3">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="shms-card h-100">
+            <div class="shms-card-title"><i class="bi bi-list-check"></i> Booking Status Breakdown</div>
+            <div id="statusBreakdown"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            let peakChart = null;
+            let typeChart = null;
+
+            function loadReport() {
+                $.getJSON('@Url.Action("PeakHoursData", "FacilityBooking")', {
+                    type: $('#filterType').val(),
+                    facilityId: $('#filterFacility').val(),
+                    days: $('#filterDays').val()
+                }).done(data => {
+                    $('#kpiTotal').text(data.totalBookings);
+                    $('#kpiPeak').text(data.peakHourLabel);
+                    $('#kpiPeakSub').text(data.peakHourCount > 0 ? `Peak Hour (${data.peakHourCount} bookings)` : 'Peak Booking Hour');
+                    $('#kpiCheckIn').text(data.checkInRate + '%');
+                    $('#kpiNoShow').text(data.noShowRate + '%');
+
+                    // Highlight peak hour bar
+                    const maxVal = Math.max(...data.hourCounts, 0);
+                    const barColors = data.hourCounts.map(v =>
+                        v > 0 && v === maxVal ? '#7048e8' : 'rgba(47, 111, 237, 0.72)');
+
+                    if (peakChart) peakChart.destroy();
+                    peakChart = new Chart(document.getElementById('peakHoursChart'), {
+                        type: 'bar',
+                        data: {
+                            labels: data.hourLabels,
+                            datasets: [{
+                                label: 'Bookings',
+                                data: data.hourCounts,
+                                backgroundColor: barColors,
+                                borderRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: { beginAtZero: true, ticks: { precision: 0 } }
+                            }
+                        }
+                    });
+
+                    if (typeChart) typeChart.destroy();
+                    typeChart = new Chart(document.getElementById('typeChart'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: data.typeStats.map(x => x.type),
+                            datasets: [{
+                                data: data.typeStats.map(x => x.count),
+                                backgroundColor: ['#2f6fed', '#0e9f8f', '#7048e8', '#f08c00']
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: { legend: { position: 'bottom' } }
+                        }
+                    });
+
+                    // Top facilities table
+                    const tbody = $('#topFacilitiesBody').empty();
+                    if (!data.topFacilities.length) {
+                        tbody.append('<tr><td colspan="5" class="text-muted text-center py-3">No booking data in this range.</td></tr>');
+                    } else {
+                        data.topFacilities.forEach(f => {
+                            tbody.append(`<tr>
+                                <td class="fw-semibold">${f.name}</td>
+                                <td class="small text-muted">${f.type}</td>
+                                <td class="text-end tabular fw-semibold">${f.count}</td>
+                                <td class="text-end tabular text-success">${f.checkedInOrCompleted}</td>
+                                <td class="text-end tabular text-danger">${f.noShow}</td>
+                            </tr>`);
+                        });
+                    }
+
+                    // Status breakdown
+                    const sb = $('#statusBreakdown').empty();
+                    data.statusStats.forEach(s => {
+                        sb.append(`<div class="info-row"><span>${s.status}</span><strong>${s.count}</strong></div>`);
+                    });
+                });
+            }
+
+            $('#filterType, #filterFacility, #filterDays').on('change', loadReport);
+            loadReport();
+        })();
+    </script>
+}

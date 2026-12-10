@@ -1,0 +1,170 @@
+@* Facility Maintenance - AJAX table partial (PIC: Desmond Ong Li Heng) *@
+@model IPagedList<Facility>
+@{
+    var bookingCounts = (Dictionary<int, int>)ViewBag.BookingCounts;
+    string currentSort = ViewBag.Sort ?? "Name";
+    string currentDir = ViewBag.Dir ?? "asc";
+
+    string NextDir(string col) => currentSort == col && currentDir == "asc" ? "desc" : "asc";
+    string SortIcon(string col) => currentSort != col ? "" : currentDir == "asc" ? " ↑" : " ↓";
+
+    var pagerOptions = new PagedListRenderOptions
+    {
+        UlElementClasses = ["pagination", "pagination-sm", "mb-0"],
+        LiElementClasses = ["page-item"],
+        PageClasses = ["page-link"],
+        ActiveLiElementClass = "active",
+    };
+
+    var here = Url.Action("Index", "Facility", new
+    {
+        type = ViewBag.Type,
+        status = ViewBag.Status,
+        search = ViewBag.Search,
+        sort = currentSort,
+        dir = currentDir,
+        pageSize = ViewBag.PageSize,
+        page = Model.PageNumber,
+    });
+}
+
+<div class="mgmt-frame">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mgmt-table">
+            <thead>
+                <tr>
+                    <th>
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Index", new { type = ViewBag.Type, status = ViewBag.Status, search = ViewBag.Search, sort = "Name", dir = NextDir("Name"), pageSize = ViewBag.PageSize })">
+                            Facility@(SortIcon("Name"))
+                        </a>
+                    </th>
+                    <th class="col-lg">
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Index", new { type = ViewBag.Type, status = ViewBag.Status, search = ViewBag.Search, sort = "Type", dir = NextDir("Type"), pageSize = ViewBag.PageSize })">
+                            Type@(SortIcon("Type"))
+                        </a>
+                    </th>
+                    <th class="col-num text-center">
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Index", new { type = ViewBag.Type, status = ViewBag.Status, search = ViewBag.Search, sort = "Slots", dir = NextDir("Slots"), pageSize = ViewBag.PageSize })">
+                            Time Slots@(SortIcon("Slots"))
+                        </a>
+                    </th>
+                    <th class="col-md">
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Index", new { type = ViewBag.Type, status = ViewBag.Status, search = ViewBag.Search, sort = "Status", dir = NextDir("Status"), pageSize = ViewBag.PageSize })">
+                            Status@(SortIcon("Status"))
+                        </a>
+                    </th>
+                    <th class="col-fit text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No facilities found. Try another search or click <b>Reset</b>.</td>
+                    </tr>
+                }
+                @foreach (var f in Model)
+                {
+                    var thumb = f.Photos.FirstOrDefault()?.PhotoURL;
+                    var bookings = bookingCounts.GetValueOrDefault(f.Id);
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                @if (!string.IsNullOrEmpty(thumb))
+                                {
+                                    <img src="~/facilities/@thumb" alt="@f.Name" class="room-thumb" loading="lazy" />
+                                }
+                                else
+                                {
+                                    <span class="room-thumb room-thumb-placeholder" aria-hidden="true"><i class="bi bi-image"></i></span>
+                                }
+                                <div>
+                                    <a asp-action="Detail" asp-route-id="@f.Id" class="fw-semibold text-reset">@f.Name</a>
+                                    <div class="small text-muted text-truncate" style="max-width: 280px;">
+                                        @(string.IsNullOrWhiteSpace(f.Description) ? "No description" : f.Description)
+                                        @if (f.Photos.Count > 1)
+                                        {
+                                            <span class="ms-1 badge text-bg-light border">+@(f.Photos.Count - 1) photos</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="text-nowrap">@f.Type</td>
+                        <td class="text-center tabular">
+                            <a asp-controller="TimeSlot" asp-action="Index" asp-route-facilityId="@f.Id" class="count-link" title="Manage time slots">
+                                @f.TimeSlots.Count
+                            </a>
+                        </td>
+                        <td class="text-nowrap">
+                            @if (f.Status == FacilityStatus.Available)
+                            {
+                                <span class="badge text-bg-success">Available</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-warning"><i class="bi bi-tools me-1" aria-hidden="true"></i>Under Maintenance</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Detail" asp-route-id="@f.Id" class="btn btn-sm btn-outline-secondary" title="Detail & QR Code">
+                                <i class="bi bi-qr-code" aria-hidden="true"></i>
+                            </a>
+                            <form method="post" asp-action="ToggleStatus" asp-route-id="@f.Id" class="d-inline">
+                                <input type="hidden" name="returnUrl" value="@here" />
+                                <button type="submit" class="btn btn-sm @(f.Status == FacilityStatus.Available ? "btn-outline-warning" : "btn-outline-success")"
+                                        title="@(f.Status == FacilityStatus.Available ? "Set Under Maintenance" : "Set Available")">
+                                    <i class="bi @(f.Status == FacilityStatus.Available ? "bi-wrench" : "bi-check-circle")" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                            <a asp-action="Edit" asp-route-id="@f.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+                            @if (bookings > 0)
+                            {
+                                <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip"
+                                      title="Can't delete: @f.Name has @bookings booking record(s). Set it to Under Maintenance instead.">
+                                    <button class="btn btn-sm btn-outline-danger" disabled aria-label="Delete (not allowed)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                </span>
+                            }
+                            else
+                            {
+                                <form method="post" asp-action="Delete" asp-route-id="@f.Id" class="d-inline"
+                                      onsubmit="return confirm('Delete @f.Name? This will also delete its photos and time slots.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mgmt-footer">
+    <label class="d-flex align-items-center gap-2 mb-0">
+        Rows per page
+        <select name="pageSize" form="filterForm" class="form-select">
+            @foreach (var n in new[] { 10, 20, 50 })
+            {
+                <option value="@n" selected="@(n == ViewBag.PageSize)">@n</option>
+            }
+        </select>
+    </label>
+    <div class="pager-side">
+        <span>@(Model.TotalItemCount == 0 ? "0" : $"{Model.FirstItemOnPage}–{Model.LastItemOnPage}") of @Model.TotalItemCount facility(ies)</span>
+        @if (Model.PageCount > 1)
+        {
+            @Html.PagedListPager(Model,
+                page => Url.Action("Index", "Facility", new { type = ViewBag.Type, status = ViewBag.Status, search = ViewBag.Search, sort = currentSort, dir = currentDir, pageSize = ViewBag.PageSize, page })!,
+                pagerOptions)
+        }
+    </div>
+</div>

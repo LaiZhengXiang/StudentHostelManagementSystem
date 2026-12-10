@@ -1,0 +1,62 @@
+@* Time Slot Maintenance - Batch Generator (PIC: Desmond Ong Li Heng) *@
+@model TimeSlotBatchVM
+@{
+    ViewData["Title"] = "Batch Generate Time Slots";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-magic"></i> Batch Generate Time Slots
+                <a asp-action="Index" asp-route-facilityId="@(Model.FacilityId > 0 ? Model.FacilityId : null)" class="link"><i class="bi bi-arrow-left me-1"></i>Back</a>
+            </div>
+
+            <p class="small text-muted">
+                Quickly create recurring slots (for example, <strong>45-min</strong> washing cycles with a 15-min break, or <strong>60-min</strong> badminton court slots with 0-min break). Overlapping slots are skipped safely.
+            </p>
+
+            <form method="post" asp-action="BatchCreate">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="FacilityId" class="form-label"></label>
+                    <select asp-for="FacilityId" asp-items="ViewBag.Facilities" class="form-select">
+                        <option value="0">-- Choose a facility --</option>
+                    </select>
+                    <span asp-validation-for="FacilityId" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="FirstStart" class="form-label"></label>
+                        <input asp-for="FirstStart" type="time" class="form-control" />
+                        <span asp-validation-for="FirstStart" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="LastEnd" class="form-label"></label>
+                        <input asp-for="LastEnd" type="time" class="form-control" />
+                        <span asp-validation-for="LastEnd" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <label asp-for="DurationMinutes" class="form-label"></label>
+                        <input asp-for="DurationMinutes" type="number" min="15" max="240" class="form-control" />
+                        <span asp-validation-for="DurationMinutes" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="BreakMinutes" class="form-label"></label>
+                        <input asp-for="BreakMinutes" type="number" min="0" max="60" class="form-control" />
+                        <span asp-validation-for="BreakMinutes" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check2-all me-1"></i>Generate Time Slots
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

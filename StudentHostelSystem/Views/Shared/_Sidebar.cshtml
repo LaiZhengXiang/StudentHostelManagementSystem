@@ -6,9 +6,11 @@
 *@
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
 
     // Returns "active" when the current page belongs to one of the given controllers
     string Active(params string[] names) => names.Contains(controller) ? "active" : "";
+    string ActiveAction(string c, params string[] actions) => controller == c && actions.Contains(action) ? "active" : "";
 
     // Opens a sub-menu group when the current page is inside it
     string Show(params string[] names) => names.Contains(controller) ? "show" : "";
@@ -58,14 +60,14 @@
             </li>
             @* PIC: Desmond Ong Li Heng - Facility Maintenance & Booking *@
             <li>
-                <a class="sidebar-link" data-bs-toggle="collapse" href="#mFacilities" role="button" aria-expanded="false">
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#mFacilities" role="button" aria-expanded="@Expanded("Facility", "TimeSlot", "FacilityBooking")">
                     <i class="bi bi-calendar2-week-fill"></i> Facilities <i class="bi bi-chevron-right chevron"></i>
                 </a>
-                <ul class="sidebar-sub collapse" id="mFacilities">
-                    <li><a href="#">Facility Maintenance</a></li>
-                    <li><a href="#">Time Slots</a></li>
-                    <li><a href="#">All Bookings</a></li>
-                    <li><a href="#">Peak Hours Report</a></li>
+                <ul class="sidebar-sub collapse @Show("Facility", "TimeSlot", "FacilityBooking")" id="mFacilities">
+                    <li><a class="@Active("Facility")" asp-controller="Facility" asp-action="Index">Facility Maintenance</a></li>
+                    <li><a class="@Active("TimeSlot")" asp-controller="TimeSlot" asp-action="Index">Time Slots</a></li>
+                    <li><a class="@ActiveAction("FacilityBooking", "Manage")" asp-controller="FacilityBooking" asp-action="Manage">All Bookings</a></li>
+                    <li><a class="@ActiveAction("FacilityBooking", "PeakHours")" asp-controller="FacilityBooking" asp-action="PeakHours">Peak Hours Report</a></li>
                 </ul>
             </li>
             @* PIC: Nelson Henry - Visitor Management *@
@@ -120,12 +122,13 @@
             </li>
             @* PIC: Desmond Ong Li Heng - Facility Booking *@
             <li>
-                <a class="sidebar-link" data-bs-toggle="collapse" href="#sFacilities" role="button" aria-expanded="false">
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#sFacilities" role="button" aria-expanded="@Expanded("FacilityBooking")">
                     <i class="bi bi-calendar2-week-fill"></i> Facilities <i class="bi bi-chevron-right chevron"></i>
                 </a>
-                <ul class="sidebar-sub collapse" id="sFacilities">
-                    <li><a href="#">Book a Facility</a></li>
-                    <li><a href="#">My Bookings</a></li>
+                <ul class="sidebar-sub collapse @Show("FacilityBooking")" id="sFacilities">
+                    <li><a class="@ActiveAction("FacilityBooking", "Index", "Book")" asp-controller="FacilityBooking" asp-action="Index">Book a Facility</a></li>
+                    <li><a class="@ActiveAction("FacilityBooking", "MyBookings")" asp-controller="FacilityBooking" asp-action="MyBookings">My Bookings</a></li>
+                    <li><a class="@ActiveAction("FacilityBooking", "CheckIn")" asp-controller="FacilityBooking" asp-action="CheckIn">QR Check-In</a></li>
                 </ul>
             </li>
             @* PIC: Nelson Henry - Visitor Management *@

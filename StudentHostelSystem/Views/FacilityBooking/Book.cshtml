@@ -1,0 +1,281 @@
+@* Student - Interactive Calendar View + SignalR Live Slots + Booking (PIC: Desmond Ong Li Heng) *@
+@model Facility
+@{
+    ViewData["Title"] = $"Book {Model.Name}";
+    var selectedDate = (DateOnly)ViewBag.SelectedDate;
+    var maxDate = (DateOnly)ViewBag.MaxDate;
+    var student = (Student)ViewBag.Student;
+    var slots = (List<FacilitySlotStatusVM>)ViewBag.Slots;
+    var isBanned = student.BookingBannedUntil.HasValue && student.BookingBannedUntil.Value > DateTime.Now;
+}
+
+<div class="row g-3">
+    @* Left column: Facility info + photos + rules *@
+    <div class="col-lg-4">
+        <div class="shms-card mb-3">
+            <div class="shms-card-title">
+                <i class="bi bi-building-check"></i> @Model.Name
+                <a asp-action="Index" class="link"><i class="bi bi-arrow-left me-1"></i>Back</a>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <span class="badge text-bg-light border text-dark">@Model.Type</span>
+                @if (Model.Status == FacilityStatus.Available)
+                {
+                    <span class="badge text-bg-success" id="facStatusBadge">Available</span>
+                }
+                else
+                {
+                    <span class="badge text-bg-warning" id="facStatusBadge"><i class="bi bi-tools me-1"></i>Under Maintenance</span>
+                }
+            </div>
+
+            @if (Model.Photos.Any())
+            {
+                <div id="facCarousel" class="carousel slide mb-3 rounded-3 overflow-hidden border" data-bs-ride="carousel">
+                    <div class="carousel-inner">
+                        @for (int i = 0; i < Model.Photos.Count; i++)
+                        {
+                            <div class="carousel-item @(i == 0 ? "active" : "")">
+                                <img src="~/facilities/@Model.Photos[i].PhotoURL" class="d-block w-100" style="height:210px;object-fit:cover;" alt="@Model.Name photo @(i + 1)" />
+                            </div>
+                        }
+                    </div>
+                    @if (Model.Photos.Count > 1)
+                    {
+                        <button class="carousel-control-prev" type="button" data-bs-target="#facCarousel" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon"></span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#facCarousel" data-bs-slide="next">
+                            <span class="carousel-control-next-icon"></span>
+                        </button>
+                    }
+                </div>
+            }
+
+            <p class="small text-muted mb-3">
+                @(string.IsNullOrWhiteSpace(Model.Description) ? "Shared hostel facility." : Model.Description)
+            </p>
+
+            <div class="contract-summary small">
+                <div class="fw-semibold mb-1"><i class="bi bi-info-circle me-1 text-primary"></i>Booking Rules</div>
+                <ul class="mb-0 ps-3 text-muted">
+                    <li>Daily limit: <strong>@FacilityService.MaxBookingsPerFacilityPerDay slot</strong> per facility per day.</li>
+                    <li>No double booking or overlapping time slots.</li>
+                    <li>Book up to @FacilityService.MaxAdvanceBookingDays days ahead (until @maxDate.ToString("d MMM")).</li>
+                    <li>Scan the facility QR code on arrival to check in (3 no-shows = @FacilityService.SuspensionDays-day suspension).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    @* Right column: Interactive Calendar + Real-Time Time Slots *@
+    <div class="col-lg-8">
+        @if (isBanned)
+        {
+            <div class="alert alert-danger mb-3">
+                <i class="bi bi-slash-circle-fill me-1"></i>
+                Your booking privileges are suspended until <strong>@student.BookingBannedUntil!.Value.ToString("ddd, d MMM yyyy h:mm tt")</strong>.
+            </div>
+        }
+
+        <div id="liveFeedback" class="d-none alert mb-3" role="alert"></div>
+
+        <div class="shms-card mb-3">
+            <div class="shms-card-title">
+                <i class="bi bi-calendar3"></i> Interactive Calendar
+                <span class="ms-auto small text-muted fw-normal d-inline-flex align-items-center gap-2">
+                    <span class="live-dot" id="signalrDot" title="Real-time SignalR connection"></span>
+                    <span id="signalrLabel">Connecting live updates...</span>
+                </span>
+            </div>
+
+            <div class="fac-calendar-head">
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="calPrev">
+                    <i class="bi bi-chevron-left"></i> Prev
+                </button>
+                <div class="fw-bold fs-6" id="calMonthLabel">@selectedDate.ToString("MMMM yyyy")</div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="calNext">
+                    Next <i class="bi bi-chevron-right"></i>
+                </button>
+            </div>
+
+            <div class="fac-calendar-grid mb-1">
+                <div class="fac-cal-dow">Mon</div>
+                <div class="fac-cal-dow">Tue</div>
+                <div class="fac-cal-dow">Wed</div>
+                <div class="fac-cal-dow">Thu</div>
+                <div class="fac-cal-dow">Fri</div>
+                <div class="fac-cal-dow">Sat</div>
+                <div class="fac-cal-dow">Sun</div>
+            </div>
+            <div class="fac-calendar-grid" id="calBody"></div>
+        </div>
+
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-clock-fill"></i>
+                Available Slots for <span id="selectedDateHeading" class="text-primary">@selectedDate.ToString("ddd, d MMM yyyy")</span>
+            </div>
+
+            <div id="slotsContainer">
+                @{
+                    ViewBag.Facility = Model;
+                }
+                <partial name="_FacilitySlots" model="slots" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Anti-forgery token for AJAX bookings *@
+<form id="bookTokenForm" class="d-none">@Html.AntiForgeryToken()</form>
+
+@section Scripts {
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const facilityId = @Model.Id;
+            let selectedDate = '@selectedDate.ToString("yyyy-MM-dd")';
+            let viewYear = @selectedDate.Year;
+            let viewMonth = @selectedDate.Month;
+
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'];
+
+            function formatPrettyDate(iso) {
+                const [y, m, d] = iso.split('-').map(Number);
+                const dt = new Date(y, m - 1, d);
+                return dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+            }
+
+            function showFeedback(ok, message) {
+                const box = $('#liveFeedback');
+                box.removeClass('d-none alert-success alert-danger')
+                   .addClass(ok ? 'alert-success' : 'alert-danger')
+                   .text(message);
+            }
+
+            function loadCalendar() {
+                $('#calMonthLabel').text(`${monthNames[viewMonth - 1]} ${viewYear}`);
+                $.getJSON('@Url.Action("CalendarAvailability", "FacilityBooking")', {
+                    facilityId, year: viewYear, month: viewMonth
+                }).done(data => {
+                    const body = document.getElementById('calBody');
+                    body.innerHTML = '';
+
+                    if (data.facilityStatus === 'Available') {
+                        $('#facStatusBadge').attr('class', 'badge text-bg-success').text('Available');
+                    } else {
+                        $('#facStatusBadge').attr('class', 'badge text-bg-warning').html('<i class="bi bi-tools me-1"></i>Under Maintenance');
+                    }
+
+                    // Pad Monday-first grid
+                    const first = new Date(viewYear, viewMonth - 1, 1);
+                    const startOffset = (first.getDay() + 6) % 7;
+                    for (let i = 0; i < startOffset; i++) {
+                        body.appendChild(document.createElement('div'));
+                    }
+
+                    data.days.forEach(day => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'fac-cal-day';
+                        if (day.isToday) btn.classList.add('today');
+                        if (day.date === selectedDate) btn.classList.add('selected');
+                        btn.disabled = !day.inWindow;
+
+                        let pillHtml = '';
+                        if (day.isPast) {
+                            pillHtml = '<span class="cal-pill full">Past</span>';
+                        } else if (!day.inWindow) {
+                            pillHtml = '<span class="cal-pill full">—</span>';
+                        } else if (day.isMaintenance) {
+                            pillHtml = '<span class="cal-pill maint">Maint.</span>';
+                        } else if (day.available === 0) {
+                            pillHtml = '<span class="cal-pill full">Full</span>';
+                        } else if (day.available <= 3) {
+                            pillHtml = `<span class="cal-pill low">${day.available} left</span>`;
+                        } else {
+                            pillHtml = `<span class="cal-pill open">${day.available} free</span>`;
+                        }
+
+                        btn.innerHTML = `<span class="cal-num">${day.day}</span>${pillHtml}`;
+                        btn.addEventListener('click', () => {
+                            selectedDate = day.date;
+                            $('#selectedDateHeading').text(formatPrettyDate(selectedDate));
+                            loadCalendar();
+                            loadSlots();
+                        });
+                        body.appendChild(btn);
+                    });
+                });
+            }
+
+            function loadSlots() {
+                $('#slotsContainer').load('@Url.Action("SlotsPartial", "FacilityBooking")' + `?facilityId=${facilityId}&date=${selectedDate}`);
+            }
+
+            $('#calPrev').on('click', () => {
+                viewMonth--;
+                if (viewMonth < 1) { viewMonth = 12; viewYear--; }
+                loadCalendar();
+            });
+            $('#calNext').on('click', () => {
+                viewMonth++;
+                if (viewMonth > 12) { viewMonth = 1; viewYear++; }
+                loadCalendar();
+            });
+
+            // Book slot via AJAX
+            $(document).on('click', '[data-book-slot]', function () {
+                const btn = $(this);
+                const timeSlotId = btn.data('book-slot');
+                const token = $('#bookTokenForm input[name="__RequestVerificationToken"]').val();
+                btn.prop('disabled', true);
+
+                $.post('@Url.Action("BookSlot", "FacilityBooking")', {
+                    __RequestVerificationToken: token,
+                    FacilityId: facilityId,
+                    TimeSlotId: timeSlotId,
+                    BookingDate: selectedDate
+                }).done(res => {
+                    showFeedback(res.ok, res.message);
+                    loadCalendar();
+                    loadSlots();
+                }).fail(() => {
+                    showFeedback(false, 'Could not complete booking. Please refresh and try again.');
+                    btn.prop('disabled', false);
+                });
+            });
+
+            // SignalR real-time updates
+            const connection = new signalR.HubConnectionBuilder()
+                .withUrl('/hubs/facility')
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on('SlotUpdated', payload => {
+                if (!payload || payload.facilityId === facilityId) {
+                    loadCalendar();
+                    loadSlots();
+                } else {
+                    // Another facility changed -> overlaps on student's own schedule may have changed
+                    loadSlots();
+                }
+            });
+
+            connection.start()
+                .then(() => {
+                    $('#signalrLabel').text('Live updates active');
+                    $('#signalrDot').css('background', '#22c55e');
+                })
+                .catch(() => {
+                    $('#signalrLabel').text('Live updates offline');
+                    $('#signalrDot').css('background', '#adb5bd');
+                });
+
+            loadCalendar();
+        })();
+    </script>
+}

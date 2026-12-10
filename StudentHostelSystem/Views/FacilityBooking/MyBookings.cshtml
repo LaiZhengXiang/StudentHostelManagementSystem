@@ -1,0 +1,64 @@
+@* Student - My Bookings (History, Cancellation & Live Status) (PIC: Desmond Ong Li Heng) *@
+@model IPagedList<FacilityBooking>
+@{
+    ViewData["Title"] = "My Facility Bookings";
+    var student = (Student)ViewBag.Student;
+    var isBanned = student.BookingBannedUntil.HasValue && student.BookingBannedUntil.Value > DateTime.Now;
+}
+
+@if (isBanned)
+{
+    <div class="alert alert-danger mb-3">
+        <i class="bi bi-slash-circle-fill me-1"></i>
+        Your facility booking privileges are suspended until <strong>@student.BookingBannedUntil!.Value.ToString("ddd, d MMM yyyy h:mm tt")</strong>.
+    </div>
+}
+
+<div class="shms-card">
+    <div class="shms-card-title">
+        <i class="bi bi-calendar-check-fill"></i> My Bookings
+        <div class="ms-auto d-flex gap-2">
+            <a asp-action="CheckIn" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-qr-code-scan me-1"></i>QR Check-In
+            </a>
+            <a asp-action="Index" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg me-1"></i>New Booking
+            </a>
+        </div>
+    </div>
+
+    <form method="get" asp-action="MyBookings" id="filterForm" data-live-filter="#results" class="mgmt-toolbar" role="search">
+        <div class="filter-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search facility name or type..." aria-label="Search bookings" />
+        </div>
+        <select name="status" class="form-select" aria-label="Filter by status">
+            <option value="">All Status</option>
+            @foreach (var s in BookingStatus.All)
+            {
+                <option value="@s" selected="@(s == (string)ViewBag.Status)">@s</option>
+            }
+        </select>
+        <a asp-action="MyBookings" class="btn btn-light border btn-reset">
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset
+        </a>
+    </form>
+
+    <div id="results" data-live-results>
+        <partial name="_MyBookingsTable" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/live-filter.js" asp-append-version="true"></script>
+    <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const conn = new signalR.HubConnectionBuilder().withUrl('/hubs/facility').withAutomaticReconnect().build();
+            conn.on('SlotUpdated', () => {
+                $('#results').load(window.location.href);
+            });
+            conn.start().catch(() => {});
+        })();
+    </script>
+}

@@ -1,0 +1,27 @@
+@* Facility Management tabs (PIC: Desmond Ong Li Heng)
+   Usage: <partial name="_FacilityMgmtTabs" model="@("Facilities")" /> *@
+@model string
+@inject DB db
+@{
+    var tabs = new[]
+    {
+        (Key: "Facilities", Name: "Facilities",        Controller: "Facility",        Action: "Index",     Icon: "bi-building-gear",    Count: $"{db.Facilities.Count()}"),
+        (Key: "TimeSlots",  Name: "Time Slots",        Controller: "TimeSlot",        Action: "Index",     Icon: "bi-clock",            Count: $"{db.TimeSlots.Count()}"),
+        (Key: "Bookings",   Name: "All Bookings",      Controller: "FacilityBooking", Action: "Manage",    Icon: "bi-calendar-check",   Count: $"{db.FacilityBookings.Count()}"),
+        (Key: "PeakHours",  Name: "Peak Hours Report", Controller: "FacilityBooking", Action: "PeakHours", Icon: "bi-bar-chart-line",   Count: ""),
+    };
+}
+
+<nav class="mgmt-tabs" aria-label="Facility Management">
+    @foreach (var t in tabs)
+    {
+        var active = t.Key == Model;
+        <a asp-controller="@t.Controller" asp-action="@t.Action" class="@(active ? "active" : "")" aria-current="@(active ? "page" : null)">
+            <i class="bi @t.Icon" aria-hidden="true"></i>@t.Name
+            @if (t.Count != "")
+            {
+                <span class="count">@t.Count</span>
+            }
+        </a>
+    }
+</nav>

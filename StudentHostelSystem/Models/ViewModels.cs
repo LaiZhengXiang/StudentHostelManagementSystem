@@ -632,3 +632,102 @@ public class SwapVM
     [DisplayName("Their Student ID")]
     public string? StudentNo { get; set; }
 }
+
+// =====================================================================
+// Facility Maintenance & Facility Booking ViewModels (PIC: Desmond Ong Li Heng)
+// =====================================================================
+
+public class FacilityVM
+{
+    public int Id { get; set; }
+
+    [Required(ErrorMessage = "{0} is required.")]
+    [StringLength(100, ErrorMessage = "{0} can't be longer than {1} characters.")]
+    [Remote("CheckName", "Facility", AdditionalFields = nameof(Id), ErrorMessage = "A facility with this name already exists.")]
+    [DisplayName("Facility Name")]
+    public string Name { get; set; } = "";
+
+    [Required(ErrorMessage = "Please choose a facility type.")]
+    [DisplayName("Facility Type")]
+    public string Type { get; set; } = FacilityTypes.WashingMachine;
+
+    [Required(ErrorMessage = "Please choose a status.")]
+    public string Status { get; set; } = FacilityStatus.Available;
+
+    [StringLength(500, ErrorMessage = "{0} can't be longer than {1} characters.")]
+    public string? Description { get; set; } = "";
+
+    [DisplayName("Facility Photos")]
+    public List<IFormFile>? Photos { get; set; }
+
+    public List<FacilityPhoto> ExistingPhotos { get; set; } = [];
+}
+
+public class TimeSlotVM
+{
+    public int Id { get; set; }
+
+    [Required(ErrorMessage = "Please choose a facility.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Please choose a facility.")]
+    [DisplayName("Facility")]
+    public int FacilityId { get; set; }
+
+    [Required(ErrorMessage = "Start time is required.")]
+    [DisplayName("Start Time")]
+    public TimeOnly StartTime { get; set; } = new(8, 0);
+
+    [Required(ErrorMessage = "End time is required.")]
+    [DisplayName("End Time")]
+    public TimeOnly EndTime { get; set; } = new(8, 45);
+}
+
+public class TimeSlotBatchVM
+{
+    [Required(ErrorMessage = "Please choose a facility.")]
+    [Range(1, int.MaxValue, ErrorMessage = "Please choose a facility.")]
+    [DisplayName("Facility")]
+    public int FacilityId { get; set; }
+
+    [Required]
+    [DisplayName("First Slot Starts")]
+    public TimeOnly FirstStart { get; set; } = new(8, 0);
+
+    [Required]
+    [DisplayName("Last Slot Ends By")]
+    public TimeOnly LastEnd { get; set; } = new(22, 0);
+
+    [Required]
+    [Range(15, 240, ErrorMessage = "Duration must be between 15 and 240 minutes.")]
+    [DisplayName("Slot Duration (minutes)")]
+    public int DurationMinutes { get; set; } = 45;
+
+    [Range(0, 60, ErrorMessage = "Gap must be between 0 and 60 minutes.")]
+    [DisplayName("Break Between Slots (minutes)")]
+    public int BreakMinutes { get; set; } = 15;
+}
+
+public class FacilitySlotStatusVM
+{
+    public int TimeSlotId { get; set; }
+    public TimeOnly StartTime { get; set; }
+    public TimeOnly EndTime { get; set; }
+    public bool IsBooked { get; set; }
+    public bool BookedByMe { get; set; }
+    public int? MyBookingId { get; set; }
+    public bool IsPast { get; set; }
+    public bool OverlapsMyOtherBooking { get; set; }
+}
+
+public class BookSlotVM
+{
+    public int FacilityId { get; set; }
+    public int TimeSlotId { get; set; }
+    public DateOnly BookingDate { get; set; }
+}
+
+public class QrCheckInVM
+{
+    [Required(ErrorMessage = "Please scan a facility QR code or enter the code.")]
+    [DisplayName("Facility QR Code")]
+    public string Code { get; set; } = "";
+}

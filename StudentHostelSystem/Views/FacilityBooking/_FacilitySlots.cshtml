@@ -1,0 +1,89 @@
+@* Student - Time Slots partial for selected date (PIC: Desmond Ong Li Heng) *@
+@model List<FacilitySlotStatusVM>
+@{
+    var facility = (Facility)ViewBag.Facility;
+    var selectedDate = (DateOnly)ViewBag.SelectedDate;
+    var student = (Student)ViewBag.Student;
+
+    var isBanned = student.BookingBannedUntil.HasValue && student.BookingBannedUntil.Value > DateTime.Now;
+    var facMaint = facility.Status != FacilityStatus.Available;
+    var myBookingsCountToday = Model.Count(s => s.BookedByMe);
+    var dailyLimitHit = myBookingsCountToday >= FacilityService.MaxBookingsPerFacilityPerDay;
+}
+
+@if (facMaint)
+{
+    <div class="alert alert-warning mb-0">
+        <i class="bi bi-tools me-1"></i>
+        <strong>@facility.Name</strong> is currently <strong>Under Maintenance</strong> and cannot be booked.
+    </div>
+}
+else if (!Model.Any())
+{
+    <div class="text-muted small py-3 text-center">No time slots have been configured for this facility yet.</div>
+}
+else
+{
+    @if (dailyLimitHit)
+    {
+        <div class="alert alert-info py-2 small mb-3">
+            <i class="bi bi-info-circle me-1"></i>
+            You already have a booking for <strong>@facility.Name</strong> on @selectedDate.ToString("d MMM yyyy") (daily limit: @FacilityService.MaxBookingsPerFacilityPerDay per facility).
+        </div>
+    }
+
+    <div class="slot-grid">
+        @foreach (var s in Model)
+        {
+            var cardClass = s.BookedByMe ? "mine" : (s.IsBooked || s.IsPast) ? "taken" : "";
+            <div class="slot-card @cardClass">
+                <div class="fw-semibold tabular">
+                    <i class="bi bi-clock me-1 text-primary"></i>
+                    @s.StartTime.ToString("h\\:mm tt") – @s.EndTime.ToString("h\\:mm tt")
+                </div>
+
+                @if (s.BookedByMe)
+                {
+                    <span class="badge text-bg-primary align-self-start">Booked by You</span>
+                    @if (!s.IsPast && s.MyBookingId.HasValue)
+                    {
+                        <form method="post" asp-action="Cancel" asp-route-id="@s.MyBookingId" class="mt-auto"
+                              onsubmit="return confirm('Cancel this booking?');">
+                            <input type="hidden" name="returnUrl" value="@Url.Action("Book", "FacilityBooking", new { id = facility.Id, date = selectedDate.ToString("yyyy-MM-dd") })" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger w-100">Cancel Booking</button>
+                        </form>
+                    }
+                }
+                else if (s.IsBooked)
+                {
+                    <span class="badge text-bg-secondary align-self-start">Booked</span>
+                    <button type="button" class="btn btn-sm btn-light border w-100 mt-auto" disabled>Unavailable</button>
+                }
+                else if (s.IsPast)
+                {
+                    <span class="badge text-bg-light border text-muted align-self-start">Ended / Started</span>
+                    <button type="button" class="btn btn-sm btn-light border w-100 mt-auto" disabled>Closed</button>
+                }
+                else if (s.OverlapsMyOtherBooking)
+                {
+                    <span class="badge text-bg-warning align-self-start">Time Conflict</span>
+                    <button type="button" class="btn btn-sm btn-light border w-100 mt-auto" disabled title="You already booked another facility at this time">Overlaps</button>
+                }
+                else if (isBanned || dailyLimitHit)
+                {
+                    <span class="badge text-bg-success align-self-start">Open</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary w-100 mt-auto" disabled>
+                        @(isBanned ? "Suspended" : "Daily Limit")
+                    </button>
+                }
+                else
+                {
+                    <span class="badge text-bg-success align-self-start">Available</span>
+                    <button type="button" class="btn btn-sm btn-primary w-100 mt-auto" data-book-slot="@s.TimeSlotId">
+                        <i class="bi bi-check2-circle me-1"></i>Book Slot
+                    </button>
+                }
+            </div>
+        }
+    </div>
+}

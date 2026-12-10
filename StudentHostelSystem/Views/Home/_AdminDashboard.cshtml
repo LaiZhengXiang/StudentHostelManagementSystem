@@ -1,8 +1,18 @@
 @* ADMIN dashboard (blue theme). Shown by Index.cshtml.
    ALL NUMBERS ARE SAMPLE DATA - each module owner replaces their card with real DB queries later. *@
+@using Microsoft.EntityFrameworkCore
+@inject DB db
 
 @{
     var displayName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? User.Identity?.Name;
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var todaysBookings = db.FacilityBookings
+        .Include(b => b.TimeSlot).ThenInclude(t => t.Facility)
+        .Include(b => b.Student)
+        .Where(b => b.BookingDate == today)
+        .OrderBy(b => b.TimeSlot.StartTime)
+        .Take(5)
+        .ToList();
 }
 <section class="hero hero-sm mb-4">
     <h1>Welcome back, @displayName</h1>
@@ -58,7 +68,7 @@
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a href="#" class="shortcut purple">
+        <a asp-controller="Facility" asp-action="Index" class="shortcut purple">
             <i class="bi bi-calendar2-week-fill icon"></i>
             <div><div class="name">Facility Maintenance</div><div class="desc">Facilities and time slots</div></div>
             <i class="bi bi-chevron-right go"></i>
@@ -134,12 +144,30 @@
         <div class="shms-card h-100">
             <div class="shms-card-title">
                 <i class="bi bi-calendar-check-fill"></i> Today's Facility Bookings
-                <a href="#" class="link">View All <i class="bi bi-arrow-right"></i></a>
+                <a asp-controller="FacilityBooking" asp-action="Manage" class="link">View All <i class="bi bi-arrow-right"></i></a>
             </div>
-            <div class="info-row"><span>Washing Machine 1 · 8:00 - 8:45 PM</span><span><span class="badge text-bg-primary">Booked</span></span></div>
-            <div class="info-row"><span>Badminton Court · 6:00 - 7:00 PM</span><span><span class="badge text-bg-success">Checked In</span></span></div>
-            <div class="info-row"><span>Discussion Room 2 · 2:00 - 3:00 PM</span><span><span class="badge text-bg-secondary">Completed</span></span></div>
-            <div class="info-row"><span>Dryer 2 · 10:00 - 10:45 AM</span><span><span class="badge text-bg-danger">No-Show</span></span></div>
+            @if (!todaysBookings.Any())
+            {
+                <p class="small text-muted mb-0">No facility bookings scheduled for today.</p>
+            }
+            else
+            {
+                @foreach (var b in todaysBookings)
+                {
+                    var badge = b.Status switch
+                    {
+                        BookingStatus.Booked => "text-bg-primary",
+                        BookingStatus.CheckedIn => "text-bg-success",
+                        BookingStatus.Completed => "text-bg-secondary",
+                        BookingStatus.NoShow => "text-bg-danger",
+                        _ => "text-bg-light border text-muted",
+                    };
+                    <div class="info-row">
+                        <span>@b.TimeSlot.Facility.Name &middot; @b.TimeSlot.StartTime.ToString("h\\:mm") – @b.TimeSlot.EndTime.ToString("h\\:mm tt") <small class="text-muted">(@b.Student.Name)</small></span>
+                        <span><span class="badge @badge">@b.Status</span></span>
+                    </div>
+                }
+            }
         </div>
     </div>
 

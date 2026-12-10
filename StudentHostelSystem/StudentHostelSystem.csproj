@@ -13,6 +13,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="QRCoder" Version="1.9.0" />
     <PackageReference Include="QuestPDF" Version="2026.9.2" />
     <PackageReference Include="SixLabors.ImageSharp" Version="3.2.0" />
     <PackageReference Include="X.PagedList.Mvc.Core" Version="10.6.0" />

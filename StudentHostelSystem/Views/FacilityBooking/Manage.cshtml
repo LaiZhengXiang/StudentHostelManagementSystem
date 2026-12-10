@@ -1,0 +1,85 @@
+@* Admin - All Facility Bookings, Cancellation, No-Show & Suspension Management (PIC: Desmond Ong Li Heng) *@
+@model IPagedList<FacilityBooking>
+@{
+    ViewData["Title"] = "Facility Bookings";
+    var facilities = (List<Facility>)ViewBag.FacilityList;
+    var suspended = (List<Student>)ViewBag.SuspendedStudents;
+}
+
+@if (suspended.Any())
+{
+    <div class="alert alert-warning mb-3">
+        <div class="fw-semibold mb-2">
+            <i class="bi bi-exclamation-octagon-fill me-1"></i>
+            Currently Suspended Students (@suspended.Count)
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            @foreach (var s in suspended)
+            {
+                <div class="bg-white border rounded-3 px-3 py-2 d-flex align-items-center gap-3 small">
+                    <div>
+                        <span class="fw-semibold">@s.Name</span> (@s.StudentNo)
+                        <div class="text-muted">Strikes: @s.NoShowCount &middot; Until @s.BookingBannedUntil!.Value.ToString("d MMM yyyy h:mm tt")</div>
+                    </div>
+                    <form method="post" asp-action="LiftBan" asp-route-studentId="@s.Id" class="m-0">
+                        <button type="submit" class="btn btn-sm btn-outline-success">Unban</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="shms-card">
+    <div class="mgmt-head">
+        <partial name="_FacilityMgmtTabs" model="@("Bookings")" />
+        <div class="mgmt-actions">
+            <form method="post" asp-action="SendRemindersNow" class="m-0">
+                <button type="submit" class="btn btn-outline-primary btn-sm" title="Sync completed/no-show statuses and send upcoming booking reminder emails">
+                    <i class="bi bi-envelope-check" aria-hidden="true"></i>Send Due Reminders
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <form method="get" asp-action="Manage" id="filterForm" data-live-filter="#results" class="mgmt-toolbar" role="search">
+        <input type="hidden" name="sort" value="@ViewBag.Sort" />
+        <input type="hidden" name="dir" value="@ViewBag.Dir" />
+        <div class="filter-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search student name, ID, or facility..." aria-label="Search bookings" />
+        </div>
+        <select name="facilityId" class="form-select" aria-label="Filter by facility">
+            <option value="">All Facilities</option>
+            @foreach (var f in facilities)
+            {
+                <option value="@f.Id" selected="@(ViewBag.FacilityId != null && (int)ViewBag.FacilityId == f.Id)">@f.Name</option>
+            }
+        </select>
+        <select name="status" class="form-select" aria-label="Filter by status">
+            <option value="">All Status</option>
+            @foreach (var s in BookingStatus.All)
+            {
+                <option value="@s" selected="@(s == (string)ViewBag.Status)">@s</option>
+            }
+        </select>
+        <input type="date" name="date" value="@ViewBag.Date" class="form-control" style="max-width:170px;" aria-label="Filter by date" />
+        <a asp-action="Manage" class="btn btn-light border btn-reset">
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset
+        </a>
+    </form>
+
+    <div id="results" data-live-results>
+        <partial name="_BookingManageTable" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/live-filter.js" asp-append-version="true"></script>
+    <script src="~/js/facility.js" asp-append-version="true"></script>
+    <script>
+        $(document).on('change', 'form[data-live-filter] input[type=date]', function () {
+            $(this.form).trigger('submit');
+        });
+    </script>
+}

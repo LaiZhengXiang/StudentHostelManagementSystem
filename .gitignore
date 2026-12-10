@@ -503,5 +503,8 @@ StudentHostelSystem/wwwroot/photos/
 # Uploaded room photos (created at runtime by RoomController; never commit)
 StudentHostelSystem/wwwroot/rooms/
 
+# Uploaded facility photos (created at runtime by FacilityController; never commit)
+StudentHostelSystem/wwwroot/facilities/
+
 # E-signatures (created at runtime by ApplicationController.Sign; private, never commit)
 StudentHostelSystem/App_Data/

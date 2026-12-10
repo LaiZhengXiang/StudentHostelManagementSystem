@@ -1,0 +1,66 @@
+@* Shared facility form fields + drag-and-drop multiple photo upload (PIC: Desmond Ong Li Heng) *@
+@model FacilityVM
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label"></label>
+    <input asp-for="Name" class="form-control" placeholder="e.g. Washing Machine 1, Badminton Court 1" data-trim />
+    <span asp-validation-for="Name" class="text-danger small"></span>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-sm-6">
+        <label asp-for="Type" class="form-label"></label>
+        <select asp-for="Type" class="form-select">
+            @foreach (var t in FacilityTypes.All)
+            {
+                <option value="@t">@t</option>
+            }
+        </select>
+        <span asp-validation-for="Type" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" class="form-select">
+            <option value="@FacilityStatus.Available">Available</option>
+            <option value="@FacilityStatus.UnderMaintenance">Under Maintenance</option>
+        </select>
+        <span asp-validation-for="Status" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Location, capacity, usage rules..."></textarea>
+    <span asp-validation-for="Description" class="text-danger small"></span>
+</div>
+
+@if (Model.ExistingPhotos.Any())
+{
+    <div class="mb-3">
+        <label class="form-label">Current Photos</label>
+        <div class="fac-preview-grid">
+            @foreach (var p in Model.ExistingPhotos)
+            {
+                <div class="fac-photo-tile">
+                    <img src="~/facilities/@p.PhotoURL" alt="Facility photo" />
+                    <button type="button" class="btn btn-danger btn-remove-photo" title="Delete photo"
+                            data-delete-photo="@Url.Action("DeletePhoto", "Facility", new { id = p.Id })">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div class="mb-4">
+    <label asp-for="Photos" class="form-label"></label>
+    <div class="fac-dropzone" data-dropzone data-preview="#newPhotoPreview">
+        <input asp-for="Photos" type="file" multiple accept="image/jpeg,image/png" hidden />
+        <div class="dz-icon"><i class="bi bi-cloud-arrow-up-fill"></i></div>
+        <div class="fw-semibold">Drag &amp; drop photos here, or click to browse</div>
+        <div class="small text-muted">Multiple JPG or PNG images allowed (max 1MB each, resized to 800 &times; 600).</div>
+    </div>
+    <div id="newPhotoPreview" class="fac-preview-grid"></div>
+    <span asp-validation-for="Photos" class="text-danger small d-block mt-1"></span>
+</div>

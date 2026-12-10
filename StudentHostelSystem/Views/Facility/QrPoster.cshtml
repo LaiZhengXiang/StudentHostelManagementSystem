@@ -1,0 +1,33 @@
+@* Printable Facility Check-In QR Poster (PIC: Desmond Ong Li Heng) *@
+@model Facility
+@{
+    ViewData["Title"] = $"QR Poster - {Model.Name}";
+    var qrPayload = (string)ViewBag.QrPayload;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="shms-card text-center p-4">
+            <div class="d-print-none d-flex justify-content-between mb-3">
+                <a asp-action="Detail" asp-route-id="@Model.Id" class="btn btn-light border btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Back
+                </a>
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
+                    <i class="bi bi-printer me-1"></i>Print Poster
+                </button>
+            </div>
+
+            <div class="text-uppercase small text-muted fw-semibold mb-1">Student Hostel Management System</div>
+            <h2 class="fw-bold mb-1">@Model.Name</h2>
+            <div class="badge text-bg-primary mb-3">@Model.Type</div>
+
+            <div class="p-3 bg-white border rounded-4 d-inline-block my-2">
+                <img src="@Url.Action("QrImage", "Facility", new { id = Model.Id })" alt="QR Code" style="width:260px;height:260px;" />
+            </div>
+
+            <p class="mt-3 mb-1 fw-semibold">Scan with SHMS QR Check-In to confirm your arrival</p>
+            <p class="small text-muted mb-2">Check-in opens 15 minutes before your booked slot.</p>
+            <div class="small text-muted">Manual Code: <code>@qrPayload</code></div>
+        </div>
+    </div>
+</div>
