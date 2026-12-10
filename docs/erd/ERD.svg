@@ -34,8 +34,8 @@
 <line x1="1535" y1="1005" x2="1535" y2="1248" stroke="#444" stroke-width="2"/>
 <text x="1522.0" y="1041.0" font-size="19" text-anchor="middle">*</text>
 <text x="1548.0" y="1224.0" font-size="19" text-anchor="middle">1</text>
-<line x1="605" y1="1079" x2="605" y2="1196" stroke="#444" stroke-width="2"/>
-<text x="592.0" y="1115.0" font-size="19" text-anchor="middle">1</text>
+<line x1="605" y1="1121" x2="605" y2="1196" stroke="#444" stroke-width="2"/>
+<text x="592.0" y="1157.0" font-size="19" text-anchor="middle">1</text>
 <text x="618.0" y="1172.0" font-size="19" text-anchor="middle">*</text>
 <line x1="736" y1="1043" x2="960" y2="1228" stroke="#444" stroke-width="2"/>
 <text x="750.9" y="1078.1" font-size="19" text-anchor="middle">1</text>
@@ -43,8 +43,8 @@
 <line x1="605" y1="1430" x2="605" y2="1537" stroke="#444" stroke-width="2"/>
 <text x="592.0" y="1466.0" font-size="19" text-anchor="middle">1</text>
 <text x="628.0" y="1513.0" font-size="19" text-anchor="middle">0..1</text>
-<line x1="140" y1="1420" x2="140" y2="1547" stroke="#444" stroke-width="2"/>
-<text x="127.0" y="1456.0" font-size="19" text-anchor="middle">*</text>
+<line x1="140" y1="1441" x2="140" y2="1547" stroke="#444" stroke-width="2"/>
+<text x="127.0" y="1477.0" font-size="19" text-anchor="middle">*</text>
 <text x="153.0" y="1523.0" font-size="19" text-anchor="middle">1</text>
 <line x1="140" y1="1697" x2="140" y2="1807" stroke="#444" stroke-width="2"/>
 <text x="127.0" y="1733.0" font-size="19" text-anchor="middle">*</text>
@@ -120,15 +120,18 @@
 <text x="454" y="548" font-size="19" text-anchor="start">GraduationDate : DateOnly</text>
 <text x="454" y="569" font-size="19" text-anchor="start">NoShowCount : int</text>
 <text x="454" y="590" font-size="19" text-anchor="start">BookingBannedUntil : DateTime?</text>
-<rect x="942" y="447" width="257" height="171" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="942" y="447" width="257" height="234" fill="#ffffff" stroke="#444" stroke-width="3"/>
 <rect x="945" y="450" width="251" height="48" fill="#d9ead3"/>
 <line x1="942" y1="501" x2="1199" y2="501" stroke="#444" stroke-width="2"/>
 <text x="1070.5" y="483" font-size="27" font-weight="bold" text-anchor="middle">RoomSwap</text>
 <text x="954" y="523" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
 <text x="954" y="544" font-size="19" text-anchor="start">RequesterId : int <tspan font-weight="bold">[FK]</tspan></text>
-<text x="954" y="565" font-size="19" text-anchor="start">TargetStudentId : int <tspan font-weight="bold">[FK]</tspan></text>
-<text x="954" y="586" font-size="19" text-anchor="start">Status : string</text>
-<text x="954" y="607" font-size="19" text-anchor="start">RequestedAt : DateTime</text>
+<text x="954" y="565" font-size="19" text-anchor="start">RequesterRoomId : string</text>
+<text x="954" y="586" font-size="19" text-anchor="start">TargetStudentId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="954" y="607" font-size="19" text-anchor="start">TargetRoomId : string</text>
+<text x="954" y="628" font-size="19" text-anchor="start">Status : string</text>
+<text x="954" y="649" font-size="19" text-anchor="start">RejectReason : string?</text>
+<text x="954" y="670" font-size="19" text-anchor="start">RequestedAt : DateTime</text>
 <rect x="17" y="865" width="248" height="129" fill="#ffffff" stroke="#444" stroke-width="3"/>
 <rect x="20" y="868" width="242" height="48" fill="#fce5cd"/>
 <line x1="17" y1="919" x2="265" y2="919" stroke="#444" stroke-width="2"/>
@@ -136,7 +139,7 @@
 <text x="29" y="941" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
 <text x="29" y="962" font-size="19" text-anchor="start">VisitRequestId : int <tspan font-weight="bold">[FK]</tspan></text>
 <text x="29" y="983" font-size="19" text-anchor="start">Name : string</text>
-<rect x="476" y="782" width="260" height="297" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="476" y="782" width="260" height="339" fill="#ffffff" stroke="#444" stroke-width="3"/>
 <rect x="479" y="785" width="254" height="48" fill="#d9ead3"/>
 <line x1="476" y1="836" x2="736" y2="836" stroke="#444" stroke-width="2"/>
 <text x="606.0" y="818" font-size="27" font-weight="bold" text-anchor="middle">RoomApplication</text>
@@ -146,11 +149,13 @@
 <text x="488" y="921" font-size="19" text-anchor="start">StartDate : DateOnly</text>
 <text x="488" y="942" font-size="19" text-anchor="start">EndDate : DateOnly</text>
 <text x="488" y="963" font-size="19" text-anchor="start">AppliedAt : DateTime</text>
-<text x="488" y="984" font-size="19" text-anchor="start">Status : string</text>
-<text x="488" y="1005" font-size="19" text-anchor="start">RejectReason : string?</text>
-<text x="488" y="1026" font-size="19" text-anchor="start">SignatureURL : string?</text>
-<text x="488" y="1047" font-size="19" text-anchor="start">CheckInAt : DateTime?</text>
-<text x="488" y="1068" font-size="19" text-anchor="start">CheckOutAt : DateTime?</text>
+<text x="488" y="984" font-size="19" text-anchor="start">ApprovedAt : DateTime?</text>
+<text x="488" y="1005" font-size="19" text-anchor="start">Status : string</text>
+<text x="488" y="1026" font-size="19" text-anchor="start">RejectReason : string?</text>
+<text x="488" y="1047" font-size="19" text-anchor="start">SignatureURL : string?</text>
+<text x="488" y="1068" font-size="19" text-anchor="start">SignedAt : DateTime?</text>
+<text x="488" y="1089" font-size="19" text-anchor="start">CheckInAt : DateTime?</text>
+<text x="488" y="1110" font-size="19" text-anchor="start">CheckOutAt : DateTime?</text>
 <rect x="972" y="824" width="197" height="213" fill="#ffffff" stroke="#444" stroke-width="3"/>
 <rect x="975" y="827" width="191" height="48" fill="#d9ead3"/>
 <line x1="972" y1="878" x2="1169" y2="878" stroke="#444" stroke-width="2"/>
@@ -177,10 +182,10 @@
 <text x="1467" y="1324" font-size="19" text-anchor="start">Id : string <tspan font-weight="bold">[PK]</tspan></text>
 <text x="1467" y="1345" font-size="19" text-anchor="start">Name : string</text>
 <text x="1467" y="1366" font-size="19" text-anchor="start">Gender : string</text>
-<rect x="9" y="1207" width="263" height="213" fill="#ffffff" stroke="#444" stroke-width="3"/>
-<rect x="12" y="1210" width="257" height="48" fill="#e4d7ef"/>
-<line x1="9" y1="1261" x2="272" y2="1261" stroke="#444" stroke-width="2"/>
-<text x="140.5" y="1243" font-size="27" font-weight="bold" text-anchor="middle">FacilityBooking</text>
+<rect x="9" y="1207" width="280" height="234" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="12" y="1210" width="274" height="48" fill="#e4d7ef"/>
+<line x1="9" y1="1261" x2="289" y2="1261" stroke="#444" stroke-width="2"/>
+<text x="149.0" y="1243" font-size="27" font-weight="bold" text-anchor="middle">FacilityBooking</text>
 <text x="21" y="1283" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
 <text x="21" y="1304" font-size="19" text-anchor="start">StudentId : int <tspan font-weight="bold">[FK]</tspan></text>
 <text x="21" y="1325" font-size="19" text-anchor="start">TimeSlotId : int <tspan font-weight="bold">[FK]</tspan></text>
@@ -188,6 +193,7 @@
 <text x="21" y="1367" font-size="19" text-anchor="start">Status : string</text>
 <text x="21" y="1388" font-size="19" text-anchor="start">CheckedInAt : DateTime?</text>
 <text x="21" y="1409" font-size="19" text-anchor="start">CreatedAt : DateTime</text>
+<text x="21" y="1430" font-size="19" text-anchor="start">ReminderSentAt : DateTime?</text>
 <rect x="490" y="1196" width="231" height="234" fill="#ffffff" stroke="#444" stroke-width="3"/>
 <rect x="493" y="1199" width="225" height="48" fill="#fce5cd"/>
 <line x1="490" y1="1250" x2="721" y2="1250" stroke="#444" stroke-width="2"/>
@@ -200,7 +206,7 @@
 <text x="502" y="1377" font-size="19" text-anchor="start">IssuedAt : DateTime</text>
 <text x="502" y="1398" font-size="19" text-anchor="start">DueDate : DateOnly</text>
 <text x="502" y="1419" font-size="19" text-anchor="start">Status : string</text>
-<rect x="942" y="1228" width="257" height="171" fill="#ffffff" stroke="#444" stroke-width="3"/>
+<rect x="942" y="1228" width="257" height="192" fill="#ffffff" stroke="#444" stroke-width="3"/>
 <rect x="945" y="1231" width="251" height="48" fill="#d9ead3"/>
 <line x1="942" y1="1282" x2="1199" y2="1282" stroke="#444" stroke-width="2"/>
 <text x="1070.5" y="1264" font-size="27" font-weight="bold" text-anchor="middle">ContractRenewal</text>
@@ -208,7 +214,8 @@
 <text x="954" y="1325" font-size="19" text-anchor="start">ApplicationId : int <tspan font-weight="bold">[FK]</tspan></text>
 <text x="954" y="1346" font-size="19" text-anchor="start">NewEndDate : DateOnly</text>
 <text x="954" y="1367" font-size="19" text-anchor="start">Status : string</text>
-<text x="954" y="1388" font-size="19" text-anchor="start">RequestedAt : DateTime</text>
+<text x="954" y="1388" font-size="19" text-anchor="start">RejectReason : string?</text>
+<text x="954" y="1409" font-size="19" text-anchor="start">RequestedAt : DateTime</text>
 <rect x="31" y="1547" width="219" height="150" fill="#ffffff" stroke="#444" stroke-width="3"/>
 <rect x="34" y="1550" width="213" height="48" fill="#e4d7ef"/>
 <line x1="31" y1="1601" x2="250" y2="1601" stroke="#444" stroke-width="2"/>
