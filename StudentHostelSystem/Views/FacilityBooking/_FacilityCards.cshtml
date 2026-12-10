@@ -1,0 +1,90 @@
+@* Student - Facility cards partial (PIC: Desmond Ong Li Heng) *@
+@model IPagedList<Facility>
+@{
+    var todayBooked = (Dictionary<int, int>)ViewBag.TodayBooked;
+    var pagerOptions = new PagedListRenderOptions
+    {
+        UlElementClasses = ["pagination", "pagination-sm", "mb-0"],
+        LiElementClasses = ["page-item"],
+        PageClasses = ["page-link"],
+        ActiveLiElementClass = "active",
+    };
+}
+
+@if (!Model.Any())
+{
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
+        No facilities matched your filter. Try clicking <b>Reset</b>.
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var f in Model)
+        {
+            var photo = f.Photos.FirstOrDefault()?.PhotoURL;
+            var totalSlots = f.TimeSlots.Count;
+            var booked = todayBooked.GetValueOrDefault(f.Id);
+            var remainingToday = Math.Max(0, totalSlots - booked);
+            var available = f.Status == FacilityStatus.Available;
+
+            <div class="col-md-6 col-xl-4">
+                <div class="room-card h-100 d-flex flex-column">
+                    @if (!string.IsNullOrEmpty(photo))
+                    {
+                        <img src="~/facilities/@photo" alt="@f.Name" class="room-card-img" loading="lazy" />
+                    }
+                    else
+                    {
+                        var icon = f.Type switch
+                        {
+                            FacilityTypes.WashingMachine => "bi-droplet-half",
+                            FacilityTypes.Dryer => "bi-wind",
+                            FacilityTypes.DiscussionRoom => "bi-people-fill",
+                            _ => "bi-trophy-fill",
+                        };
+                        <div class="room-card-img room-card-noimg">
+                            <i class="bi @icon"></i>
+                        </div>
+                    }
+                    <div class="p-3 d-flex flex-column flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                            <h5 class="fw-semibold mb-0">@f.Name</h5>
+                            @if (available)
+                            {
+                                <span class="badge text-bg-success">Available</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-warning">Maintenance</span>
+                            }
+                        </div>
+                        <div class="small text-muted mb-2">@f.Type &middot; @totalSlots slot(s)/day</div>
+                        <p class="small text-muted flex-grow-1 mb-3">
+                            @(string.IsNullOrWhiteSpace(f.Description) ? "Hostel shared facility." : f.Description)
+                        </p>
+                        <div class="d-flex align-items-center justify-content-between pt-2 border-top">
+                            <span class="small fw-medium @(available && remainingToday > 0 ? "text-success" : "text-muted")">
+                                @(available ? $"{remainingToday} slot(s) today" : "Unavailable")
+                            </span>
+                            <a asp-action="Book" asp-route-id="@f.Id" class="btn btn-sm @(available ? "btn-primary" : "btn-outline-secondary")">
+                                <i class="bi bi-calendar3 me-1"></i>@(available ? "View Calendar" : "View Info")
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.PageCount > 1)
+    {
+        <div class="mgmt-footer mt-3">
+            <span class="small text-muted">@Model.FirstItemOnPage–@Model.LastItemOnPage of @Model.TotalItemCount facility(ies)</span>
+            @Html.PagedListPager(Model,
+                page => Url.Action("Index", new { type = ViewBag.Type, search = ViewBag.Search, availableOnly = ViewBag.AvailableOnly, page })!,
+                pagerOptions)
+        </div>
+    }
+}

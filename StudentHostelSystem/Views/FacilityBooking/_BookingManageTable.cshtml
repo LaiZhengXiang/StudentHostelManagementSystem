@@ -1,0 +1,154 @@
+@* Admin - Facility Bookings AJAX table partial (PIC: Desmond Ong Li Heng) *@
+@model IPagedList<FacilityBooking>
+@{
+    string currentSort = ViewBag.Sort ?? "Date";
+    string currentDir = ViewBag.Dir ?? "desc";
+
+    string NextDir(string col) => currentSort == col && currentDir == "asc" ? "desc" : "asc";
+    string SortIcon(string col) => currentSort != col ? "" : currentDir == "asc" ? " ↑" : " ↓";
+
+    var pagerOptions = new PagedListRenderOptions
+    {
+        UlElementClasses = ["pagination", "pagination-sm", "mb-0"],
+        LiElementClasses = ["page-item"],
+        PageClasses = ["page-link"],
+        ActiveLiElementClass = "active",
+    };
+
+    var here = Url.Action("Manage", "FacilityBooking", new
+    {
+        facilityId = ViewBag.FacilityId,
+        status = ViewBag.Status,
+        date = ViewBag.Date,
+        search = ViewBag.Search,
+        sort = currentSort,
+        dir = currentDir,
+        pageSize = ViewBag.PageSize,
+        page = Model.PageNumber,
+    });
+}
+
+<div class="mgmt-frame">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mgmt-table">
+            <thead>
+                <tr>
+                    <th>
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Manage", new { facilityId = ViewBag.FacilityId, status = ViewBag.Status, date = ViewBag.Date, search = ViewBag.Search, sort = "Student", dir = NextDir("Student"), pageSize = ViewBag.PageSize })">
+                            Student@(SortIcon("Student"))
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Manage", new { facilityId = ViewBag.FacilityId, status = ViewBag.Status, date = ViewBag.Date, search = ViewBag.Search, sort = "Facility", dir = NextDir("Facility"), pageSize = ViewBag.PageSize })">
+                            Facility@(SortIcon("Facility"))
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Manage", new { facilityId = ViewBag.FacilityId, status = ViewBag.Status, date = ViewBag.Date, search = ViewBag.Search, sort = "Date", dir = NextDir("Date"), pageSize = ViewBag.PageSize })">
+                            Date &amp; Slot@(SortIcon("Date"))
+                        </a>
+                    </th>
+                    <th>
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Manage", new { facilityId = ViewBag.FacilityId, status = ViewBag.Status, date = ViewBag.Date, search = ViewBag.Search, sort = "Status", dir = NextDir("Status"), pageSize = ViewBag.PageSize })">
+                            Status@(SortIcon("Status"))
+                        </a>
+                    </th>
+                    <th class="col-fit text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">No facility bookings found.</td>
+                    </tr>
+                }
+                @foreach (var b in Model)
+                {
+                    var badgeClass = b.Status switch
+                    {
+                        BookingStatus.Booked => "text-bg-primary",
+                        BookingStatus.CheckedIn => "text-bg-success",
+                        BookingStatus.Completed => "text-bg-secondary",
+                        BookingStatus.Cancelled => "text-bg-light border text-muted",
+                        BookingStatus.NoShow => "text-bg-danger",
+                        _ => "text-bg-secondary",
+                    };
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@b.Student.Name</div>
+                            <div class="small text-muted">@b.Student.StudentNo</div>
+                        </td>
+                        <td>
+                            <a asp-controller="Facility" asp-action="Detail" asp-route-id="@b.TimeSlot.FacilityId" class="fw-semibold text-reset">
+                                @b.TimeSlot.Facility.Name
+                            </a>
+                            <div class="small text-muted">@b.TimeSlot.Facility.Type</div>
+                        </td>
+                        <td class="text-nowrap tabular">
+                            <div>@b.BookingDate.ToString("ddd, d MMM yyyy")</div>
+                            <div class="small text-muted">@b.TimeSlot.StartTime.ToString("h\\:mm tt") – @b.TimeSlot.EndTime.ToString("h\\:mm tt")</div>
+                        </td>
+                        <td>
+                            <span class="badge @badgeClass">@b.Status</span>
+                            @if (b.ReminderSentAt.HasValue)
+                            {
+                                <span class="badge text-bg-light border text-muted ms-1" title="Reminder sent @b.ReminderSentAt.Value.ToString("g")">
+                                    <i class="bi bi-envelope-check"></i>
+                                </span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (b.Status == BookingStatus.Booked)
+                            {
+                                <form method="post" asp-action="MarkNoShow" asp-route-id="@b.Id" class="d-inline"
+                                      onsubmit="return confirm('Mark @b.Student.Name as No-Show? (3 strikes = 7-day suspension)');">
+                                    <input type="hidden" name="returnUrl" value="@here" />
+                                    <button type="submit" class="btn btn-sm btn-outline-warning" title="Mark No-Show">
+                                        <i class="bi bi-person-x me-1"></i>No-Show
+                                    </button>
+                                </form>
+                                <form method="post" asp-action="AdminCancel" asp-route-id="@b.Id" class="d-inline"
+                                      onsubmit="return confirm('Cancel booking #@b.Id for @b.Student.Name?');">
+                                    <input type="hidden" name="returnUrl" value="@here" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancel Booking">
+                                        <i class="bi bi-x-circle me-1"></i>Cancel
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mgmt-footer">
+    <label class="d-flex align-items-center gap-2 mb-0">
+        Rows per page
+        <select name="pageSize" form="filterForm" class="form-select">
+            @foreach (var n in new[] { 10, 20, 50 })
+            {
+                <option value="@n" selected="@(n == ViewBag.PageSize)">@n</option>
+            }
+        </select>
+    </label>
+    <div class="pager-side">
+        <span>@(Model.TotalItemCount == 0 ? "0" : $"{Model.FirstItemOnPage}–{Model.LastItemOnPage}") of @Model.TotalItemCount booking(s)</span>
+        @if (Model.PageCount > 1)
+        {
+            @Html.PagedListPager(Model,
+                page => Url.Action("Manage", new { facilityId = ViewBag.FacilityId, status = ViewBag.Status, date = ViewBag.Date, search = ViewBag.Search, sort = currentSort, dir = currentDir, pageSize = ViewBag.PageSize, page })!,
+                pagerOptions)
+        }
+    </div>
+</div>

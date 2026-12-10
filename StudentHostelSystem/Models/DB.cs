@@ -25,6 +25,12 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<ContractRenewal> ContractRenewals { get; set; }
     public DbSet<RoomSwap> RoomSwaps { get; set; }
 
+    // Facility Maintenance & Facility Booking (PIC: Desmond Ong Li Heng)
+    public DbSet<Facility> Facilities { get; set; }
+    public DbSet<FacilityPhoto> FacilityPhotos { get; set; }
+    public DbSet<TimeSlot> TimeSlots { get; set; }
+    public DbSet<FacilityBooking> FacilityBookings { get; set; }
+
     // No OnModelCreating / Fluent API: the spec requires data annotations.
     // Unique indexes use [Index] on the class, delete rules use [DeleteBehavior] on the navigation.
 }
@@ -352,4 +358,124 @@ public class RoomSwap
     [ForeignKey(nameof(TargetStudentId))]
     [DeleteBehavior(DeleteBehavior.Restrict)]
     public Student TargetStudent { get; set; } = null!;
+}
+
+// =====================================================================
+// Facility Maintenance & Facility Booking (Desmond Ong Li Heng)
+// =====================================================================
+
+public static class FacilityTypes
+{
+    public const string WashingMachine = "Washing Machine";
+    public const string Dryer = "Dryer";
+    public const string DiscussionRoom = "Discussion Room";
+    public const string BadmintonCourt = "Badminton Court";
+
+    public static readonly string[] All =
+    [
+        WashingMachine,
+        Dryer,
+        DiscussionRoom,
+        BadmintonCourt,
+    ];
+}
+
+public static class FacilityStatus
+{
+    public const string Available = "Available";
+    public const string UnderMaintenance = "Under Maintenance";
+
+    public static readonly string[] All = [Available, UnderMaintenance];
+}
+
+public static class BookingStatus
+{
+    public const string Booked = "Booked";
+    public const string CheckedIn = "Checked In";
+    public const string Completed = "Completed";
+    public const string Cancelled = "Cancelled";
+    public const string NoShow = "No-Show";
+
+    // These bookings hold the time slot (cannot be double-booked)
+    public static readonly string[] Occupied = [Booked, CheckedIn, Completed];
+
+    public static readonly string[] All = [Booked, CheckedIn, Completed, Cancelled, NoShow];
+}
+
+public class Facility
+{
+    public int Id { get; set; }
+
+    [MaxLength(100)]
+    public string Name { get; set; } = "";
+
+    [MaxLength(40)]
+    public string Type { get; set; } = FacilityTypes.WashingMachine;
+
+    [MaxLength(20)]
+    public string Status { get; set; } = FacilityStatus.Available;
+
+    [MaxLength(500)]
+    public string Description { get; set; } = "";
+
+    public List<FacilityPhoto> Photos { get; set; } = [];
+
+    public List<TimeSlot> TimeSlots { get; set; } = [];
+}
+
+public class FacilityPhoto
+{
+    public int Id { get; set; }
+
+    public int FacilityId { get; set; }
+
+    [MaxLength(100)]
+    public string PhotoURL { get; set; } = "";
+
+    [ForeignKey(nameof(FacilityId))]
+    public Facility Facility { get; set; } = null!;
+}
+
+public class TimeSlot
+{
+    public int Id { get; set; }
+
+    public int FacilityId { get; set; }
+
+    public TimeOnly StartTime { get; set; }
+
+    public TimeOnly EndTime { get; set; }
+
+    [ForeignKey(nameof(FacilityId))]
+    public Facility Facility { get; set; } = null!;
+
+    public List<FacilityBooking> Bookings { get; set; } = [];
+}
+
+public class FacilityBooking
+{
+    public int Id { get; set; }
+
+    public int StudentId { get; set; }
+
+    public int TimeSlotId { get; set; }
+
+    public DateOnly BookingDate { get; set; }
+
+    [MaxLength(20)]
+    public string Status { get; set; } = BookingStatus.Booked;
+
+    public DateTime? CheckedInAt { get; set; }
+
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+    public DateTime? ReminderSentAt { get; set; }
+
+    [ForeignKey(nameof(StudentId))]
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public Student Student { get; set; } = null!;
+
+    [ForeignKey(nameof(TimeSlotId))]
+    [DeleteBehavior(DeleteBehavior.Restrict)]
+    public TimeSlot TimeSlot { get; set; } = null!;
 }

@@ -1,0 +1,31 @@
+@* Facility Maintenance - Edit (PIC: Desmond Ong Li Heng) *@
+@model FacilityVM
+@{
+    ViewData["Title"] = $"Edit {Model.Name}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-pencil-square"></i> Edit Facility
+                <a asp-action="Detail" asp-route-id="@Model.Id" class="link"><i class="bi bi-arrow-left me-1"></i>Back</a>
+            </div>
+
+            <form method="post" asp-action="Edit" enctype="multipart/form-data">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <partial name="_FacilityForm" model="Model" />
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Save Changes
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/facility.js" asp-append-version="true"></script>
+}

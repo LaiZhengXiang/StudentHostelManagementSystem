@@ -1,0 +1,55 @@
+@* Time Slot Maintenance - list (PIC: Desmond Ong Li Heng) *@
+@model IPagedList<TimeSlot>
+@{
+    ViewData["Title"] = "Time Slots";
+    var facilityList = (List<Facility>)ViewBag.FacilityList;
+}
+
+<div class="shms-card">
+    <div class="mgmt-head">
+        <partial name="_FacilityMgmtTabs" model="@("TimeSlots")" />
+        <div class="mgmt-actions">
+            <a asp-action="BatchCreate" asp-route-facilityId="@ViewBag.FacilityId" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-magic" aria-hidden="true"></i>Batch Generate
+            </a>
+            <a asp-action="Create" asp-route-facilityId="@ViewBag.FacilityId" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>Add Time Slot
+            </a>
+        </div>
+    </div>
+
+    <form method="get" asp-action="Index" id="filterForm" data-live-filter="#results" class="mgmt-toolbar" role="search">
+        <input type="hidden" name="sort" value="@ViewBag.Sort" />
+        <input type="hidden" name="dir" value="@ViewBag.Dir" />
+        <div class="filter-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search facility name..." aria-label="Search time slots" />
+        </div>
+        <select name="facilityId" class="form-select" aria-label="Filter by facility">
+            <option value="">All Facilities</option>
+            @foreach (var f in facilityList)
+            {
+                <option value="@f.Id" selected="@(ViewBag.FacilityId != null && (int)ViewBag.FacilityId == f.Id)">@f.Name</option>
+            }
+        </select>
+        <select name="type" class="form-select" aria-label="Filter by type">
+            <option value="">All Types</option>
+            @foreach (var t in FacilityTypes.All)
+            {
+                <option value="@t" selected="@(t == (string)ViewBag.Type)">@t</option>
+            }
+        </select>
+        <a asp-action="Index" class="btn btn-light border btn-reset">
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset
+        </a>
+    </form>
+
+    <div id="results" data-live-results>
+        <partial name="_TimeSlotTable" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/live-filter.js" asp-append-version="true"></script>
+    <script src="~/js/facility.js" asp-append-version="true"></script>
+}

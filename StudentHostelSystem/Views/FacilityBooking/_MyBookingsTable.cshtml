@@ -1,0 +1,109 @@
+@* Student - My Bookings table partial (PIC: Desmond Ong Li Heng) *@
+@model IPagedList<FacilityBooking>
+@{
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var now = DateTime.Now;
+    var pagerOptions = new PagedListRenderOptions
+    {
+        UlElementClasses = ["pagination", "pagination-sm", "mb-0"],
+        LiElementClasses = ["page-item"],
+        PageClasses = ["page-link"],
+        ActiveLiElementClass = "active",
+    };
+}
+
+<div class="mgmt-frame">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mgmt-table">
+            <thead>
+                <tr>
+                    <th>Facility</th>
+                    <th>Date</th>
+                    <th>Time Slot</th>
+                    <th>Status</th>
+                    <th>Checked In</th>
+                    <th class="col-fit text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No bookings found. <a asp-action="Index">Book a facility</a> to get started.</td>
+                    </tr>
+                }
+                @foreach (var b in Model)
+                {
+                    var badgeClass = b.Status switch
+                    {
+                        BookingStatus.Booked => "text-bg-primary",
+                        BookingStatus.CheckedIn => "text-bg-success",
+                        BookingStatus.Completed => "text-bg-secondary",
+                        BookingStatus.Cancelled => "text-bg-light border text-muted",
+                        BookingStatus.NoShow => "text-bg-danger",
+                        _ => "text-bg-secondary",
+                    };
+                    var canCancel = b.Status == BookingStatus.Booked && b.BookingDate.ToDateTime(b.TimeSlot.StartTime) > now;
+                    var canCheckIn = b.Status == BookingStatus.Booked && b.BookingDate == today;
+
+                    <tr>
+                        <td>
+                            <a asp-action="Book" asp-route-id="@b.TimeSlot.FacilityId" asp-route-date="@b.BookingDate.ToString("yyyy-MM-dd")" class="fw-semibold text-reset">
+                                @b.TimeSlot.Facility.Name
+                            </a>
+                            <div class="small text-muted">@b.TimeSlot.Facility.Type</div>
+                        </td>
+                        <td class="text-nowrap tabular">@b.BookingDate.ToString("ddd, d MMM yyyy")</td>
+                        <td class="text-nowrap tabular">@b.TimeSlot.StartTime.ToString("h\\:mm tt") – @b.TimeSlot.EndTime.ToString("h\\:mm tt")</td>
+                        <td><span class="badge @badgeClass">@b.Status</span></td>
+                        <td class="small text-muted tabular">
+                            @(b.CheckedInAt.HasValue ? b.CheckedInAt.Value.ToString("d MMM, h:mm tt") : "—")
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (canCheckIn)
+                            {
+                                <a asp-action="CheckIn" class="btn btn-sm btn-outline-success" title="Scan QR Check-In">
+                                    <i class="bi bi-qr-code-scan me-1"></i>Check In
+                                </a>
+                            }
+                            @if (canCancel)
+                            {
+                                <form method="post" asp-action="Cancel" asp-route-id="@b.Id" class="d-inline"
+                                      onsubmit="return confirm('Cancel this booking for @b.TimeSlot.Facility.Name?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancel booking">
+                                        <i class="bi bi-x-circle me-1"></i>Cancel
+                                    </button>
+                                </form>
+                            }
+                            @if (!canCheckIn && !canCancel)
+                            {
+                                <span class="text-muted small">—</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mgmt-footer">
+    <label class="d-flex align-items-center gap-2 mb-0">
+        Rows per page
+        <select name="pageSize" form="filterForm" class="form-select">
+            @foreach (var n in new[] { 10, 20, 50 })
+            {
+                <option value="@n" selected="@(n == ViewBag.PageSize)">@n</option>
+            }
+        </select>
+    </label>
+    <div class="pager-side">
+        <span>@(Model.TotalItemCount == 0 ? "0" : $"{Model.FirstItemOnPage}–{Model.LastItemOnPage}") of @Model.TotalItemCount booking(s)</span>
+        @if (Model.PageCount > 1)
+        {
+            @Html.PagedListPager(Model,
+                page => Url.Action("MyBookings", new { status = ViewBag.Status, search = ViewBag.Search, pageSize = ViewBag.PageSize, page })!,
+                pagerOptions)
+        }
+    </div>
+</div>

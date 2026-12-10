@@ -1,0 +1,72 @@
+@* Student - Browse Facilities & Availability (PIC: Desmond Ong Li Heng) *@
+@model IPagedList<Facility>
+@{
+    ViewData["Title"] = "Book a Facility";
+    var student = (Student)ViewBag.Student;
+    var isBanned = student.BookingBannedUntil.HasValue && student.BookingBannedUntil.Value > DateTime.Now;
+    var strikes = student.NoShowCount % FacilityService.NoShowSuspensionThreshold;
+}
+
+@if (isBanned)
+{
+    <div class="alert alert-danger d-flex align-items-center gap-2 mb-3">
+        <i class="bi bi-slash-circle-fill fs-5"></i>
+        <div>
+            <strong>Booking Suspended:</strong> Due to repeated no-shows, you cannot book facilities until
+            <strong>@student.BookingBannedUntil!.Value.ToString("ddd, d MMM yyyy h:mm tt")</strong>.
+        </div>
+    </div>
+}
+else if (strikes > 0)
+{
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-3">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <div>
+            <strong>No-Show Reminder:</strong> You have <strong>@strikes / @FacilityService.NoShowSuspensionThreshold</strong> no-show strike(s).
+            Reaching @FacilityService.NoShowSuspensionThreshold no-shows results in a @FacilityService.SuspensionDays-day booking suspension.
+        </div>
+    </div>
+}
+
+<div class="shms-card">
+    <div class="shms-card-title">
+        <i class="bi bi-calendar2-check-fill"></i> Hostel Facilities
+        <div class="ms-auto d-flex gap-2">
+            <a asp-action="CheckIn" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-qr-code-scan me-1"></i>QR Check-In
+            </a>
+            <a asp-action="MyBookings" class="btn btn-primary btn-sm">
+                <i class="bi bi-clock-history me-1"></i>My Bookings
+            </a>
+        </div>
+    </div>
+
+    <form method="get" asp-action="Index" id="filterForm" data-live-filter="#results" class="mgmt-toolbar" role="search">
+        <div class="filter-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search washing machine, court, discussion room..." aria-label="Search facilities" />
+        </div>
+        <select name="type" class="form-select" aria-label="Filter by facility type">
+            <option value="">All Types</option>
+            @foreach (var t in FacilityTypes.All)
+            {
+                <option value="@t" selected="@(t == (string)ViewBag.Type)">@t</option>
+            }
+        </select>
+        <select name="availableOnly" class="form-select" aria-label="Filter by availability">
+            <option value="false" selected="@(!(bool)ViewBag.AvailableOnly)">All Status</option>
+            <option value="true" selected="@((bool)ViewBag.AvailableOnly)">Available Only</option>
+        </select>
+        <a asp-action="Index" class="btn btn-light border btn-reset">
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset
+        </a>
+    </form>
+
+    <div id="results" data-live-results>
+        <partial name="_FacilityCards" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/live-filter.js" asp-append-version="true"></script>
+}

@@ -555,3 +555,145 @@ a { text-decoration: none; }
 .tree-flash { animation: tree-flash 2s ease-out; }
 @keyframes tree-flash { 0%, 30% { background: #fff3c4; } 100% { background: inherit; } }
 @media (prefers-reduced-motion: reduce) { .tree-flash { animation: none; outline: 2px solid #f0c94a; } .tree-toggle .chev { transition: none; } }
+
+/* =====================================================================
+   Facility Maintenance & Booking (PIC: Desmond Ong Li Heng)
+   ===================================================================== */
+
+/* Drag-and-drop multiple photo upload */
+.fac-dropzone {
+    border: 2px dashed var(--shms-border);
+    border-radius: 14px;
+    background: var(--shms-bg);
+    padding: 1.5rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s ease, background-color .15s ease;
+}
+.fac-dropzone:hover,
+.fac-dropzone.dragover {
+    border-color: var(--shms-blue);
+    background: var(--shms-c-blue-bg);
+}
+.fac-dropzone .dz-icon { font-size: 2.2rem; color: var(--shms-blue); }
+.fac-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: .75rem;
+    margin-top: .85rem;
+}
+.fac-photo-tile {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--shms-border);
+    background: #fff;
+    aspect-ratio: 4 / 3;
+}
+.fac-photo-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.fac-photo-tile .btn-remove-photo {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font-size: .8rem;
+}
+
+/* Interactive Calendar View */
+.fac-calendar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: .75rem;
+}
+.fac-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: .4rem;
+}
+.fac-cal-dow {
+    text-align: center;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--shms-muted);
+    text-transform: uppercase;
+    padding-bottom: .25rem;
+}
+.fac-cal-day {
+    border: 1px solid var(--shms-border);
+    border-radius: 10px;
+    background: #fff;
+    min-height: 66px;
+    padding: .4rem .35rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: transform .1s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.fac-cal-day:hover:not(:disabled) {
+    border-color: var(--shms-blue);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(22, 33, 62, .08);
+}
+.fac-cal-day.selected {
+    border-color: var(--shms-blue);
+    background: var(--shms-c-blue-bg);
+    box-shadow: 0 0 0 2px rgba(14, 159, 143, .22);
+}
+.fac-cal-day.today .cal-num {
+    background: var(--shms-blue);
+    color: #fff;
+    border-radius: 999px;
+    padding: 0 .45rem;
+}
+.fac-cal-day:disabled {
+    background: var(--shms-bg);
+    color: #adb5bd;
+    cursor: not-allowed;
+    opacity: .75;
+}
+.fac-cal-day .cal-num { font-weight: 600; font-size: .9rem; line-height: 1.4; }
+.fac-cal-day .cal-pill { font-size: .68rem; font-weight: 600; padding: .1rem .4rem; border-radius: 999px; white-space: nowrap; }
+.fac-cal-day .cal-pill.open { background: #e3f7ec; color: #146c43; }
+.fac-cal-day .cal-pill.low { background: #fff3cd; color: #856404; }
+.fac-cal-day .cal-pill.full { background: #f1f3f5; color: #6c757d; }
+.fac-cal-day .cal-pill.maint { background: #ffe8cc; color: #9c4221; }
+
+/* Time Slot Cards */
+.slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: .65rem;
+}
+.slot-card {
+    border: 1px solid var(--shms-border);
+    border-radius: 12px;
+    padding: .75rem .85rem;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: .45rem;
+}
+.slot-card.mine { border-color: var(--shms-blue); background: var(--shms-c-blue-bg); }
+.slot-card.taken, .slot-card.past { background: var(--shms-bg); opacity: .78; }
+
+/* QR scanner box */
+.qr-reader-box {
+    border: 2px dashed var(--shms-border);
+    border-radius: 14px;
+    overflow: hidden;
+    background: #f8fafc;
+    min-height: 220px;
+}

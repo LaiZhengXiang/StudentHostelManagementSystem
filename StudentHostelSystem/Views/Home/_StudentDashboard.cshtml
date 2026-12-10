@@ -1,8 +1,20 @@
 @* STUDENT dashboard (teal theme). Shown by Index.cshtml.
    ALL DATA IS SAMPLE DATA - each module owner replaces their card with the logged-in student's real records. *@
+@using Microsoft.EntityFrameworkCore
+@inject DB db
 
 @{
     var displayName = User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value ?? User.Identity?.Name;
+    var studentId = User.GetUserId();
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var nextBooking = db.FacilityBookings
+        .Include(b => b.TimeSlot).ThenInclude(t => t.Facility)
+        .Where(b => b.StudentId == studentId
+                    && b.BookingDate >= today
+                    && (b.Status == BookingStatus.Booked || b.Status == BookingStatus.CheckedIn))
+        .OrderBy(b => b.BookingDate)
+        .ThenBy(b => b.TimeSlot.StartTime)
+        .FirstOrDefault();
 }
 <section class="hero hero-sm mb-4">
     <h1>Hi, @displayName 👋</h1>
@@ -19,7 +31,7 @@
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a href="#" class="shortcut green">
+        <a asp-controller="FacilityBooking" asp-action="Index" class="shortcut green">
             <i class="bi bi-calendar2-check-fill icon"></i>
             <div><div class="name">Book a Facility</div><div class="desc">Laundry, courts, rooms</div></div>
             <i class="bi bi-chevron-right go"></i>
@@ -74,12 +86,24 @@
     @* ===== Upcoming (PIC: Desmond Ong Li Heng - FacilityBooking, Nelson Henry - VisitRequest) ===== *@
     <div class="col-xl-4">
         <div class="shms-card h-100">
-            <div class="shms-card-title"><i class="bi bi-calendar-event-fill"></i> Upcoming</div>
+            <div class="shms-card-title">
+                <i class="bi bi-calendar-event-fill"></i> Upcoming
+                <a asp-controller="FacilityBooking" asp-action="MyBookings" class="link">Bookings <i class="bi bi-arrow-right"></i></a>
+            </div>
             <div class="stat mb-3">
                 <span class="stat-icon green"><i class="bi bi-calendar2-check-fill"></i></span>
                 <div>
-                    <div class="fw-semibold">Washing Machine 1</div>
-                    <div class="stat-label">Today · 8:00 - 8:45 PM · <span class="badge text-bg-primary">Booked</span></div>
+                    @if (nextBooking != null)
+                    {
+                        var dateLabel = nextBooking.BookingDate == today ? "Today" : nextBooking.BookingDate.ToString("ddd, d MMM");
+                        <div class="fw-semibold">@nextBooking.TimeSlot.Facility.Name</div>
+                        <div class="stat-label">@dateLabel · @nextBooking.TimeSlot.StartTime.ToString("h\\:mm") – @nextBooking.TimeSlot.EndTime.ToString("h\\:mm tt") · <span class="badge @(nextBooking.Status == BookingStatus.CheckedIn ? "text-bg-success" : "text-bg-primary")">@nextBooking.Status</span></div>
+                    }
+                    else
+                    {
+                        <div class="fw-semibold">No Upcoming Facility Booking</div>
+                        <div class="stat-label"><a asp-controller="FacilityBooking" asp-action="Index">Book a facility</a></div>
+                    }
                 </div>
             </div>
             <div class="stat">

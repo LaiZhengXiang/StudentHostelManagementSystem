@@ -19,6 +19,7 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: true);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddSignalR();
 
 // Register the DB context with a FILE-BASED SQL Server Express (LocalDB) database.
 builder.Services.AddSqlServer<DB>($@"
@@ -28,6 +29,8 @@ builder.Services.AddSqlServer<DB>($@"
 ");
 
 builder.Services.AddScoped<Helper>();
+builder.Services.AddSingleton<FacilityService>();
+builder.Services.AddHostedService<FacilityBookingBackgroundService>();
 builder.Services.AddHttpContextAccessor();
 
 var authBuilder = builder.Services
@@ -89,6 +92,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapDefaultControllerRoute();
+app.MapHub<StudentHostelSystem.Hubs.FacilityHub>("/hubs/facility");
 
 SeedDatabase(app);
 
@@ -179,6 +183,98 @@ static void SeedDatabase(WebApplication app)
             }
         );
         db.SaveChanges();
+    }
+
+    if (!db.Facilities.Any())
+    {
+        var facilities = new List<Facility>
+        {
+            new()
+            {
+                Name = "Washing Machine 1",
+                Type = FacilityTypes.WashingMachine,
+                Status = FacilityStatus.Available,
+                Description = "Front-load 8kg washing machine located at Block A Ground Floor Laundry Room.",
+            },
+            new()
+            {
+                Name = "Washing Machine 2",
+                Type = FacilityTypes.WashingMachine,
+                Status = FacilityStatus.Available,
+                Description = "Front-load 8kg washing machine located at Block B Ground Floor Laundry Room.",
+            },
+            new()
+            {
+                Name = "Dryer 1",
+                Type = FacilityTypes.Dryer,
+                Status = FacilityStatus.Available,
+                Description = "High-efficiency heat-pump clothes dryer at Ground Floor Laundry Room.",
+            },
+            new()
+            {
+                Name = "Discussion Room 1",
+                Type = FacilityTypes.DiscussionRoom,
+                Status = FacilityStatus.Available,
+                Description = "Air-conditioned group study room (max 6 students) with whiteboard and power outlets.",
+            },
+            new()
+            {
+                Name = "Discussion Room 2",
+                Type = FacilityTypes.DiscussionRoom,
+                Status = FacilityStatus.UnderMaintenance,
+                Description = "Air-conditioned study room (currently undergoing projector & AC servicing).",
+            },
+            new()
+            {
+                Name = "Badminton Court 1",
+                Type = FacilityTypes.BadmintonCourt,
+                Status = FacilityStatus.Available,
+                Description = "Indoor synthetic badminton court at the Hostel Sports Hall. Non-marking shoes required.",
+            },
+        };
+        db.Facilities.AddRange(facilities);
+        db.SaveChanges();
+
+        var slots = new List<TimeSlot>();
+        foreach (var fac in facilities)
+        {
+            // Laundry: 45-min cycles on the hour (08:00-08:45 ... 21:00-21:45)
+            // Study rooms & courts: 1-hour slots (08:00-09:00 ... 21:00-22:00)
+            var durationMins = fac.Type is FacilityTypes.WashingMachine or FacilityTypes.Dryer ? 45 : 60;
+            for (var hour = 8; hour <= 21; hour++)
+            {
+                var start = new TimeOnly(hour, 0);
+                slots.Add(new TimeSlot
+                {
+                    FacilityId = fac.Id,
+                    StartTime = start,
+                    EndTime = start.AddMinutes(durationMins),
+                });
+            }
+        }
+        db.TimeSlots.AddRange(slots);
+        db.SaveChanges();
+
+        var student = db.Students.OrderBy(s => s.Id).FirstOrDefault();
+        if (student != null)
+        {
+            var today = DateOnly.FromDateTime(DateTime.Today);
+            var wmSlots = slots.Where(t => t.FacilityId == facilities[0].Id).ToList();
+            var courtSlots = slots.Where(t => t.FacilityId == facilities[5].Id).ToList();
+            var roomSlots = slots.Where(t => t.FacilityId == facilities[3].Id).ToList();
+
+            var sampleBookings = new List<FacilityBooking>
+            {
+                new() { StudentId = student.Id, TimeSlotId = wmSlots[10].Id, BookingDate = today.AddDays(-3), Status = BookingStatus.Completed, CheckedInAt = today.AddDays(-3).ToDateTime(wmSlots[10].StartTime), CreatedAt = DateTime.Now.AddDays(-4) }, // 18:00
+                new() { StudentId = student.Id, TimeSlotId = wmSlots[12].Id, BookingDate = today.AddDays(-2), Status = BookingStatus.Completed, CheckedInAt = today.AddDays(-2).ToDateTime(wmSlots[12].StartTime), CreatedAt = DateTime.Now.AddDays(-3) }, // 20:00
+                new() { StudentId = student.Id, TimeSlotId = courtSlots[10].Id, BookingDate = today.AddDays(-2), Status = BookingStatus.Completed, CheckedInAt = today.AddDays(-2).ToDateTime(courtSlots[10].StartTime), CreatedAt = DateTime.Now.AddDays(-3) }, // 18:00
+                new() { StudentId = student.Id, TimeSlotId = courtSlots[11].Id, BookingDate = today.AddDays(-1), Status = BookingStatus.Completed, CheckedInAt = today.AddDays(-1).ToDateTime(courtSlots[11].StartTime), CreatedAt = DateTime.Now.AddDays(-2) }, // 19:00
+                new() { StudentId = student.Id, TimeSlotId = roomSlots[6].Id, BookingDate = today.AddDays(-1), Status = BookingStatus.Completed, CheckedInAt = today.AddDays(-1).ToDateTime(roomSlots[6].StartTime), CreatedAt = DateTime.Now.AddDays(-2) }, // 14:00
+                new() { StudentId = student.Id, TimeSlotId = wmSlots[12].Id, BookingDate = today.AddDays(1), Status = BookingStatus.Booked, CreatedAt = DateTime.Now }, // Tomorrow 20:00
+            };
+            db.FacilityBookings.AddRange(sampleBookings);
+            db.SaveChanges();
+        }
     }
 }
 

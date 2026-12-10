@@ -1,0 +1,166 @@
+@* Student - Booking Check-In via Facility QR Code (PIC: Desmond Ong Li Heng) *@
+@model QrCheckInVM
+@{
+    ViewData["Title"] = "Facility QR Check-In";
+    var todayBookings = (List<FacilityBooking>)ViewBag.TodayBookings;
+}
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="shms-card">
+            <div class="shms-card-title">
+                <i class="bi bi-qr-code-scan"></i> Scan Facility QR Code
+                <a asp-action="MyBookings" class="link"><i class="bi bi-arrow-left me-1"></i>My Bookings</a>
+            </div>
+
+            <p class="small text-muted mb-3">
+                Point your camera at the QR code posted at the facility, upload a QR code image, or enter the facility code manually.
+                Check-in is open from <strong>@FacilityService.CheckInEarlyMinutes minutes before</strong> your slot until the slot ends.
+            </p>
+
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <button type="button" class="btn btn-primary btn-sm" id="btnStartCamera">
+                    <i class="bi bi-camera-video me-1"></i>Start Camera Scanner
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="btnStopCamera">
+                    <i class="bi bi-stop-circle me-1"></i>Stop Camera
+                </button>
+                <label class="btn btn-outline-primary btn-sm mb-0">
+                    <i class="bi bi-image me-1"></i>Scan from QR Image
+                    <input type="file" id="qrFileInput" accept="image/*" hidden />
+                </label>
+            </div>
+
+            <div id="qrReader" class="qr-reader-box mb-3 d-flex align-items-center justify-content-center text-muted small">
+                <span>Camera preview will appear here when started.</span>
+            </div>
+            <div id="qrFileTemp" class="d-none"></div>
+            <div id="scanStatus" class="small text-muted mb-3"></div>
+
+            <form method="post" asp-action="CheckIn" id="checkInForm">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+                <div class="mb-3">
+                    <label asp-for="Code" class="form-label"></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-qr-code"></i></span>
+                        <input asp-for="Code" class="form-control" placeholder="e.g. SHMS-FAC:1:..." data-trim />
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-check-lg me-1"></i>Confirm Check-In
+                        </button>
+                    </div>
+                    <span asp-validation-for="Code" class="text-danger small"></span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="shms-card h-100">
+            <div class="shms-card-title">
+                <i class="bi bi-calendar-event-fill"></i> Today's Bookings (@DateTime.Today.ToString("d MMM yyyy"))
+            </div>
+
+            @if (!todayBookings.Any())
+            {
+                <div class="text-muted small py-4 text-center">
+                    You have no bookings scheduled for today.<br />
+                    <a asp-action="Index" class="btn btn-sm btn-outline-primary mt-2">Browse Facilities</a>
+                </div>
+            }
+            else
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var b in todayBookings)
+                    {
+                        var opensAt = b.BookingDate.ToDateTime(b.TimeSlot.StartTime).AddMinutes(-FacilityService.CheckInEarlyMinutes);
+                        <div class="list-group-item px-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold">@b.TimeSlot.Facility.Name</div>
+                                    <div class="small text-muted">
+                                        @b.TimeSlot.Facility.Type &middot;
+                                        @b.TimeSlot.StartTime.ToString("h\\:mm tt") – @b.TimeSlot.EndTime.ToString("h\\:mm tt")
+                                    </div>
+                                    @if (b.Status == BookingStatus.Booked)
+                                    {
+                                        <div class="small text-muted">Check-in opens at @opensAt.ToString("h\\:mm tt")</div>
+                                    }
+                                </div>
+                                @if (b.Status == BookingStatus.CheckedIn)
+                                {
+                                    <span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>Checked In</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-primary">Booked</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/html5-qrcode/html5-qrcode.min.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            let scanner = null;
+            const statusEl = $('#scanStatus');
+            const codeInput = $('#Code');
+
+            function onScanSuccess(decodedText) {
+                codeInput.val(decodedText.trim());
+                statusEl.removeClass('text-danger').addClass('text-success').html('<i class="bi bi-check-circle-fill me-1"></i>QR Code detected! Submitting check-in...');
+                stopCamera().then(() => $('#checkInForm').trigger('submit'));
+            }
+
+            async function stopCamera() {
+                if (scanner) {
+                    try { await scanner.stop(); } catch { }
+                    try { await scanner.clear(); } catch { }
+                    scanner = null;
+                }
+                $('#btnStopCamera').addClass('d-none');
+                $('#btnStartCamera').removeClass('d-none');
+            }
+
+            $('#btnStartCamera').on('click', async () => {
+                statusEl.removeClass('text-success text-danger').text('Starting camera...');
+                try {
+                    scanner = new Html5Qrcode('qrReader');
+                    await scanner.start(
+                        { facingMode: 'environment' },
+                        { fps: 10, qrbox: { width: 220, height: 220 } },
+                        onScanSuccess,
+                        () => { }
+                    );
+                    $('#btnStartCamera').addClass('d-none');
+                    $('#btnStopCamera').removeClass('d-none');
+                    statusEl.text('Point camera at the Facility QR code...');
+                } catch (err) {
+                    statusEl.addClass('text-danger').text('Camera unavailable or permission denied. You can scan from an image file or enter the code manually.');
+                }
+            });
+
+            $('#btnStopCamera').on('click', stopCamera);
+
+            $('#qrFileInput').on('change', async function () {
+                const file = this.files && this.files[0];
+                if (!file) return;
+                await stopCamera();
+                statusEl.removeClass('text-success text-danger').text('Reading QR image...');
+                try {
+                    const fileScanner = new Html5Qrcode('qrFileTemp');
+                    const decoded = await fileScanner.scanFile(file, true);
+                    onScanSuccess(decoded);
+                } catch {
+                    statusEl.addClass('text-danger').text('Could not detect a QR code in that image.');
+                }
+                this.value = '';
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,120 @@
+@* Time Slot Maintenance - AJAX table partial (PIC: Desmond Ong Li Heng) *@
+@model IPagedList<TimeSlot>
+@{
+    var bookingCounts = (Dictionary<int, int>)ViewBag.BookingCounts;
+    string currentSort = ViewBag.Sort ?? "Facility";
+    string currentDir = ViewBag.Dir ?? "asc";
+
+    string NextDir(string col) => currentSort == col && currentDir == "asc" ? "desc" : "asc";
+    string SortIcon(string col) => currentSort != col ? "" : currentDir == "asc" ? " ↑" : " ↓";
+
+    var pagerOptions = new PagedListRenderOptions
+    {
+        UlElementClasses = ["pagination", "pagination-sm", "mb-0"],
+        LiElementClasses = ["page-item"],
+        PageClasses = ["page-link"],
+        ActiveLiElementClass = "active",
+    };
+}
+
+<div class="mgmt-frame">
+    <div class="table-responsive">
+        <table class="table align-middle table-hover mgmt-table">
+            <thead>
+                <tr>
+                    <th>
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Index", new { facilityId = ViewBag.FacilityId, type = ViewBag.Type, search = ViewBag.Search, sort = "Facility", dir = NextDir("Facility"), pageSize = ViewBag.PageSize })">
+                            Facility@(SortIcon("Facility"))
+                        </a>
+                    </th>
+                    <th class="col-lg">
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Index", new { facilityId = ViewBag.FacilityId, type = ViewBag.Type, search = ViewBag.Search, sort = "Type", dir = NextDir("Type"), pageSize = ViewBag.PageSize })">
+                            Type@(SortIcon("Type"))
+                        </a>
+                    </th>
+                    <th class="col-md">
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Index", new { facilityId = ViewBag.FacilityId, type = ViewBag.Type, search = ViewBag.Search, sort = "StartTime", dir = NextDir("StartTime"), pageSize = ViewBag.PageSize })">
+                            Start Time@(SortIcon("StartTime"))
+                        </a>
+                    </th>
+                    <th class="col-md">
+                        <a class="text-reset" data-live-sort
+                           href="@Url.Action("Index", new { facilityId = ViewBag.FacilityId, type = ViewBag.Type, search = ViewBag.Search, sort = "EndTime", dir = NextDir("EndTime"), pageSize = ViewBag.PageSize })">
+                            End Time@(SortIcon("EndTime"))
+                        </a>
+                    </th>
+                    <th class="col-num text-center">Duration</th>
+                    <th class="col-fit text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No time slots found.</td>
+                    </tr>
+                }
+                @foreach (var t in Model)
+                {
+                    var mins = (int)(t.EndTime - t.StartTime).TotalMinutes;
+                    var bookings = bookingCounts.GetValueOrDefault(t.Id);
+                    <tr>
+                        <td class="fw-semibold">
+                            <a asp-controller="Facility" asp-action="Detail" asp-route-id="@t.FacilityId" class="text-reset">@t.Facility.Name</a>
+                        </td>
+                        <td>@t.Facility.Type</td>
+                        <td class="tabular">@t.StartTime.ToString("h\\:mm tt")</td>
+                        <td class="tabular">@t.EndTime.ToString("h\\:mm tt")</td>
+                        <td class="text-center tabular"><span class="badge text-bg-light border text-dark">@mins min</span></td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@t.Id" class="btn btn-sm btn-outline-primary" title="Edit">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+                            @if (bookings > 0)
+                            {
+                                <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip"
+                                      title="Can't delete: this slot has @bookings booking record(s).">
+                                    <button class="btn btn-sm btn-outline-danger" disabled aria-label="Delete (not allowed)"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                </span>
+                            }
+                            else
+                            {
+                                <form method="post" asp-action="Delete" asp-route-id="@t.Id" class="d-inline"
+                                      onsubmit="return confirm('Delete time slot @t.StartTime.ToString("h\\:mm tt") – @t.EndTime.ToString("h\\:mm tt")?');">
+                                    <input type="hidden" name="facilityId" value="@ViewBag.FacilityId" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="mgmt-footer">
+    <label class="d-flex align-items-center gap-2 mb-0">
+        Rows per page
+        <select name="pageSize" form="filterForm" class="form-select">
+            @foreach (var n in new[] { 10, 20, 50 })
+            {
+                <option value="@n" selected="@(n == ViewBag.PageSize)">@n</option>
+            }
+        </select>
+    </label>
+    <div class="pager-side">
+        <span>@(Model.TotalItemCount == 0 ? "0" : $"{Model.FirstItemOnPage}–{Model.LastItemOnPage}") of @Model.TotalItemCount slot(s)</span>
+        @if (Model.PageCount > 1)
+        {
+            @Html.PagedListPager(Model,
+                page => Url.Action("Index", "TimeSlot", new { facilityId = ViewBag.FacilityId, type = ViewBag.Type, search = ViewBag.Search, sort = currentSort, dir = currentDir, pageSize = ViewBag.PageSize, page })!,
+                pagerOptions)
+        }
+    </div>
+</div>

@@ -1,0 +1,51 @@
+@* Facility Maintenance - list (PIC: Desmond Ong Li Heng) *@
+@model IPagedList<Facility>
+@{
+    ViewData["Title"] = "Facility Maintenance";
+}
+
+<div class="shms-card">
+    <div class="mgmt-head">
+        <partial name="_FacilityMgmtTabs" model="@("Facilities")" />
+        <div class="mgmt-actions">
+            <a asp-action="Create" class="btn btn-primary btn-sm">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>Add Facility
+            </a>
+        </div>
+    </div>
+
+    <form method="get" asp-action="Index" id="filterForm" data-live-filter="#results" class="mgmt-toolbar" role="search">
+        <input type="hidden" name="sort" value="@ViewBag.Sort" />
+        <input type="hidden" name="dir" value="@ViewBag.Dir" />
+        <div class="filter-search">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search facility name, type, description..." aria-label="Search facilities" />
+        </div>
+        <select name="type" class="form-select" aria-label="Filter by type">
+            <option value="">All Types</option>
+            @foreach (var t in FacilityTypes.All)
+            {
+                <option value="@t" selected="@(t == (string)ViewBag.Type)">@t</option>
+            }
+        </select>
+        <select name="status" class="form-select" aria-label="Filter by status">
+            <option value="">All Status</option>
+            @foreach (var s in FacilityStatus.All)
+            {
+                <option value="@s" selected="@(s == (string)ViewBag.Status)">@s</option>
+            }
+        </select>
+        <a asp-action="Index" class="btn btn-light border btn-reset">
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset
+        </a>
+    </form>
+
+    <div id="results" data-live-results>
+        <partial name="_FacilityTable" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/live-filter.js" asp-append-version="true"></script>
+    <script src="~/js/facility.js" asp-append-version="true"></script>
+}
