@@ -175,7 +175,7 @@ public class RoomBatchController(DB db) : Controller
 
             // Same rules as the Add Block / Add Unit / Add Room forms
             if (!blocks.Contains(row.BlockId))
-                row.Errors.Add($"Block '{c[0]}' doesn't exist. Add it in Blocks first.");
+                row.Errors.Add($"Block '{c[0]}' doesn't exist. Add it in Hostel Layout first.");
 
             if (!int.TryParse(row.Floor, out var floor) || floor < 1 || floor > 50)
                 row.Errors.Add("Floor must be a number from 1 to 50.");
