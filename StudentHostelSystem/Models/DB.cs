@@ -31,6 +31,12 @@ public class DB(DbContextOptions options) : DbContext(options)
     public DbSet<TimeSlot> TimeSlots { get; set; }
     public DbSet<FacilityBooking> FacilityBookings { get; set; }
 
+    // Billing & Payment + Visitor Management (PIC: Nelson Henry)
+    public DbSet<Bill> Bills { get; set; }
+    public DbSet<Payment> Payments { get; set; }
+    public DbSet<VisitRequest> VisitRequests { get; set; }
+    public DbSet<Visitor> Visitors { get; set; }
+
     // No OnModelCreating / Fluent API: the spec requires data annotations.
     // Unique indexes use [Index] on the class, delete rules use [DeleteBehavior] on the navigation.
 }
@@ -111,6 +117,8 @@ public class Student : User
     public int NoShowCount { get; set; }
 
     public DateTime? BookingBannedUntil { get; set; }
+
+    public List<VisitRequest> VisitRequests { get; set; } = [];
 }
 
 public class UserToken
@@ -304,6 +312,8 @@ public class RoomApplication
     public Room Room { get; set; } = null!;
 
     public List<ContractRenewal> Renewals { get; set; } = [];
+
+    public List<Bill> Bills { get; set; } = [];
 }
 
 public class ContractRenewal
@@ -479,3 +489,92 @@ public class FacilityBooking
     [DeleteBehavior(DeleteBehavior.Restrict)]
     public TimeSlot TimeSlot { get; set; } = null!;
 }
+
+    // =====================================================================
+    // Billing & Payment + Visitor Management (Nelson Henry)
+    // =====================================================================
+
+    public class Bill
+    {
+        [Key]
+        public int Id { get; set; }
+
+        [ForeignKey(nameof(Application))]
+        public int ApplicationId { get; set; }
+
+        [MaxLength(7)]
+        public string BillingMonth { get; set; } = "";
+
+        [Precision(8, 2)]
+        public decimal Amount { get; set; }
+
+        [Precision(8, 2)]
+        public decimal LateFine { get; set; }
+
+        public DateTime IssuedAt { get; set; }
+        public DateOnly DueDate { get; set; }
+
+        [MaxLength(20)]
+        public string Status { get; set; } = "Unpaid";
+
+        public RoomApplication Application { get; set; } = null!;
+        public Payment? Payment { get; set; }
+    }
+
+    public class Payment
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int BillId { get; set; }
+
+        [Precision(8, 2)]
+        public decimal Amount { get; set; }
+
+        public DateTime PaidAt { get; set; }
+
+        [MaxLength(100)]
+        public string PayPalTransactionId { get; set; } = "";
+
+        public Bill Bill { get; set; } = null!;
+    }
+
+    public class VisitRequest
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int StudentId { get; set; }
+
+        public DateOnly VisitDate { get; set; }
+        public TimeOnly ArrivalTime { get; set; }
+
+        [MaxLength(20)]
+        public string ContactPhone { get; set; } = "";
+
+        [MaxLength(20)]
+        public string Status { get; set; } = "Pending";
+
+        [MaxLength(64)]
+        public string QRToken { get; set; } = "";
+
+        public DateTime? ArrivedAt { get; set; }
+        public DateTime CreatedAt { get; set; }
+
+        public Student Student { get; set; } = null!;
+        public List<Visitor> Visitors { get; set; } = [];
+    }
+
+    public class Visitor
+    {
+        [Key]
+        public int Id { get; set; }
+
+        public int VisitRequestId { get; set; }
+
+        [MaxLength(100)]
+        public string Name { get; set; } = "";
+
+        public VisitRequest VisitRequest { get; set; } = null!;
+    }
+

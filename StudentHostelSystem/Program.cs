@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using StudentHostelSystem.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,6 +30,11 @@ builder.Services.AddSqlServer<DB>($@"
 ");
 
 builder.Services.AddScoped<Helper>();
+builder.Services.AddScoped<BillingVisitorHelper>();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<PayPalService>();
+builder.Services.AddSingleton<HostelAutomationService>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<HostelAutomationService>());
 builder.Services.AddSingleton<FacilityService>();
 builder.Services.AddHostedService<FacilityBookingBackgroundService>();
 builder.Services.AddHttpContextAccessor();

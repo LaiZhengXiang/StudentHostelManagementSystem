@@ -1,0 +1,48 @@
+﻿@model IPagedList<VisitRequest>
+@{
+    ViewData["Title"] = "Admin | Visitor Log";
+    string search = ViewBag.Search ?? "";
+    string status = ViewBag.Status ?? "All";
+    string from = ViewBag.From ?? "";
+    string to = ViewBag.To ?? "";
+}
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader"
+              class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Search</label>
+                <input type="search" name="search" value="@search" placeholder="Student, visitor, phone, token..."
+                       class="form-control form-control-sm search-live" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Status</label>
+                <select name="status" class="form-select form-select-sm auto-submit">
+                    @foreach (var s in new[] { "All", "Pending", "Approved", "Arrived", "Expired", "Rejected", "Cancelled" })
+                    {
+                        <option value="@s" selected="@(status == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">From Date</label>
+                <input type="date" name="from" value="@from" class="form-control form-control-sm auto-submit" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">To Date</label>
+                <input type="date" name="to" value="@to" class="form-control form-control-sm auto-submit" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+                <a asp-action="Log" class="btn btn-sm btn-outline-secondary">Reset</a>
+                <span id="loader" class="spinner-border spinner-border-sm text-primary align-self-center" style="display:none;"></span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="target">
+    <partial name="_VisitorLogList" model="Model" />
+</div>
+

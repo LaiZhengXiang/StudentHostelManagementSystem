@@ -72,26 +72,26 @@
             </li>
             @* PIC: Nelson Henry - Visitor Management *@
             <li>
-                <a class="sidebar-link" data-bs-toggle="collapse" href="#mVisitors" role="button" aria-expanded="false">
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#mVisitors" role="button" aria-expanded="@Expanded("Visitor")">
                     <i class="bi bi-person-badge-fill"></i> Visitors <i class="bi bi-chevron-right chevron"></i>
                 </a>
-                <ul class="sidebar-sub collapse" id="mVisitors">
-                    <li><a href="#">Visitor Requests</a></li>
-                    <li><a href="#">Scan Visitor Pass</a></li>
-                    <li><a href="#">Visitor Log</a></li>
+                <ul class="sidebar-sub collapse @Show("Visitor")" id="mVisitors">
+                    <li><a class="@ActiveAction("Visitor", "Manage", "Detail")" asp-controller="Visitor" asp-action="Manage">Visitor Requests</a></li>
+                    <li><a class="@ActiveAction("Visitor", "Scan")" asp-controller="Visitor" asp-action="Scan">Scan Visitor Pass</a></li>
+                    <li><a class="@ActiveAction("Visitor", "Log")" asp-controller="Visitor" asp-action="Log">Visitor Log</a></li>
                 </ul>
             </li>
 
             <li class="menu-label">Finance</li>
             @* PIC: Nelson Henry - Billing & Payment *@
             <li>
-                <a class="sidebar-link" data-bs-toggle="collapse" href="#mBilling" role="button" aria-expanded="false">
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#mBilling" role="button" aria-expanded="@Expanded("Billing")">
                     <i class="bi bi-credit-card-2-front-fill"></i> Billing <i class="bi bi-chevron-right chevron"></i>
                 </a>
-                <ul class="sidebar-sub collapse" id="mBilling">
-                    <li><a href="#">Monthly Bills</a></li>
-                    <li><a href="#">Payment Records</a></li>
-                    <li><a href="#">Revenue Report</a></li>
+                <ul class="sidebar-sub collapse @Show("Billing")" id="mBilling">
+                    <li><a class="@ActiveAction("Billing", "AdminIndex", "GenerateMonthlyBills", "Detail")" asp-controller="Billing" asp-action="AdminIndex">Monthly Bills</a></li>
+                    <li><a class="@ActiveAction("Billing", "PaymentRecords")" asp-controller="Billing" asp-action="PaymentRecords">Payment Records</a></li>
+                    <li><a class="@ActiveAction("Billing", "Reports")" asp-controller="Billing" asp-action="Reports">Revenue Report</a></li>
                 </ul>
             </li>
 
@@ -133,19 +133,19 @@
             </li>
             @* PIC: Nelson Henry - Visitor Management *@
             <li>
-                <a class="sidebar-link" data-bs-toggle="collapse" href="#sVisitors" role="button" aria-expanded="false">
+                <a class="sidebar-link" data-bs-toggle="collapse" href="#sVisitors" role="button" aria-expanded="@Expanded("Visitor")">
                     <i class="bi bi-person-badge-fill"></i> Visitors <i class="bi bi-chevron-right chevron"></i>
                 </a>
-                <ul class="sidebar-sub collapse" id="sVisitors">
-                    <li><a href="#">Register Visitors</a></li>
-                    <li><a href="#">Visit History</a></li>
+                <ul class="sidebar-sub collapse @Show("Visitor")" id="sVisitors">
+                    <li><a class="@ActiveAction("Visitor", "Create")" asp-controller="Visitor" asp-action="Create">Register Visitors</a></li>
+                    <li><a class="@ActiveAction("Visitor", "Index", "Edit", "Detail")" asp-controller="Visitor" asp-action="Index">Visit History</a></li>
                 </ul>
             </li>
 
             <li class="menu-label">Payments</li>
             @* PIC: Nelson Henry - Billing & Payment *@
-            <li><a class="sidebar-link" href="#"><i class="bi bi-receipt"></i> My Bills</a></li>
-            <li><a class="sidebar-link" href="#"><i class="bi bi-clock-history"></i> Payment History</a></li>
+            <li><a class="sidebar-link @ActiveAction("Billing", "Index", "Detail", "Pay")" asp-controller="Billing" asp-action="Index"><i class="bi bi-receipt"></i> My Bills</a></li>
+            <li><a class="sidebar-link @ActiveAction("Billing", "PaymentHistory")" asp-controller="Billing" asp-action="PaymentHistory"><i class="bi bi-clock-history"></i> Payment History</a></li>
         }
     </ul>
 

@@ -1,0 +1,32 @@
+﻿@model IPagedList<VisitRequest>
+@{
+    ViewData["Title"] = "Admin | Visitor Approvals";
+    string search = ViewBag.Search ?? "";
+    string status = ViewBag.Status ?? "All";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader"
+          class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="search" name="search" value="@search" placeholder="Search student, visitor, token..."
+               class="form-control form-control-sm search-live" style="width: 240px;" />
+        <select name="status" class="form-select form-select-sm auto-submit" style="width: 140px;">
+            @foreach (var s in new[] { "All", "Pending", "Approved", "Arrived", "Expired", "Rejected", "Cancelled" })
+            {
+                <option value="@s" selected="@(status == s)">@s</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        <a asp-action="Manage" class="btn btn-sm btn-outline-secondary">Reset</a>
+        <span id="loader" class="spinner-border spinner-border-sm text-primary" style="display:none;"></span>
+    </form>
+
+    <a class="btn btn-sm btn-success" asp-action="Scan">
+        <i class="bi bi-qr-code-scan me-1"></i>Open QR Entrance Scanner
+    </a>
+</div>
+
+<div id="target">
+    <partial name="_AdminVisitManageList" model="Model" />
+</div>
+

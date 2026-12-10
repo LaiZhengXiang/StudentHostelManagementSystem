@@ -1,0 +1,53 @@
+﻿@model PayBillVM
+@{
+    ViewData["Title"] = $"Pay Bill #{Model.Bill.Id}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-paypal text-primary me-2"></i>PayPal Sandbox Checkout</h5>
+
+                <table class="table table-bordered mb-4">
+                    <tr><th class="bg-light w-40">Billing Month</th><td>@Model.Bill.BillingMonth</td></tr>
+                    <tr><th class="bg-light">Room</th><td>@Model.Bill.Application.Room.Id</td></tr>
+                    <tr><th class="bg-light">Base Rent</th><td>RM @Model.Bill.Amount.ToString("N2")</td></tr>
+                    <tr><th class="bg-light">Late Fine</th><td class="text-danger">RM @Model.Bill.LateFine.ToString("N2")</td></tr>
+                    <tr><th class="bg-light">Total Payable</th><td class="fs-5 fw-bold text-primary">RM @Model.TotalDue.ToString("N2")</td></tr>
+                </table>
+
+                @if (Model.IsPayPalConfigured)
+                {
+                    <p class="text-muted small">
+                        You will be redirected to the <strong>PayPal Sandbox</strong> website to pay.
+                        After payment you will return here and the bill will be marked <strong>Paid</strong>.
+                    </p>
+                    <form method="post" asp-action="StartPayPal" asp-route-id="@Model.Bill.Id">
+                        <button type="submit" class="btn btn-primary btn-lg w-100 mb-2">
+                            <i class="bi bi-paypal me-2"></i>Pay RM @Model.TotalDue.ToString("N2") with PayPal
+                        </button>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-info small">
+                        <strong>PayPal Sandbox is not configured yet.</strong>
+                        Paste your Sandbox <code>ClientId</code> and <code>Secret</code> into
+                        <code>appsettings.json</code> under <code>PayPal</code> to be redirected to PayPal.
+                        Until then you can use the simulated payment below.
+                    </div>
+
+                    <form method="post" asp-action="SimulateSandboxPay" asp-route-id="@Model.Bill.Id">
+                        <button type="submit" class="btn btn-secondary w-100 mb-2">
+                            Simulated Payment (RM @Model.TotalDue.ToString("N2"))
+                        </button>
+                    </form>
+                }
+
+                <a class="btn btn-outline-secondary btn-sm" asp-action="Detail" asp-route-id="@Model.Bill.Id">Cancel</a>
+            </div>
+        </div>
+    </div>
+</div>
+

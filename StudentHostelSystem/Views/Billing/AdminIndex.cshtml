@@ -1,0 +1,41 @@
+﻿@model IPagedList<Bill>
+@{
+    ViewData["Title"] = "Admin | Manage Hostel Bills";
+    string search = ViewBag.Search ?? "";
+    string status = ViewBag.Status ?? "All";
+    string month = ViewBag.Month ?? "";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form id="filterForm" data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader"
+          class="d-flex flex-wrap gap-2 align-items-center">
+        <input type="search" name="search" value="@search" placeholder="Search student / room..."
+               class="form-control form-control-sm search-live" style="width: 220px;" />
+        <select name="status" class="form-select form-select-sm auto-submit" style="width: 130px;">
+            @foreach (var s in new[] { "All", "Unpaid", "Overdue", "Paid" })
+            {
+                <option value="@s" selected="@(status == s)">@s</option>
+            }
+        </select>
+        <input type="month" name="month" value="@month" class="form-control form-control-sm auto-submit" style="width: 160px;" />
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        <a asp-action="AdminIndex" class="btn btn-sm btn-outline-secondary">Reset</a>
+        <span id="loader" class="spinner-border spinner-border-sm text-primary" style="display:none;"></span>
+    </form>
+
+    <div class="d-flex gap-2">
+        <form method="post" asp-action="RunLateFineCheck">
+            <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-alarm me-1"></i>Run Late Fine &amp; Reminder Check
+            </button>
+        </form>
+        <a class="btn btn-sm btn-success" asp-action="GenerateMonthlyBills">
+            <i class="bi bi-plus-circle me-1"></i>Generate Monthly Bills
+        </a>
+    </div>
+</div>
+
+<div id="target">
+    <partial name="_AdminBillList" model="Model" />
+</div>
+

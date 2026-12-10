@@ -1,0 +1,43 @@
+﻿@model IPagedList<Payment>
+@{
+    ViewData["Title"] = "Admin | Payment Records & Filtering";
+    string search = ViewBag.Search ?? "";
+    string month = ViewBag.Month ?? "";
+    string from = ViewBag.From ?? "";
+    string to = ViewBag.To ?? "";
+}
+
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+        <form data-ajax="true" data-ajax-update="#target" data-ajax-loading="#loader"
+              class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Student / Transaction ID</label>
+                <input type="search" name="search" value="@search" placeholder="Name, ID, PayPal TX..."
+                       class="form-control form-control-sm search-live" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Billing Month</label>
+                <input type="month" name="month" value="@month" class="form-control form-control-sm auto-submit" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Paid From</label>
+                <input type="date" name="from" value="@from" class="form-control form-control-sm auto-submit" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold mb-1">Paid To</label>
+                <input type="date" name="to" value="@to" class="form-control form-control-sm auto-submit" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+                <a asp-action="PaymentRecords" class="btn btn-sm btn-outline-secondary">Reset</a>
+                <span id="loader" class="spinner-border spinner-border-sm text-primary align-self-center" style="display:none;"></span>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="target">
+    <partial name="_AdminPaymentList" model="Model" />
+</div>
+

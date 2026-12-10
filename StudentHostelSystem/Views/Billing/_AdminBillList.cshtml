@@ -1,0 +1,106 @@
+﻿@model IPagedList<Bill>
+@{
+    string search = ViewBag.Search ?? "";
+    string status = ViewBag.Status ?? "All";
+    string month = ViewBag.Month ?? "";
+    string sort = ViewBag.Sort ?? "";
+    string dir = ViewBag.Dir ?? "";
+
+    string NextDir(string col) => sort == col && dir != "des" ? "des" : "asc";
+    string Arrow(string col) => sort == col ? (dir == "des" ? " â–¼" : " â–²") : "";
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Bill #</th>
+                    <th>
+                        <a data-ajax="true" data-ajax-update="#target"
+                           href="@Url.Action("AdminIndex", new { search, status, month, sort = "Student", dir = NextDir("Student") })"
+                           class="text-decoration-none text-dark">Student@(Arrow("Student"))</a>
+                    </th>
+                    <th>Room</th>
+                    <th>
+                        <a data-ajax="true" data-ajax-update="#target"
+                           href="@Url.Action("AdminIndex", new { search, status, month, sort = "Month", dir = NextDir("Month") })"
+                           class="text-decoration-none text-dark">Month@(Arrow("Month"))</a>
+                    </th>
+                    <th>Rent</th>
+                    <th>Late Fine</th>
+                    <th>
+                        <a data-ajax="true" data-ajax-update="#target"
+                           href="@Url.Action("AdminIndex", new { search, status, month, sort = "Amount", dir = NextDir("Amount") })"
+                           class="text-decoration-none text-dark">Total@(Arrow("Amount"))</a>
+                    </th>
+                    <th>
+                        <a data-ajax="true" data-ajax-update="#target"
+                           href="@Url.Action("AdminIndex", new { search, status, month, sort = "DueDate", dir = NextDir("DueDate") })"
+                           class="text-decoration-none text-dark">Due Date@(Arrow("DueDate"))</a>
+                    </th>
+                    <th>
+                        <a data-ajax="true" data-ajax-update="#target"
+                           href="@Url.Action("AdminIndex", new { search, status, month, sort = "Status", dir = NextDir("Status") })"
+                           class="text-decoration-none text-dark">Status@(Arrow("Status"))</a>
+                    </th>
+                    <th class="text-end">Receipt</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="10" class="text-center text-muted py-4">No bills match your filter.</td></tr>
+                }
+                @foreach (var b in Model)
+                {
+                    decimal total = b.Amount + b.LateFine;
+                    string badge = b.Status switch
+                    {
+                        "Paid" => "bg-success",
+                        "Overdue" => "bg-danger",
+                        _ => "bg-warning text-dark"
+                    };
+                    <tr>
+                        <td>#@b.Id</td>
+                        <td>
+                            <div class="fw-semibold">@b.Application.Student.Name</div>
+                            <div class="small text-muted">@b.Application.Student.StudentNo</div>
+                        </td>
+                        <td>@b.Application.RoomId</td>
+                        <td>@b.BillingMonth</td>
+                        <td>RM @b.Amount.ToString("N2")</td>
+                        <td class="@(b.LateFine > 0 ? "text-danger fw-semibold" : "text-muted")">RM @b.LateFine.ToString("N2")</td>
+                        <td class="fw-bold">RM @total.ToString("N2")</td>
+                        <td>@b.DueDate.ToString("dd MMM yyyy")</td>
+                        <td><span class="badge @badge">@b.Status</span></td>
+                        <td class="text-end">
+                            @if (b.Payment != null)
+                            {
+                                <a class="btn btn-sm btn-outline-success" asp-action="DownloadReceipt" asp-route-id="@b.Payment.Id">
+                                    <i class="bi bi-file-earmark-pdf"></i>
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">-</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.PageCount > 1)
+{
+    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+    options.UlElementClasses = ["pagination", "pagination-sm", "mt-3"];
+    options.LiElementClasses = ["page-item"];
+    options.PageClasses = ["page-link"];
+    var ajaxOptions = new AjaxOptions { HttpMethod = "get", UpdateTargetId = "target", LoadingElementId = "loader" };
+    @Html.PagedListPager(Model, p => Url.Action("AdminIndex", new { search, status, month, sort, dir, page = p })!,
+        PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions))
+}
+
