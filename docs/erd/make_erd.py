@@ -36,14 +36,15 @@ BOXES = {
         "StudentNo : string", "Gender : string", "GraduationDate : DateOnly",
         "NoShowCount : int", "BookingBannedUntil : DateTime?"]),
     "RoomSwap": ("RoomSwap", 942, 447, 257, GREEN, [
-        "Id : int [PK]", "RequesterId : int [FK]", "TargetStudentId : int [FK]",
-        "Status : string", "RequestedAt : DateTime"]),
+        "Id : int [PK]", "RequesterId : int [FK]", "RequesterRoomId : string",
+        "TargetStudentId : int [FK]", "TargetRoomId : string", "Status : string",
+        "RejectReason : string?", "RequestedAt : DateTime"]),
     "Visitor": ("Visitor", 17, 865, 248, ORANGE, [
         "Id : int [PK]", "VisitRequestId : int [FK]", "Name : string"]),
     "RoomApplication": ("RoomApplication", 476, 782, 260, GREEN, [
         "Id : int [PK]", "StudentId : int [FK]", "RoomId : string [FK]", "StartDate : DateOnly",
-        "EndDate : DateOnly", "AppliedAt : DateTime", "Status : string", "RejectReason : string?",
-        "SignatureURL : string?", "CheckInAt : DateTime?", "CheckOutAt : DateTime?"]),
+        "EndDate : DateOnly", "AppliedAt : DateTime", "ApprovedAt : DateTime?", "Status : string",
+        "RejectReason : string?", "SignatureURL : string?", "SignedAt : DateTime?", "CheckInAt : DateTime?", "CheckOutAt : DateTime?"]),
     "Room": ("Room", 972, 824, 197, GREEN, [
         "Id : string [PK]", "UnitId : string [FK]", "RoomNo : string", "Size : string",
         "Rent : decimal", "PhotoURL : string", "Status : string"]),
@@ -51,15 +52,16 @@ BOXES = {
         "Id : string [PK]", "BlockId : string [FK]", "Floor : int", "UnitNo : string"]),
     "Block": ("Block", 1455, 1248, 161, GREEN, [
         "Id : string [PK]", "Name : string", "Gender : string"]),
-    "FacilityBooking": ("FacilityBooking", 9, 1207, 263, PURPLE, [
+    "FacilityBooking": ("FacilityBooking", 9, 1207, 280, PURPLE, [
         "Id : int [PK]", "StudentId : int [FK]", "TimeSlotId : int [FK]", "BookingDate : DateOnly",
-        "Status : string", "CheckedInAt : DateTime?", "CreatedAt : DateTime"]),
+        "Status : string", "CheckedInAt : DateTime?", "CreatedAt : DateTime",
+        "ReminderSentAt : DateTime?"]),
     "Bill": ("Bill", 490, 1196, 231, ORANGE, [
         "Id : int [PK]", "ApplicationId : int [FK]", "BillingMonth : string", "Amount : decimal",
         "LateFine : decimal", "IssuedAt : DateTime", "DueDate : DateOnly", "Status : string"]),
     "ContractRenewal": ("ContractRenewal", 942, 1228, 257, GREEN, [
         "Id : int [PK]", "ApplicationId : int [FK]", "NewEndDate : DateOnly", "Status : string",
-        "RequestedAt : DateTime"]),
+        "RejectReason : string?", "RequestedAt : DateTime"]),
     "TimeSlot": ("TimeSlot", 31, 1547, 219, PURPLE, [
         "Id : int [PK]", "FacilityId : int [FK]", "StartTime : TimeOnly", "EndTime : TimeOnly"]),
     "Payment": ("Payment", 465, 1537, 282, ORANGE, [
