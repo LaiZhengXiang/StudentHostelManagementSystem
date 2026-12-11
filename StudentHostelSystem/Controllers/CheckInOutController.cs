@@ -69,16 +69,33 @@ public class CheckInOutController(DB db) : Controller
         {
             TempData["Info"] = "This student hasn't requested check-out.";
         }
+        else if (UnpaidAmount(a.Id) is var owed && owed > 0)
+        {
+            // Module 6: bills of this stay must be paid before the student leaves
+            TempData["Info"] = $"Can't approve check-out yet: the student still owes RM {owed:N2} in hostel bills. They need to pay first (My Bills).";
+        }
         else
         {
             a.Status = AppStatus.CheckedOut;
             a.CheckOutAt = DateTime.Now;
+
+            // Module 7: visitor passes for days after they leave are no longer valid
+            foreach (var v in db.VisitRequests.Where(v => v.StudentId == a.StudentId
+                         && (v.Status == "Pending" || v.Status == "Approved") && v.VisitDate >= Today))
+            {
+                v.Status = "Cancelled";
+            }
             db.SaveChanges();
             TempData["Info"] = $"Check-out approved. The bed in Room {a.RoomId} is free again.";
         }
 
         return Back(returnUrl);
     }
+
+    // Unpaid rent + late fines of one stay
+    private decimal UnpaidAmount(int applicationId) =>
+        db.Bills.Where(b => b.ApplicationId == applicationId && b.Status != "Paid")
+            .Sum(b => (decimal?)(b.Amount + b.LateFine)) ?? 0;
 
     private IActionResult Back(string? returnUrl) =>
         Url.IsLocalUrl(returnUrl) ? LocalRedirect(returnUrl) : RedirectToAction(nameof(Index));

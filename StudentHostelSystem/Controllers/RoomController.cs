@@ -37,8 +37,8 @@ public class RoomController(DB db, Helper hp) : Controller
             .ToList();
     }
 
-    // GET: Room/Index?blockId=A&unitId=A-03-01&size=Double&status=Available&page=1
-    public IActionResult Index(string? blockId, string? unitId, string? size, string? status, string? search, int pageSize = 10, int page = 1)
+    // GET: Room/Index?blockId=A&unitId=A-03-01&size=Double&status=Available&sort=rent&page=1
+    public IActionResult Index(string? blockId, string? unitId, string? size, string? status, string? search, string? sort, int pageSize = 10, int page = 1)
     {
         if (pageSize is not (10 or 20 or 50)) pageSize = 10;
 
@@ -48,6 +48,8 @@ public class RoomController(DB db, Helper hp) : Controller
         ViewBag.Status = status ?? "";
         ViewBag.Search = search ?? "";
         ViewBag.PageSize = pageSize;
+        if (sort is not ("rent" or "rent_desc" or "free")) sort = "";   // "" = by room ID
+        ViewBag.Sort = sort;
 
         var q = db.Rooms.Include(r => r.Unit).ThenInclude(u => u.Block).AsQueryable();
 
@@ -62,7 +64,15 @@ public class RoomController(DB db, Helper hp) : Controller
             q = q.Where(r => r.Id.Contains(s) || r.Unit.Block.Name.Contains(s));
         }
 
-        var sorted = q.OrderBy(r => r.Id);
+        // Sorting. By room ID (default) keeps rooms of the same unit together, so the table can group them.
+        var sorted = sort switch
+        {
+            "rent" => q.OrderBy(r => r.Rent).ThenBy(r => r.Id),
+            "rent_desc" => q.OrderByDescending(r => r.Rent).ThenBy(r => r.Id),
+            // Most free beds first: beds (1 or 2) minus beds taken
+            "free" => q.OrderByDescending(r => (r.Size == "Double" ? 2 : 1) - r.Applications.Count(a => AppStatus.TakesBed.Contains(a.Status))).ThenBy(r => r.Id),
+            _ => q.OrderBy(r => r.Id),
+        };
 
         if (page < 1) page = 1;
         var model = sorted.ToPagedList(page, pageSize);
@@ -217,6 +227,16 @@ public class RoomController(DB db, Helper hp) : Controller
         }
 
         ValidatePhoto(vm);
+
+        // A Double room with 2 students in it can't become Single (there would be 2 people in a 1-bed room)
+        if (ModelState.IsValid(nameof(RoomVM.Size)) && vm.Size == "Single" && r.Size == "Double")
+        {
+            var taken = db.RoomApplications.Count(a => a.RoomId == r.Id && AppStatus.TakesBed.Contains(a.Status));
+            if (taken > 1)
+            {
+                ModelState.AddModelError(nameof(RoomVM.Size), $"Can't change to Single: {taken} students have a bed in this room. Wait until one moves out.");
+            }
+        }
 
         // The ID (unit + room letter) can't change, so only these fields are saved
         if (ModelState.IsValid)

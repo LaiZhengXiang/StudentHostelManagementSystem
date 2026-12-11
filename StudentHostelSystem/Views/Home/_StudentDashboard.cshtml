@@ -1,5 +1,4 @@
-@* STUDENT dashboard (teal theme). Shown by Index.cshtml.
-   ALL DATA IS SAMPLE DATA - each module owner replaces their card with the logged-in student's real records. *@
+@* STUDENT dashboard (teal theme). Shown by Index.cshtml. Shows the logged-in student's own records. *@
 @using Microsoft.EntityFrameworkCore
 @inject DB db
 
@@ -15,6 +14,24 @@
         .OrderBy(b => b.BookingDate)
         .ThenBy(b => b.TimeSlot.StartTime)
         .FirstOrDefault();
+
+    // My room (Lai): the open application, Pending ... CheckOutRequested
+    var myApp = db.RoomApplications
+        .Include(a => a.Room).ThenInclude(r => r.Unit).ThenInclude(u => u.Block)
+        .FirstOrDefault(a => a.StudentId == studentId && AppStatus.Active.Contains(a.Status));
+
+    // Current bill (Nelson): the oldest bill not paid yet
+    var bill = db.Bills
+        .Where(b => b.Application.StudentId == studentId && b.Status != "Paid")
+        .OrderBy(b => b.DueDate)
+        .FirstOrDefault();
+
+    // Next visit (Nelson): Pending or Approved, today or later
+    var nextVisit = db.VisitRequests
+        .Include(v => v.Visitors)
+        .Where(v => v.StudentId == studentId && v.VisitDate >= today && (v.Status == "Pending" || v.Status == "Approved"))
+        .OrderBy(v => v.VisitDate).ThenBy(v => v.ArrivalTime)
+        .FirstOrDefault();
 }
 <section class="hero hero-sm mb-4">
     <h1>Hi, @displayName 👋</h1>
@@ -24,7 +41,7 @@
 @* ===== Quick shortcuts (student pages) ===== *@
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
-        <a href="#" class="shortcut blue">
+        <a asp-controller="Hostel" asp-action="Rooms" class="shortcut blue">
             <i class="bi bi-door-open-fill icon"></i>
             <div><div class="name">Browse Rooms</div><div class="desc">Find and apply for a room</div></div>
             <i class="bi bi-chevron-right go"></i>
@@ -38,14 +55,14 @@
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a href="#" class="shortcut purple">
+        <a asp-controller="Visitor" asp-action="Index" class="shortcut purple">
             <i class="bi bi-person-badge-fill icon"></i>
             <div><div class="name">Register Visitors</div><div class="desc">Get a QR visitor pass</div></div>
             <i class="bi bi-chevron-right go"></i>
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a href="#" class="shortcut orange">
+        <a asp-controller="Billing" asp-action="Index" class="shortcut orange">
             <i class="bi bi-wallet2 icon"></i>
             <div><div class="name">Pay Hostel Fees</div><div class="desc">Pay with PayPal</div></div>
             <i class="bi bi-chevron-right go"></i>
@@ -59,13 +76,21 @@
         <div class="shms-card h-100">
             <div class="shms-card-title">
                 <i class="bi bi-house-door-fill"></i> My Room
-                <a href="#" class="link">Details <i class="bi bi-arrow-right"></i></a>
+                <a asp-controller="Application" asp-action="Index" class="link">Details <i class="bi bi-arrow-right"></i></a>
             </div>
-            <div class="info-row"><span>Room</span><span>A-02-03-B</span></div>
-            <div class="info-row"><span>Block</span><span>Block A (Male)</span></div>
-            <div class="info-row"><span>Size / Rent</span><span>Single · RM 450 / month</span></div>
-            <div class="info-row"><span>Contract</span><span>1 Jan 2027 - 30 Jun 2027</span></div>
-            <div class="info-row"><span>Status</span><span><span class="badge text-bg-success">Checked In</span></span></div>
+            @if (myApp == null)
+            {
+                <p class="small text-muted">You don't have a room yet.</p>
+                <a asp-controller="Hostel" asp-action="Rooms" class="btn btn-outline-primary btn-sm">Browse rooms</a>
+            }
+            else
+            {
+                <div class="info-row"><span>Room</span><span>@myApp.RoomId</span></div>
+                <div class="info-row"><span>Block</span><span>@myApp.Room.Unit.Block.Name (@(myApp.Room.Unit.Block.Gender == "M" ? "Male" : "Female"))</span></div>
+                <div class="info-row"><span>Size / Rent</span><span>@myApp.Room.Size · RM @myApp.Room.Rent.ToString("N0") / month</span></div>
+                <div class="info-row"><span>Contract</span><span>@myApp.StartDate.ToString("d MMM yyyy") - @myApp.EndDate.ToString("d MMM yyyy")</span></div>
+                <div class="info-row"><span>Status</span><span><partial name="_AppStatus" model="myApp.Status" /></span></div>
+            }
         </div>
     </div>
 
@@ -73,13 +98,25 @@
     <div class="col-md-6 col-xl-4">
         <div class="shms-card h-100">
             <div class="shms-card-title"><i class="bi bi-receipt"></i> Current Bill</div>
-            <div class="stat mb-3">
-                <span class="stat-icon orange"><i class="bi bi-cash-coin"></i></span>
-                <div><div class="stat-value">RM 450.00</div><div class="stat-label">December 2026 · Due 7 Dec 2026</div></div>
-            </div>
-            <div class="info-row"><span>Status</span><span><span class="badge text-bg-warning">Unpaid</span></span></div>
-            <div class="info-row"><span>Late fine</span><span>RM 0.00</span></div>
-            <a href="#" class="btn btn-primary w-100 mt-3"><i class="bi bi-paypal me-1"></i> Pay Now</a>
+            @if (bill == null)
+            {
+                <div class="stat mb-3">
+                    <span class="stat-icon orange"><i class="bi bi-cash-coin"></i></span>
+                    <div><div class="stat-value">RM 0.00</div><div class="stat-label">No unpaid bills</div></div>
+                </div>
+                <a asp-controller="Billing" asp-action="Index" class="btn btn-outline-primary w-100 mt-3">My Bills</a>
+            }
+            else
+            {
+                var month = DateTime.ParseExact(bill.BillingMonth + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+                <div class="stat mb-3">
+                    <span class="stat-icon orange"><i class="bi bi-cash-coin"></i></span>
+                    <div><div class="stat-value">RM @((bill.Amount + bill.LateFine).ToString("N2"))</div><div class="stat-label">@month.ToString("MMMM yyyy") · Due @bill.DueDate.ToString("d MMM yyyy")</div></div>
+                </div>
+                <div class="info-row"><span>Status</span><span><span class="badge @(bill.Status == "Overdue" ? "text-bg-danger" : "text-bg-warning")">@bill.Status</span></span></div>
+                <div class="info-row"><span>Late fine</span><span>RM @bill.LateFine.ToString("N2")</span></div>
+                <a asp-controller="Billing" asp-action="Pay" asp-route-id="@bill.Id" class="btn btn-primary w-100 mt-3"><i class="bi bi-paypal me-1"></i> Pay Now</a>
+            }
         </div>
     </div>
 
@@ -109,8 +146,17 @@
             <div class="stat">
                 <span class="stat-icon purple"><i class="bi bi-person-badge-fill"></i></span>
                 <div>
-                    <div class="fw-semibold">2 Visitors</div>
-                    <div class="stat-label">Sat, 6 Dec · 2:00 PM · <span class="badge text-bg-success">Approved</span></div>
+                    @if (nextVisit != null)
+                    {
+                        var vDate = nextVisit.VisitDate == today ? "Today" : nextVisit.VisitDate.ToString("ddd, d MMM");
+                        <div class="fw-semibold">@nextVisit.Visitors.Count Visitor@(nextVisit.Visitors.Count == 1 ? "" : "s")</div>
+                        <div class="stat-label">@vDate · @nextVisit.ArrivalTime.ToString("h\\:mm tt") · <span class="badge @(nextVisit.Status == "Approved" ? "text-bg-success" : "text-bg-warning")">@nextVisit.Status</span></div>
+                    }
+                    else
+                    {
+                        <div class="fw-semibold">No Upcoming Visitors</div>
+                        <div class="stat-label"><a asp-controller="Visitor" asp-action="Create">Register visitors</a></div>
+                    }
                 </div>
             </div>
         </div>

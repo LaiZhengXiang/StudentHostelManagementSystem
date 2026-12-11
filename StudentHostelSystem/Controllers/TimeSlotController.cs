@@ -210,6 +210,11 @@ public class TimeSlotController(DB db, IHubContext<FacilityHub> hub) : Controlle
         return RedirectToAction(nameof(Index), new { facilityId = vm.FacilityId });
     }
 
+    // Students who booked this slot and haven't used it yet. Changing the slot would silently move their booking.
+    private int UpcomingBookings(int slotId) =>
+        db.FacilityBookings.Count(b => b.TimeSlotId == slotId
+            && (b.Status == BookingStatus.Booked || b.Status == BookingStatus.CheckedIn));
+
     // GET: TimeSlot/Edit/5
     public IActionResult Edit(int id)
     {
@@ -218,6 +223,12 @@ public class TimeSlotController(DB db, IHubContext<FacilityHub> hub) : Controlle
         {
             TempData["Info"] = "Time slot not found.";
             return RedirectToAction(nameof(Index));
+        }
+        var upcoming = UpcomingBookings(id);
+        if (upcoming > 0)
+        {
+            TempData["Info"] = $"Can't edit this time slot: {upcoming} student(s) have booked it. Add a new slot instead, or wait until their bookings are over.";
+            return RedirectToAction(nameof(Index), new { facilityId = slot.FacilityId });
         }
 
         LoadFacilities(slot.FacilityId);
@@ -240,6 +251,12 @@ public class TimeSlotController(DB db, IHubContext<FacilityHub> hub) : Controlle
         {
             TempData["Info"] = "Time slot not found.";
             return RedirectToAction(nameof(Index));
+        }
+        var upcoming = UpcomingBookings(slot.Id);
+        if (upcoming > 0)
+        {
+            TempData["Info"] = $"Can't edit this time slot: {upcoming} student(s) have booked it. Add a new slot instead, or wait until their bookings are over.";
+            return RedirectToAction(nameof(Index), new { facilityId = slot.FacilityId });
         }
 
         ValidateSlot(vm);

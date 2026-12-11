@@ -521,7 +521,7 @@ public class BillingController(
             db.SaveChanges();
             TempData["Info"] = created > 0
                 ? $"Generated {created} monthly rent bill(s) for {vm.BillingMonth}."
-                : $"No new bills generated â€” all {activeContracts.Count} active contract(s) already have a bill for {vm.BillingMonth}.";
+                : $"No new bills generated: all {activeContracts.Count} active contract(s) already have a bill for {vm.BillingMonth}.";
 
             return RedirectToAction("AdminIndex");
         }

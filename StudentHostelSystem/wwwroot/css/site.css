@@ -357,6 +357,10 @@ a { text-decoration: none; }
     .mgmt-tabs { flex-wrap: nowrap; gap: 0; }
     .mgmt-tabs a { padding-inline: .6rem; }
     .mgmt-tabs a > i { display: none; }
+    /* Four tabs (Facility) still don't fit a phone: let the tab bar slide sideways instead of the whole page */
+    .mgmt-tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+    /* Card titles with buttons (e.g. Manage Announcements): buttons go to the next line instead of off the screen */
+    .shms-card-title { flex-wrap: wrap; }
 }
 
 /* Toolbar: every filter in one grey band, so they read as one group */

@@ -1,5 +1,4 @@
-@* ADMIN dashboard (blue theme). Shown by Index.cshtml.
-   ALL NUMBERS ARE SAMPLE DATA - each module owner replaces their card with real DB queries later. *@
+@* ADMIN dashboard (blue theme). Shown by Index.cshtml. Every number comes from the database. *@
 @using Microsoft.EntityFrameworkCore
 @inject DB db
 
@@ -13,6 +12,39 @@
         .OrderBy(b => b.TimeSlot.StartTime)
         .Take(5)
         .ToList();
+
+    // Rooms (Lai): beds in all rooms vs beds taken (Approved ... CheckOutRequested)
+    var rooms = db.Rooms.Select(r => new
+    {
+        r.Unit.BlockId,
+        BlockName = r.Unit.Block.Name,
+        Gender = r.Unit.Block.Gender,
+        Beds = r.Size == "Double" ? 2 : 1,
+        Taken = r.Applications.Count(a => AppStatus.TakesBed.Contains(a.Status)),
+    }).ToList();
+    var totalBeds = rooms.Sum(r => r.Beds);
+    var takenBeds = rooms.Sum(r => Math.Min(r.Taken, r.Beds));
+    var occupancy = totalBeds == 0 ? 0 : (int)Math.Round(takenBeds * 100.0 / totalBeds);
+    var blocks = rooms.GroupBy(r => new { r.BlockId, r.BlockName, r.Gender })
+        .OrderBy(g => g.Key.BlockId)
+        .Select(g => new { g.Key.BlockName, g.Key.Gender, Beds = g.Sum(r => r.Beds), Taken = g.Sum(r => Math.Min(r.Taken, r.Beds)) })
+        .ToList();
+    var pendingCount = db.RoomApplications.Count(a => a.Status == AppStatus.Pending);
+    var pendingApps = db.RoomApplications
+        .Include(a => a.Student)
+        .Where(a => a.Status == AppStatus.Pending)
+        .OrderBy(a => a.AppliedAt)   // first come, first served
+        .Take(5)
+        .ToList();
+
+    // Billing (Nelson): bills not paid yet
+    var unpaidBills = db.Bills.Where(b => b.Status != "Paid");
+    var unpaidCount = unpaidBills.Count();
+    var unpaidTotal = unpaidBills.Sum(b => (decimal?)(b.Amount + b.LateFine)) ?? 0;
+
+    // Visitors (Nelson): visitors on approved passes for today
+    var visitorsToday = db.Visitors.Count(v => v.VisitRequest.VisitDate == today
+        && (v.VisitRequest.Status == "Approved" || v.VisitRequest.Status == "Arrived"));
 }
 <section class="hero hero-sm mb-4">
     <h1>Welcome back, @displayName</h1>
@@ -22,32 +54,32 @@
 @* ===== Stat cards ===== *@
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
-        @* PIC: Lai Zheng Xiang - occupied rooms / total rooms *@
-        <div class="shms-card stat">
+        @* PIC: Lai Zheng Xiang - beds taken / all beds *@
+        <a asp-controller="Resident" asp-action="Index" class="shms-card stat text-reset text-decoration-none">
             <span class="stat-icon blue"><i class="bi bi-door-closed-fill"></i></span>
-            <div><div class="stat-value">78%</div><div class="stat-label">Occupancy (312 / 400 rooms)</div></div>
-        </div>
+            <div><div class="stat-value">@occupancy%</div><div class="stat-label">Occupancy (@takenBeds / @totalBeds beds)</div></div>
+        </a>
     </div>
     <div class="col-sm-6 col-xl-3">
         @* PIC: Lai Zheng Xiang - RoomApplication with Status = Pending *@
-        <div class="shms-card stat">
+        <a asp-controller="Application" asp-action="Manage" class="shms-card stat text-reset text-decoration-none">
             <span class="stat-icon green"><i class="bi bi-clipboard-check-fill"></i></span>
-            <div><div class="stat-value">12</div><div class="stat-label">Pending Applications</div></div>
-        </div>
+            <div><div class="stat-value">@pendingCount</div><div class="stat-label">Pending Applications</div></div>
+        </a>
     </div>
     <div class="col-sm-6 col-xl-3">
         @* PIC: Nelson Henry - unpaid / overdue bills *@
-        <div class="shms-card stat">
+        <a asp-controller="Billing" asp-action="AdminIndex" class="shms-card stat text-reset text-decoration-none">
             <span class="stat-icon orange"><i class="bi bi-receipt"></i></span>
-            <div><div class="stat-value">RM 8,450</div><div class="stat-label">Unpaid Bills (19)</div></div>
-        </div>
+            <div><div class="stat-value">RM @unpaidTotal.ToString("N2")</div><div class="stat-label">Unpaid Bills (@unpaidCount)</div></div>
+        </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        @* PIC: Nelson Henry - approved visits today *@
-        <div class="shms-card stat">
+        @* PIC: Nelson Henry - visitors on approved passes today *@
+        <a asp-controller="Visitor" asp-action="Manage" class="shms-card stat text-reset text-decoration-none">
             <span class="stat-icon purple"><i class="bi bi-person-badge-fill"></i></span>
-            <div><div class="stat-value">7</div><div class="stat-label">Visitors Expected Today</div></div>
-        </div>
+            <div><div class="stat-value">@visitorsToday</div><div class="stat-label">Visitors Expected Today</div></div>
+        </a>
     </div>
 </div>
 
@@ -61,7 +93,7 @@
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a href="#" class="shortcut green">
+        <a asp-controller="Application" asp-action="Manage" class="shortcut green">
             <i class="bi bi-clipboard-check-fill icon"></i>
             <div><div class="name">Review Applications</div><div class="desc">Approve or reject</div></div>
             <i class="bi bi-chevron-right go"></i>
@@ -75,7 +107,7 @@
         </a>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <a href="#" class="shortcut orange">
+        <a asp-controller="Billing" asp-action="PaymentRecords" class="shortcut orange">
             <i class="bi bi-cash-stack icon"></i>
             <div><div class="name">Payment Records</div><div class="desc">Bills and payments</div></div>
             <i class="bi bi-chevron-right go"></i>
@@ -89,7 +121,7 @@
         <div class="shms-card h-100">
             <div class="shms-card-title">
                 <i class="bi bi-hourglass-split"></i> Pending Room Applications
-                <a href="#" class="link">View All <i class="bi bi-arrow-right"></i></a>
+                <a asp-controller="Application" asp-action="Manage" class="link">View All <i class="bi bi-arrow-right"></i></a>
             </div>
             <div class="table-responsive">
                 <table class="table align-middle">
@@ -97,21 +129,20 @@
                         <tr><th>Student</th><th>Room</th><th>Contract</th><th>Applied</th><th></th></tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td>Ali bin Ahmad<div class="small text-muted">2405123</div></td>
-                            <td>A-02-03-B</td><td>Jan - Jun 2027</td><td>30 Nov 2026</td>
-                            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-primary">Review</a></td>
-                        </tr>
-                        <tr>
-                            <td>Tan Mei Ling<div class="small text-muted">2405456</div></td>
-                            <td>B-01-02-A</td><td>Jan - Dec 2027</td><td>29 Nov 2026</td>
-                            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-primary">Review</a></td>
-                        </tr>
-                        <tr>
-                            <td>Ravi Kumar<div class="small text-muted">2405789</div></td>
-                            <td>A-03-01-C</td><td>Jan - Jun 2027</td><td>28 Nov 2026</td>
-                            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-primary">Review</a></td>
-                        </tr>
+                        @if (!pendingApps.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-3">No applications waiting for review.</td></tr>
+                        }
+                        @foreach (var a in pendingApps)
+                        {
+                            <tr>
+                                <td>@a.Student.Name<div class="small text-muted">@a.Student.StudentNo</div></td>
+                                <td>@a.RoomId</td>
+                                <td>@a.StartDate.ToString("MMM yyyy") - @a.EndDate.ToString("MMM yyyy")</td>
+                                <td>@a.AppliedAt.ToString("d MMM yyyy")</td>
+                                <td class="text-end"><a asp-controller="Application" asp-action="Detail" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary">Review</a></td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
             </div>
@@ -123,15 +154,21 @@
         <div class="shms-card h-100">
             <div class="shms-card-title"><i class="bi bi-pie-chart-fill"></i> Room Availability</div>
             <div class="d-flex align-items-center gap-4">
-                <div class="donut" style="--pct:78">
-                    <div class="value"><strong>78%</strong><small>Occupied</small></div>
+                <div class="donut" style="--pct:@occupancy">
+                    <div class="value"><strong>@occupancy%</strong><small>Occupied</small></div>
                 </div>
                 <div class="flex-grow-1">
-                    <div class="legend-row"><span class="swatch" style="background:var(--shms-c-green)"></span> Occupied <strong>312</strong></div>
-                    <div class="legend-row"><span class="swatch" style="background:#e4e9f2"></span> Available <strong>88</strong></div>
+                    <div class="legend-row"><span class="swatch" style="background:var(--shms-c-green)"></span> Beds taken <strong>@takenBeds</strong></div>
+                    <div class="legend-row"><span class="swatch" style="background:#e4e9f2"></span> Beds free <strong>@(totalBeds - takenBeds)</strong></div>
                     <hr class="my-2" />
-                    <div class="legend-row">Block A (Male) <strong>210</strong></div>
-                    <div class="legend-row">Block B (Female) <strong>190</strong></div>
+                    @if (!blocks.Any())
+                    {
+                        <div class="small text-muted">No rooms yet.</div>
+                    }
+                    @foreach (var b in blocks)
+                    {
+                        <div class="legend-row">@b.BlockName (@(b.Gender == "M" ? "Male" : "Female")) <strong>@b.Taken / @b.Beds</strong></div>
+                    }
                 </div>
             </div>
         </div>
