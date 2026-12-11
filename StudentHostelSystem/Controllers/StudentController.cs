@@ -310,6 +310,18 @@ public class StudentController(DB db, Helper hp, IWebHostEnvironment env) : Cont
             return RedirectToAction(nameof(Index));
         }
 
+        // Bills belong to room applications (Module 6). Deleting the application would also delete
+        // its bills and payments, so a student with any billing record is never deleted.
+        var bills = db.Bills.Where(b => b.Application.StudentId == id).ToList();
+        if (bills.Count > 0)
+        {
+            var unpaid = bills.Where(b => b.Status != "Paid").Sum(b => b.Amount + b.LateFine);
+            TempData["Info"] = unpaid > 0
+                ? $"Can't delete '{s.Name}': they still owe RM {unpaid:N2} in unpaid bills. Deactivate the account instead."
+                : $"Can't delete '{s.Name}': their {bills.Count} bill(s) and payment records must be kept for the revenue report. Deactivate the account instead.";
+            return RedirectToAction(nameof(Index));
+        }
+
         // Only finished history is left (Rejected / Cancelled / CheckedOut). These tables use
         // [DeleteBehavior(Restrict)], so remove the student's records first (the admin was warned).
         var apps = db.RoomApplications.Where(a => a.StudentId == id).ToList();
