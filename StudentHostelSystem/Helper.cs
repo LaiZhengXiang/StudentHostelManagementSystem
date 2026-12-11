@@ -160,6 +160,18 @@ public class Helper(IWebHostEnvironment en, IHttpContextAccessor ct, IConfigurat
             return "Photo size cannot exceed 1MB.";
         }
 
+        // The name and type can be faked (e.g. a text file renamed to .png), so make sure it really is a picture.
+        // Otherwise saving it later would crash the page.
+        try
+        {
+            using var stream = f.OpenReadStream();
+            Image.Identify(stream);
+        }
+        catch (Exception)
+        {
+            return "This file isn't a real JPG or PNG picture.";
+        }
+
         return "";
     }
 

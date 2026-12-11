@@ -400,6 +400,13 @@ public class VisitorController(
             return RedirectToAction("Manage");
         }
 
+        // The student may have checked out since they registered the visit
+        if (!LivesInHostel(req.StudentId))
+        {
+            TempData["Error"] = $"Can't approve: {req.Student.Name} no longer lives in the hostel. Reject this request instead.";
+            return RedirectToAction("Manage");
+        }
+
         req.Status = "Approved";
         db.SaveChanges();
 

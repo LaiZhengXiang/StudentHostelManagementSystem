@@ -238,6 +238,7 @@ public class FacilityController(
         }
 
         var statusChanged = facility.Status != vm.Status;
+        var cancelled = statusChanged && vm.Status == FacilityStatus.UnderMaintenance ? CancelUpcomingBookings(facility.Id) : 0;
         facility.Name = vm.Name.Trim();
         facility.Type = vm.Type;
         facility.Status = vm.Status;
@@ -263,7 +264,8 @@ public class FacilityController(
             });
         }
 
-        TempData["Info"] = $"Facility '{facility.Name}' updated.";
+        TempData["Info"] = $"Facility '{facility.Name}' updated."
+            + (cancelled > 0 ? $" {cancelled} upcoming booking(s) were cancelled because it is now Under Maintenance." : "");
         return RedirectToAction(nameof(Detail), new { id = facility.Id });
     }
 
@@ -293,6 +295,25 @@ public class FacilityController(
         return RedirectToAction(nameof(Edit), new { id = facilityId });
     }
 
+    // When a facility goes Under Maintenance, cancel the bookings that haven't happened yet.
+    // Otherwise they would turn into No-Shows later and give those students a strike for something they couldn't use.
+    private int CancelUpcomingBookings(int facilityId)
+    {
+        var now = DateTime.Now;
+        var today = DateOnly.FromDateTime(now);
+        var time = TimeOnly.FromDateTime(now);
+        var upcoming = db.FacilityBookings
+            .Where(b => b.TimeSlot.FacilityId == facilityId
+                && b.Status == BookingStatus.Booked
+                && (b.BookingDate > today || (b.BookingDate == today && b.TimeSlot.EndTime > time)))
+            .ToList();
+        foreach (var b in upcoming)
+        {
+            b.Status = BookingStatus.Cancelled;
+        }
+        return upcoming.Count;
+    }
+
     // POST: Facility/ToggleStatus/5
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -308,6 +329,7 @@ public class FacilityController(
         facility.Status = facility.Status == FacilityStatus.Available
             ? FacilityStatus.UnderMaintenance
             : FacilityStatus.Available;
+        var cancelled = facility.Status == FacilityStatus.UnderMaintenance ? CancelUpcomingBookings(facility.Id) : 0;
 
         await db.SaveChangesAsync();
 
@@ -317,7 +339,8 @@ public class FacilityController(
             date = DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd"),
         });
 
-        TempData["Info"] = $"'{facility.Name}' is now {facility.Status}.";
+        TempData["Info"] = $"'{facility.Name}' is now {facility.Status}."
+            + (cancelled > 0 ? $" {cancelled} upcoming booking(s) were cancelled." : "");
         if (Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
         return RedirectToAction(nameof(Index));
     }

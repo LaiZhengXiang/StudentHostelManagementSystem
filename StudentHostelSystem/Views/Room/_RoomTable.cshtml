@@ -5,6 +5,13 @@
     var unitStats = (Dictionary<string, SpaceStats>)ViewBag.UnitStats;
     var inOneUnit = scope?.Unit != null;
 
+    // Sorted by rent or free beds? Then rooms of one unit are no longer next to each other: show a plain list, no unit headings
+    var sortedFlat = !string.IsNullOrEmpty((string?)ViewBag.Sort);
+    var groups = sortedFlat
+        ? Model.Select(r => new[] { r }.GroupBy(x => x.UnitId).Single())
+        : Model.GroupBy(r => r.UnitId);
+    var showHeadings = !inOneUnit && !sortedFlat;
+
     // This page's address with its filters, so Add / Edit / Delete come back to the same list
     var here = Url.Action("Index", "Room") + Context.Request.QueryString;
     var appCount = (Dictionary<string, int>)ViewBag.AppCount;
@@ -46,10 +53,10 @@
             @* Rooms come sorted by ID, so rooms of the same unit are next to each other.
                GroupBy puts them under one heading row with the unit's summary.
                Inside one unit the card on top already says it, so no heading is needed. *@
-            @foreach (var group in Model.GroupBy(r => r.UnitId))
+            @foreach (var group in groups)
             {
                 var unit = group.First().Unit;
-                if (!inOneUnit)
+                if (showHeadings)
                 {
                 <tr class="group-row">
                     <td colspan="6">
@@ -74,7 +81,7 @@
                 var taken = bedsTaken.GetValueOrDefault(r.Id);
                 var apps = appCount.GetValueOrDefault(r.Id);
                 <tr>
-                    <td class="@(inOneUnit ? "" : "group-item")">
+                    <td class="@(showHeadings ? "group-item" : "")">
                         <div class="d-flex align-items-center gap-2">
                             @if (!string.IsNullOrEmpty(r.PhotoURL))
                             {
@@ -152,7 +159,7 @@
         @if (Model.PageCount > 1)
         {
             @Html.PagedListPager(Model,
-                page => Url.Action("Index", "Room", new { blockId = ViewBag.BlockId, unitId = ViewBag.UnitId, size = ViewBag.Size, status = ViewBag.Status, search = ViewBag.Search, pageSize = ViewBag.PageSize, page })!,
+                page => Url.Action("Index", "Room", new { blockId = ViewBag.BlockId, unitId = ViewBag.UnitId, size = ViewBag.Size, status = ViewBag.Status, search = ViewBag.Search, sort = ViewBag.Sort, pageSize = ViewBag.PageSize, page })!,
                 pagerOptions)
         }
     </div>

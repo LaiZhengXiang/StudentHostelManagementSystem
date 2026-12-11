@@ -108,6 +108,17 @@ public class BlockController(DB db) : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        // Changing Male <-> Female while students live in (or applied for) this block would put them in the wrong block
+        if (ModelState.IsValid(nameof(BlockVM.Gender)) && vm.Gender != b.Gender)
+        {
+            var students = db.RoomApplications.Count(a => a.Room.Unit.BlockId == b.Id && AppStatus.Active.Contains(a.Status));
+            if (students > 0)
+            {
+                ModelState.AddModelError(nameof(BlockVM.Gender),
+                    $"Can't change Male/Female: {students} student(s) live in or have applied for rooms in this block.");
+            }
+        }
+
         // The ID can't change (units and rooms use it), so only Name and Gender are saved
         if (ModelState.IsValid)
         {

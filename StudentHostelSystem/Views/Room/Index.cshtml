@@ -47,6 +47,12 @@
             <option value="Available" selected="@(ViewBag.Status == "Available")">Available</option>
             <option value="Maintenance" selected="@(ViewBag.Status == "Maintenance")">Under Maintenance</option>
         </select>
+        <select name="sort" class="form-select" aria-label="Sort rooms">
+            <option value="">Sort: Room ID</option>
+            <option value="rent" selected="@(ViewBag.Sort == "rent")">Rent: low to high</option>
+            <option value="rent_desc" selected="@(ViewBag.Sort == "rent_desc")">Rent: high to low</option>
+            <option value="free" selected="@(ViewBag.Sort == "free")">Most free beds</option>
+        </select>
         <a asp-action="Index" class="btn btn-light border btn-reset"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Reset</a>
     </form>
 
