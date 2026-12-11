@@ -1,0 +1,12 @@
+/* (no body font here: the site font is set once in site.css) */
+.w-35 {
+    width: 35%;
+}
+
+.w-40 {
+    width: 40%;
+}
+
+.table th a:hover {
+    text-decoration: underline !important;
+}

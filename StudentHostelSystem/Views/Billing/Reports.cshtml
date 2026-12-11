@@ -1,0 +1,131 @@
+﻿@model RevenueReportVM
+@using System.Text.Json
+@{
+    ViewData["Title"] = $"Admin | Revenue Reports ({Model.SelectedYear})";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <form method="get" class="d-flex align-items-center gap-2">
+        <label class="fw-semibold small">Select Year:</label>
+        <select name="year" class="form-select form-select-sm" style="width: 120px;" onchange="this.form.submit()">
+            @foreach (var y in Model.AvailableYears)
+            {
+                <option value="@y" selected="@(y == Model.SelectedYear)">@y</option>
+            }
+        </select>
+    </form>
+    <a class="btn btn-sm btn-outline-secondary" asp-action="AdminIndex">Back to Bills</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Total Collected (@Model.SelectedYear)</div>
+                <div class="fs-4 fw-bold text-success">RM @Model.TotalCollected.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Rent vs Late Fines</div>
+                <div class="fw-bold text-primary">RM @Model.TotalRentCollected.ToString("N2") / <span class="text-danger">RM @Model.TotalLateFineCollected.ToString("N2")</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Pending (Unpaid)</div>
+                <div class="fs-4 fw-bold text-warning">RM @Model.TotalPending.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Overdue Balance</div>
+                <div class="fs-4 fw-bold text-danger">RM @Model.TotalOverdue.ToString("N2")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3">Monthly Revenue Breakdown (Rent vs Late Fines)</h6>
+                <canvas id="monthlyRevenueChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3">Bill Status Distribution</h6>
+                <canvas id="billStatusChart" height="220"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="fw-bold mb-3">Collected Revenue by Hostel Block</h6>
+                <canvas id="blockRevenueChart" height="75"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+        const monthLabels = @Html.Raw(JsonSerializer.Serialize(Model.MonthLabels));
+        const rentData = @Html.Raw(JsonSerializer.Serialize(Model.MonthlyRentData));
+        const fineData = @Html.Raw(JsonSerializer.Serialize(Model.MonthlyFineData));
+        const blockLabels = @Html.Raw(JsonSerializer.Serialize(Model.BlockLabels));
+        const blockData = @Html.Raw(JsonSerializer.Serialize(Model.BlockRevenueData));
+
+        new Chart(document.getElementById('monthlyRevenueChart'), {
+            type: 'bar',
+            data: {
+                labels: monthLabels,
+                datasets: [
+                    { label: 'Rent (RM)', data: rentData, backgroundColor: 'rgba(13, 110, 253, 0.78)' },
+                    { label: 'Late Fine (RM)', data: fineData, backgroundColor: 'rgba(220, 53, 69, 0.78)' }
+                ]
+            },
+            options: {
+                responsive: true,
+                scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }
+            }
+        });
+
+        new Chart(document.getElementById('billStatusChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Paid', 'Unpaid', 'Overdue'],
+                datasets: [{
+                    data: [@Model.PaidCount, @Model.UnpaidCount, @Model.OverdueCount],
+                    backgroundColor: ['#198754', '#ffc107', '#dc3545']
+                }]
+            }
+        });
+
+        new Chart(document.getElementById('blockRevenueChart'), {
+            type: 'bar',
+            data: {
+                labels: blockLabels,
+                datasets: [{
+                    label: 'Collected Revenue (RM)',
+                    data: blockData,
+                    backgroundColor: 'rgba(25, 135, 84, 0.78)'
+                }]
+            },
+            options: { indexAxis: 'y', scales: { x: { beginAtZero: true } } }
+        });
+    </script>
+}
+

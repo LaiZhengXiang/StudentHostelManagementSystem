@@ -1,0 +1,25 @@
+﻿@model VisitRequestFormVM
+@{
+    ViewData["Title"] = "Register Visitor";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form method="post">
+                    <partial name="_VisitFormFields" model="Model" />
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-success">Submit Registration</button>
+                        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>initVisitorRows(@Model.MaxVisitorsPerDay);</script>
+}
+

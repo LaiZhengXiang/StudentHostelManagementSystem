@@ -67,6 +67,48 @@ namespace StudentHostelSystem.Migrations
                     b.ToTable("Announcements");
                 });
 
+            modelBuilder.Entity("StudentHostelSystem.Models.Bill", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<int>("ApplicationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("BillingMonth")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("nvarchar(7)");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("LateFine")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.ToTable("Bills");
+                });
+
             modelBuilder.Entity("StudentHostelSystem.Models.Block", b =>
                 {
                     b.Property<string>("Id")
@@ -215,6 +257,37 @@ namespace StudentHostelSystem.Migrations
                     b.HasIndex("FacilityId");
 
                     b.ToTable("FacilityPhotos");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Payment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<int>("BillId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayPalTransactionId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillId")
+                        .IsUnique();
+
+                    b.ToTable("Payments");
                 });
 
             modelBuilder.Entity("StudentHostelSystem.Models.Room", b =>
@@ -521,6 +594,74 @@ namespace StudentHostelSystem.Migrations
                     b.ToTable("UserTokens");
                 });
 
+            modelBuilder.Entity("StudentHostelSystem.Models.VisitRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<TimeOnly>("ArrivalTime")
+                        .HasColumnType("time");
+
+                    b.Property<DateTime?>("ArrivedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ContactPhone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("QRToken")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("VisitDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("VisitRequests");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Visitor", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("VisitRequestId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VisitRequestId");
+
+                    b.ToTable("Visitors");
+                });
+
             modelBuilder.Entity("StudentHostelSystem.Models.Admin", b =>
                 {
                     b.HasBaseType("StudentHostelSystem.Models.User");
@@ -576,6 +717,17 @@ namespace StudentHostelSystem.Migrations
                     b.Navigation("Admin");
                 });
 
+            modelBuilder.Entity("StudentHostelSystem.Models.Bill", b =>
+                {
+                    b.HasOne("StudentHostelSystem.Models.RoomApplication", "Application")
+                        .WithMany("Bills")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+                });
+
             modelBuilder.Entity("StudentHostelSystem.Models.ContractRenewal", b =>
                 {
                     b.HasOne("StudentHostelSystem.Models.RoomApplication", "Application")
@@ -615,6 +767,17 @@ namespace StudentHostelSystem.Migrations
                         .IsRequired();
 
                     b.Navigation("Facility");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Payment", b =>
+                {
+                    b.HasOne("StudentHostelSystem.Models.Bill", "Bill")
+                        .WithOne("Payment")
+                        .HasForeignKey("StudentHostelSystem.Models.Payment", "BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bill");
                 });
 
             modelBuilder.Entity("StudentHostelSystem.Models.Room", b =>
@@ -699,6 +862,33 @@ namespace StudentHostelSystem.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("StudentHostelSystem.Models.VisitRequest", b =>
+                {
+                    b.HasOne("StudentHostelSystem.Models.Student", "Student")
+                        .WithMany("VisitRequests")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Visitor", b =>
+                {
+                    b.HasOne("StudentHostelSystem.Models.VisitRequest", "VisitRequest")
+                        .WithMany("Visitors")
+                        .HasForeignKey("VisitRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("VisitRequest");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Bill", b =>
+                {
+                    b.Navigation("Payment");
+                });
+
             modelBuilder.Entity("StudentHostelSystem.Models.Block", b =>
                 {
                     b.Navigation("Units");
@@ -718,6 +908,8 @@ namespace StudentHostelSystem.Migrations
 
             modelBuilder.Entity("StudentHostelSystem.Models.RoomApplication", b =>
                 {
+                    b.Navigation("Bills");
+
                     b.Navigation("Renewals");
                 });
 
@@ -736,9 +928,19 @@ namespace StudentHostelSystem.Migrations
                     b.Navigation("Tokens");
                 });
 
+            modelBuilder.Entity("StudentHostelSystem.Models.VisitRequest", b =>
+                {
+                    b.Navigation("Visitors");
+                });
+
             modelBuilder.Entity("StudentHostelSystem.Models.Admin", b =>
                 {
                     b.Navigation("Announcements");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.Student", b =>
+                {
+                    b.Navigation("VisitRequests");
                 });
 #pragma warning restore 612, 618
         }

@@ -1,0 +1,88 @@
+﻿@model VisitRequest
+@{
+    ViewData["Title"] = $"Visitor Request #{Model.Id}";
+    string badge = Model.Status switch
+    {
+        "Approved" => "bg-primary",
+        "Arrived" => "bg-success",
+        "Pending" => "bg-warning text-dark",
+        "Expired" => "bg-secondary",
+        "Rejected" => "bg-danger",
+        _ => "bg-dark"
+    };
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Visit Details</h5>
+                    <span class="badge @badge fs-6 px-3 py-2">@Model.Status</span>
+                </div>
+
+                <table class="table table-bordered">
+                    <tr><th class="bg-light w-35">Student</th><td>@Model.Student.Name (@Model.Student.StudentNo)</td></tr>
+                    <tr><th class="bg-light">Visit Date</th><td>@Model.VisitDate.ToString("dd MMM yyyy")</td></tr>
+                    <tr><th class="bg-light">Expected Arrival</th><td>@Model.ArrivalTime.ToString("hh\\:mm tt")</td></tr>
+                    <tr><th class="bg-light">Contact Phone</th><td>@Model.ContactPhone</td></tr>
+                    <tr><th class="bg-light">Submitted At</th><td>@Model.CreatedAt.ToString("dd MMM yyyy, hh:mm tt")</td></tr>
+                    @if (Model.ArrivedAt.HasValue)
+                    {
+                        <tr><th class="bg-light">Arrived At</th><td class="text-success fw-bold">@Model.ArrivedAt.Value.ToString("dd MMM yyyy, hh:mm tt")</td></tr>
+                    }
+                </table>
+
+                <h6 class="fw-bold mt-4">Registered Visitors (@Model.Visitors.Count)</h6>
+                <ul class="list-group mb-4">
+                    @foreach (var vis in Model.Visitors)
+                    {
+                        <li class="list-group-item"><i class="bi bi-person me-2 text-primary"></i>@vis.Name</li>
+                    }
+                </ul>
+
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-secondary"
+                       asp-action="@(User.IsInRole("Admin") ? "Manage" : "Index")">Back</a>
+                    @if (User.IsInRole("Student") && Model.Status == "Pending")
+                    {
+                        <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Id">Edit Request</a>
+                    }
+                    @if (User.IsInRole("Student") && (Model.Status == "Pending" || Model.Status == "Approved"))
+                    {
+                        <form method="post" asp-action="Cancel" asp-route-id="@Model.Id"
+                              onsubmit="return confirm('Cancel this visitor request?');">
+                            <button type="submit" class="btn btn-outline-danger">Cancel Request</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4 text-center d-flex flex-column justify-content-center align-items-center">
+                <h5 class="fw-bold mb-2">QR Code Visitor Pass</h5>
+                @if (Model.Status == "Approved" || Model.Status == "Arrived")
+                {
+                    <p class="text-muted small mb-3">
+                        Present this QR code at the hostel entrance guardhouse for verification.
+                    </p>
+                    <img src="@Url.Action("QrImage", new { id = Model.Id })"
+                         alt="QR Code Pass" class="img-thumbnail p-2 mb-3" style="width: 220px; height: 220px;" />
+                    <div class="small text-muted">Pass Token:</div>
+                    <code class="fs-6 fw-bold">@Model.QRToken</code>
+                }
+                else
+                {
+                    <div class="text-muted py-4">
+                        <i class="bi bi-qr-code fs-1 d-block mb-2"></i>
+                        QR Pass will be activated and emailed once Admin approves this request.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+

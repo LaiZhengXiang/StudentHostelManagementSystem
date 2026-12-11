@@ -1,0 +1,70 @@
+﻿@model Bill
+@{
+    ViewData["Title"] = $"Bill #{Model.Id} ({Model.BillingMonth})";
+    decimal total = Model.Amount + Model.LateFine;
+    string badge = Model.Status switch
+    {
+        "Paid" => "bg-success",
+        "Overdue" => "bg-danger",
+        _ => "bg-warning text-dark"
+    };
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="fw-bold mb-1">Monthly Hostel Rent Statement</h5>
+                <div class="text-muted small">Issued on @Model.IssuedAt.ToString("dd MMM yyyy, hh:mm tt")</div>
+            </div>
+            <span class="badge @badge fs-6 px-3 py-2">@Model.Status</span>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded">
+                    <div class="small text-muted fw-semibold mb-1">STUDENT &amp; ROOM</div>
+                    <div><strong>Name:</strong> @Model.Application.Student.Name (@Model.Application.Student.StudentNo)</div>
+                    <div><strong>Room:</strong> @Model.Application.Room.Unit.Block.Name &mdash; @Model.Application.Room.Id</div>
+                    <div><strong>Contract:</strong> @Model.Application.StartDate.ToString("dd MMM yyyy") to @Model.Application.EndDate.ToString("dd MMM yyyy")</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded">
+                    <div class="small text-muted fw-semibold mb-1">BILLING SUMMARY</div>
+                    <div><strong>Billing Month:</strong> @Model.BillingMonth</div>
+                    <div><strong>Due Date:</strong> @Model.DueDate.ToString("dd MMM yyyy")</div>
+                    <div><strong>Base Rent:</strong> RM @Model.Amount.ToString("N2")</div>
+                    <div><strong>Late Fine:</strong> <span class="@(Model.LateFine > 0 ? "text-danger fw-bold" : "")">RM @Model.LateFine.ToString("N2")</span></div>
+                    <div class="mt-1 fs-5 fw-bold text-primary">Total: RM @total.ToString("N2")</div>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Payment != null)
+        {
+            <div class="alert alert-success">
+                <div class="fw-bold mb-1"><i class="bi bi-check-circle-fill me-1"></i>Payment Completed</div>
+                <div>Paid Amount: <strong>RM @Model.Payment.Amount.ToString("N2")</strong> on @Model.Payment.PaidAt.ToString("dd MMM yyyy, hh:mm tt")</div>
+                <div>PayPal Transaction ID: <code>@Model.Payment.PayPalTransactionId</code></div>
+            </div>
+        }
+
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" asp-action="Index">Back to My Bills</a>
+            @if (Model.Status != "Paid")
+            {
+                <a class="btn btn-primary" asp-action="Pay" asp-route-id="@Model.Id">
+                    <i class="bi bi-paypal me-1"></i>Proceed to PayPal Payment
+                </a>
+            }
+            else if (Model.Payment != null)
+            {
+                <a class="btn btn-success" asp-action="DownloadReceipt" asp-route-id="@Model.Payment.Id">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF E-Receipt
+                </a>
+            }
+        </div>
+    </div>
+</div>
+

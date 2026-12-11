@@ -1,0 +1,123 @@
+﻿@model ScanQrVM
+@{
+    ViewData["Title"] = "Admin | QR Entrance Scanner";
+    var todayApproved = ViewBag.TodayApproved as List<VisitRequest> ?? [];
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-2"><i class="bi bi-camera-video me-2 text-primary"></i>Live Webcam QR Scanner</h5>
+                <p class="text-muted small mb-3">Point a visitor's QR Pass at your webcam, or enter/paste the token manually below.</p>
+                <div id="qr-reader" class="border rounded bg-light mb-3" style="min-height: 240px;"></div>
+                <div class="d-flex gap-2 mb-4">
+                    <button type="button" id="startCamBtn" class="btn btn-sm btn-outline-primary">Start Camera</button>
+                    <button type="button" id="stopCamBtn" class="btn btn-sm btn-outline-secondary">Stop Camera</button>
+                </div>
+
+                <form id="scanForm" method="post">
+                    <div class="mb-3">
+                        <label asp-for="QRToken" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <input asp-for="QRToken" id="qrTokenInput" class="form-control" placeholder="e.g. DEMO-PASS-TODAY-001" autofocus />
+                            <button type="submit" class="btn btn-success">Verify &amp; Check In</button>
+                        </div>
+                        <span asp-validation-for="QRToken" class="text-danger small"></span>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        @if (!string.IsNullOrEmpty(Model.ScanMessage))
+        {
+            <div class="alert @(Model.ScanSuccess ? "alert-success" : "alert-danger") shadow-sm">
+                <h6 class="fw-bold mb-1">
+                    <i class="bi @(Model.ScanSuccess ? "bi-check-circle-fill" : "bi-x-circle-fill") me-1"></i>
+                    @(Model.ScanSuccess ? "CHECK-IN APPROVED" : "CHECK-IN REJECTED")
+                </h6>
+                <div>@Model.ScanMessage</div>
+            </div>
+        }
+
+        @if (Model.VerifiedRequest != null)
+        {
+            var r = Model.VerifiedRequest;
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="fw-bold mb-2">Pass Details (#@r.Id)</h6>
+                    <div><strong>Host Student:</strong> @r.Student.Name (@r.Student.StudentNo)</div>
+                    <div><strong>Visit Date:</strong> @r.VisitDate.ToString("dd MMM yyyy") @r.ArrivalTime.ToString("hh\\:mm tt")</div>
+                    <div><strong>Status:</strong> <span class="badge bg-dark">@r.Status</span></div>
+                    <div class="mt-2"><strong>Visitors:</strong> @string.Join(", ", r.Visitors.Select(v => v.Name))</div>
+                </div>
+            </div>
+        }
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h6 class="fw-bold mb-2">Today's Approved Passes Ready for Check-In (@todayApproved.Count)</h6>
+                @if (!todayApproved.Any())
+                {
+                    <div class="text-muted small">No pending approved passes remaining for today.</div>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var item in todayApproved)
+                        {
+                            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-semibold">@item.Student.Name &mdash; <code>@item.QRToken</code></div>
+                                    <div class="small text-muted">
+                                        @item.ArrivalTime.ToString("hh\\:mm tt") &middot; @string.Join(", ", item.Visitors.Select(v => v.Name))
+                                    </div>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-success quick-fill-token" data-token="@item.QRToken">
+                                    Use Token
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script>
+        document.querySelectorAll('.quick-fill-token').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.getElementById('qrTokenInput').value = btn.dataset.token;
+            });
+        });
+
+        let scanner = null;
+        document.getElementById('startCamBtn').addEventListener('click', async () => {
+            if (!window.Html5Qrcode) return;
+            scanner = new Html5Qrcode('qr-reader');
+            try {
+                await scanner.start(
+                    { facingMode: 'environment' },
+                    { fps: 10, qrbox: { width: 200, height: 200 } },
+                    decodedText => {
+                        document.getElementById('qrTokenInput').value = decodedText;
+                        scanner.stop().catch(() => {});
+                        document.getElementById('scanForm').submit();
+                    }
+                );
+            } catch (e) {
+                alert('Unable to start webcam: ' + e);
+            }
+        });
+
+        document.getElementById('stopCamBtn').addEventListener('click', () => {
+            if (scanner) scanner.stop().catch(() => {});
+        });
+    </script>
+}
+

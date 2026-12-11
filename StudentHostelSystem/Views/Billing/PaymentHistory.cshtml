@@ -1,0 +1,22 @@
+﻿@model IPagedList<Payment>
+@{
+    ViewData["Title"] = "Payment History";
+    string month = ViewBag.Month ?? "";
+    decimal totalPaid = ViewBag.TotalPaid ?? 0m;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form data-ajax="true" data-ajax-update="#target" class="d-flex gap-2 align-items-center">
+        <input type="month" name="month" value="@month" class="form-control form-control-sm" />
+        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+        <a asp-action="PaymentHistory" class="btn btn-sm btn-outline-secondary">Reset</a>
+    </form>
+    <div class="fw-semibold">
+        Total Paid to Date: <span class="text-success">RM @totalPaid.ToString("N2")</span>
+    </div>
+</div>
+
+<div id="target">
+    <partial name="_StudentPaymentList" model="Model" />
+</div>
+

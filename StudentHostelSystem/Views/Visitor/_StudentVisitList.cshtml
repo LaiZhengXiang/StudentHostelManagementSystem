@@ -1,0 +1,81 @@
+﻿@model IPagedList<VisitRequest>
+@{
+    string status = ViewBag.Status ?? "All";
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Request #</th>
+                    <th>Visit Date</th>
+                    <th>Arrival Time</th>
+                    <th>Visitors</th>
+                    <th>Contact Phone</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No visitor requests found.</td></tr>
+                }
+                @foreach (var v in Model)
+                {
+                    string badge = v.Status switch
+                    {
+                        "Approved" => "bg-primary",
+                        "Arrived" => "bg-success",
+                        "Pending" => "bg-warning text-dark",
+                        "Expired" => "bg-secondary",
+                        "Rejected" => "bg-danger",
+                        _ => "bg-dark"
+                    };
+                    <tr>
+                        <td>#@v.Id</td>
+                        <td class="fw-semibold">@v.VisitDate.ToString("dd MMM yyyy")</td>
+                        <td>@v.ArrivalTime.ToString("hh\\:mm tt")</td>
+                        <td>
+                            <span class="badge bg-light text-dark border me-1">@v.Visitors.Count</span>
+                            @string.Join(", ", v.Visitors.Select(x => x.Name))
+                        </td>
+                        <td>@v.ContactPhone</td>
+                        <td><span class="badge @badge">@v.Status</span></td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Detail" asp-route-id="@v.Id">
+                                    @(v.Status == "Approved" ? "QR Pass" : "Detail")
+                                </a>
+                                @if (v.Status == "Pending")
+                                {
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@v.Id">Edit</a>
+                                }
+                                @if (v.Status == "Pending" || v.Status == "Approved")
+                                {
+                                    <form method="post" asp-action="Cancel" asp-route-id="@v.Id"
+                                          onsubmit="return confirm('Cancel visitor request #@v.Id?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                    </form>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.PageCount > 1)
+{
+    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+    options.UlElementClasses = ["pagination", "pagination-sm", "mt-3"];
+    options.LiElementClasses = ["page-item"];
+    options.PageClasses = ["page-link"];
+    var ajaxOptions = new AjaxOptions { HttpMethod = "get", UpdateTargetId = "target" };
+    @Html.PagedListPager(Model, p => Url.Action("Index", new { status, page = p })!,
+        PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions))
+}
+

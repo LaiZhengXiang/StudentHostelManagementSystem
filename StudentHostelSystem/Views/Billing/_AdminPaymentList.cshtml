@@ -1,0 +1,91 @@
+﻿@model IPagedList<Payment>
+@{
+    string search = ViewBag.Search ?? "";
+    string month = ViewBag.Month ?? "";
+    string from = ViewBag.From ?? "";
+    string to = ViewBag.To ?? "";
+    string sort = ViewBag.Sort ?? "";
+    string dir = ViewBag.Dir ?? "";
+    decimal filteredTotal = ViewBag.FilteredTotal ?? 0m;
+
+    string NextDir(string col) => sort == col && dir != "des" ? "des" : "asc";
+    string Arrow(string col) => sort == col ? (dir == "des" ? " â–¼" : " â–²") : "";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+    <span>Showing @Model.Count of @Model.TotalItemCount record(s)</span>
+    <span>Filtered Total Collected: <strong class="text-success">RM @filteredTotal.ToString("N2")</strong></span>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Receipt #</th>
+                    <th>
+                        <a data-ajax="true" data-ajax-update="#target"
+                           href="@Url.Action("PaymentRecords", new { search, month, from, to, sort = "Student", dir = NextDir("Student") })"
+                           class="text-decoration-none text-dark">Student@(Arrow("Student"))</a>
+                    </th>
+                    <th>Room</th>
+                    <th>
+                        <a data-ajax="true" data-ajax-update="#target"
+                           href="@Url.Action("PaymentRecords", new { search, month, from, to, sort = "Month", dir = NextDir("Month") })"
+                           class="text-decoration-none text-dark">Month@(Arrow("Month"))</a>
+                    </th>
+                    <th>
+                        <a data-ajax="true" data-ajax-update="#target"
+                           href="@Url.Action("PaymentRecords", new { search, month, from, to, sort = "Amount", dir = NextDir("Amount") })"
+                           class="text-decoration-none text-dark">Amount@(Arrow("Amount"))</a>
+                    </th>
+                    <th>
+                        <a data-ajax="true" data-ajax-update="#target"
+                           href="@Url.Action("PaymentRecords", new { search, month, from, to, sort = "PaidAt", dir = NextDir("PaidAt") })"
+                           class="text-decoration-none text-dark">Paid At@(Arrow("PaidAt"))</a>
+                    </th>
+                    <th>PayPal Transaction ID</th>
+                    <th class="text-end">PDF</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">No payment records found.</td></tr>
+                }
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">#@p.Id.ToString("D6")</td>
+                        <td>
+                            <div class="fw-semibold">@p.Bill.Application.Student.Name</div>
+                            <div class="small text-muted">@p.Bill.Application.Student.StudentNo</div>
+                        </td>
+                        <td>@p.Bill.Application.RoomId</td>
+                        <td>@p.Bill.BillingMonth</td>
+                        <td class="fw-bold text-success">RM @p.Amount.ToString("N2")</td>
+                        <td>@p.PaidAt.ToString("dd MMM yyyy, hh:mm tt")</td>
+                        <td><code>@p.PayPalTransactionId</code></td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-outline-success" asp-action="DownloadReceipt" asp-route-id="@p.Id">
+                                <i class="bi bi-file-earmark-pdf"></i>
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.PageCount > 1)
+{
+    var options = PagedListRenderOptions.ClassicPlusFirstAndLast;
+    options.UlElementClasses = ["pagination", "pagination-sm", "mt-3"];
+    options.LiElementClasses = ["page-item"];
+    options.PageClasses = ["page-link"];
+    var ajaxOptions = new AjaxOptions { HttpMethod = "get", UpdateTargetId = "target", LoadingElementId = "loader" };
+    @Html.PagedListPager(Model, p => Url.Action("PaymentRecords", new { search, month, from, to, sort, dir, page = p })!,
+        PagedListRenderOptions.EnableUnobtrusiveAjaxReplacing(options, ajaxOptions))
+}
+
