@@ -137,7 +137,8 @@ public class Announcement
 {
     public int Id { get; set; }
 
-    public int AdminId { get; set; }
+    // Empty when the admin who posted it has been deleted (shown as "Deleted admin")
+    public int? AdminId { get; set; }
 
     [MaxLength(120)]
     public string Title { get; set; } = "";
@@ -157,9 +158,9 @@ public class Announcement
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 
     [ForeignKey(nameof(AdminId))]
-    // Restrict = an admin who still has announcements cannot be deleted
-    [DeleteBehavior(DeleteBehavior.Restrict)]
-    public Admin Admin { get; set; } = null!;
+    // SetNull = deleting the admin keeps their announcements, with AdminId set to empty
+    [DeleteBehavior(DeleteBehavior.SetNull)]
+    public Admin? Admin { get; set; }
 }
 
 // =====================================================================

@@ -53,6 +53,13 @@ public class AdminController(DB db, Helper hp) : Controller
             model = sorted.ToPagedList(model.PageCount, 10);
         }
 
+        // Announcement count per admin on this page, used in the Delete warning
+        var pageIds = model.Select(a => a.Id).ToList();
+        ViewBag.AnnouncementCounts = db.Announcements
+            .Where(n => n.AdminId != null && pageIds.Contains(n.AdminId.Value))
+            .GroupBy(n => n.AdminId!.Value)
+            .ToDictionary(g => g.Key, g => g.Count());
+
         if (Request.IsAjax())
         {
             return PartialView("_AdminTable", model);
@@ -147,6 +154,7 @@ public class AdminController(DB db, Helper hp) : Controller
             IsEmailVerified = a.IsEmailVerified,
             IsActive = a.IsActive,
             PhotoURL = a.PhotoURL,
+            LockoutEnd = a.LockoutEnd,
         };
 
         return View(vm);
@@ -190,12 +198,6 @@ public class AdminController(DB db, Helper hp) : Controller
             a.IsEmailVerified = vm.IsEmailVerified;
             a.IsActive = vm.IsActive;
 
-            if (vm.ClearLockout)
-            {
-                a.FailedLoginCount = 0;
-                a.LockoutEnd = null;
-            }
-
             if (!string.IsNullOrWhiteSpace(vm.NewPassword))
             {
                 a.PasswordHash = hp.HashPassword(vm.NewPassword);
@@ -215,7 +217,24 @@ public class AdminController(DB db, Helper hp) : Controller
 
         vm.Email = a.Email;
         vm.PhotoURL = a.PhotoURL;
+        vm.LockoutEnd = a.LockoutEnd;
         return View(vm);
+    }
+
+    // POST: Admin/Unlock/5
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Unlock(int id, string? returnUrl)
+    {
+        var a = db.Admins.Find(id);
+        if (a != null)
+        {
+            a.FailedLoginCount = 0;
+            a.LockoutEnd = null;
+            db.SaveChanges();
+            TempData["Info"] = $"Admin '{a.Name}' login lockout cleared.";
+        }
+        return Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction(nameof(Index));
     }
 
     // POST: Admin/ToggleStatus/5
@@ -253,16 +272,16 @@ public class AdminController(DB db, Helper hp) : Controller
         var a = db.Admins.Find(id);
         if (a != null)
         {
-            if (db.Announcements.Any(ann => ann.AdminId == a.Id))
-            {
-                TempData["Info"] = $"Cannot delete '{a.Name}' because they have published announcements. Deactivate the account instead.";
-                return RedirectToAction(nameof(Index));
-            }
+            // Their announcements stay: AdminId is set to empty (DeleteBehavior.SetNull),
+            // and they show "Posted by: Deleted admin". The admin was warned with the count.
+            var posts = db.Announcements.Count(ann => ann.AdminId == a.Id);
 
             hp.DeletePhoto(a.PhotoURL, "photos");
             db.Admins.Remove(a);
             db.SaveChanges();
-            TempData["Info"] = $"Admin '{a.Name}' deleted.";
+            TempData["Info"] = posts == 0
+                ? $"Admin '{a.Name}' deleted."
+                : $"Admin '{a.Name}' deleted. Their {posts} announcement(s) now show 'Deleted admin'.";
         }
         return RedirectToAction(nameof(Index));
     }

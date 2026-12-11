@@ -11,6 +11,16 @@
                 <a asp-action="Index" class="link"><i class="bi bi-arrow-left me-1"></i>Back to List</a>
             </div>
 
+            @if (Model.LockoutEnd.HasValue && Model.LockoutEnd.Value > DateTime.Now)
+            {
+                <div class="alert alert-warning d-flex align-items-center justify-content-between gap-2 py-2 small">
+                    <span><i class="bi bi-lock-fill me-1"></i>Login locked until @Model.LockoutEnd.Value.ToString("h:mm tt") (too many wrong passwords).</span>
+                    <form method="post" asp-action="Unlock" asp-route-id="@Model.Id" asp-route-returnUrl="@Url.Action("Edit", new { id = Model.Id })" class="m-0">
+                        <button type="submit" class="btn btn-sm btn-warning"><i class="bi bi-unlock me-1"></i>Unlock Now</button>
+                    </form>
+                </div>
+            }
+
             <form method="post" asp-action="Edit" enctype="multipart/form-data" data-live-validate>
                 <input asp-for="Id" type="hidden" />
                 <input asp-for="Email" type="hidden" />
@@ -86,10 +96,6 @@
                         <input asp-for="IsActive" class="form-check-input" />
                         <label asp-for="IsActive" class="form-check-label"></label>
                         <span asp-validation-for="IsActive" class="text-danger small d-block"></span>
-                    </div>
-                    <div class="form-check">
-                        <input asp-for="ClearLockout" class="form-check-input" />
-                        <label asp-for="ClearLockout" class="form-check-label"></label>
                     </div>
                 </div>
 

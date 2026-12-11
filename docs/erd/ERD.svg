@@ -2,7 +2,7 @@
 <rect width="100%" height="100%" fill="#ffffff"/>
 <line x1="257" y1="151" x2="465" y2="151" stroke="#444" stroke-width="2"/>
 <text x="287.0" y="170.0" font-size="19" text-anchor="middle">*</text>
-<text x="435.0" y="144.0" font-size="19" text-anchor="middle">1</text>
+<text x="445.0" y="144.0" font-size="19" text-anchor="middle">0..1</text>
 <line x1="747" y1="151" x2="919.0" y2="151.0" stroke="#444" stroke-width="2"/>
 <polygon points="945.0,151.0 919.0,140.0 919.0,162.0" fill="#ffffff" stroke="#444" stroke-width="2"/>
 <line x1="735" y1="430" x2="922.6" y2="320.1" stroke="#444" stroke-width="2"/>
@@ -57,7 +57,7 @@
 <line x1="25" y1="94" x2="257" y2="94" stroke="#444" stroke-width="2"/>
 <text x="141.0" y="76" font-size="27" font-weight="bold" text-anchor="middle">Announcement</text>
 <text x="37" y="116" font-size="19" text-anchor="start">Id : int <tspan font-weight="bold">[PK]</tspan></text>
-<text x="37" y="137" font-size="19" text-anchor="start">AdminId : int <tspan font-weight="bold">[FK]</tspan></text>
+<text x="37" y="137" font-size="19" text-anchor="start">AdminId : int? <tspan font-weight="bold">[FK]</tspan></text>
 <text x="37" y="158" font-size="19" text-anchor="start">Title : string</text>
 <text x="37" y="179" font-size="19" text-anchor="start">Content : string</text>
 <text x="37" y="200" font-size="19" text-anchor="start">Category : string</text>

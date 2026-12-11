@@ -30,7 +30,7 @@ namespace StudentHostelSystem.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("AdminId")
+                    b.Property<int?>("AdminId")
                         .HasColumnType("int");
 
                     b.Property<string>("Category")
@@ -571,8 +571,7 @@ namespace StudentHostelSystem.Migrations
                     b.HasOne("StudentHostelSystem.Models.Admin", "Admin")
                         .WithMany("Announcements")
                         .HasForeignKey("AdminId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Admin");
                 });
@@ -712,11 +711,6 @@ namespace StudentHostelSystem.Migrations
                     b.Navigation("TimeSlots");
                 });
 
-            modelBuilder.Entity("StudentHostelSystem.Models.TimeSlot", b =>
-                {
-                    b.Navigation("Bookings");
-                });
-
             modelBuilder.Entity("StudentHostelSystem.Models.Room", b =>
                 {
                     b.Navigation("Applications");
@@ -725,6 +719,11 @@ namespace StudentHostelSystem.Migrations
             modelBuilder.Entity("StudentHostelSystem.Models.RoomApplication", b =>
                 {
                     b.Navigation("Renewals");
+                });
+
+            modelBuilder.Entity("StudentHostelSystem.Models.TimeSlot", b =>
+                {
+                    b.Navigation("Bookings");
                 });
 
             modelBuilder.Entity("StudentHostelSystem.Models.Unit", b =>

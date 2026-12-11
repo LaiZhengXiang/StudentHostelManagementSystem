@@ -128,7 +128,7 @@ static void SeedDatabase(WebApplication app)
         db.Students.Add(new Student
         {
             Email = "student@shms.edu.my",
-            StudentNo = "26PMR15715",
+            StudentNo = "26PMR10001",
             Name = "Demo Student",
             Gender = "M",
             Phone = "+60 11-22334455",
