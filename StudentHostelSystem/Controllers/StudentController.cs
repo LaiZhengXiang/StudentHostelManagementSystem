@@ -6,7 +6,7 @@ using X.PagedList.Extensions;
 namespace StudentHostelSystem.Controllers;
 
 [Authorize(Roles = "Admin")]
-public class StudentController(DB db, Helper hp) : Controller
+public class StudentController(DB db, Helper hp, IWebHostEnvironment env) : Controller
 {
     // GET: Student/Index
     public IActionResult Index(string? search, string? gender, string? status, string? sort, string? dir, int page = 1)
@@ -61,6 +61,17 @@ public class StudentController(DB db, Helper hp) : Controller
         {
             model = sorted.ToPagedList(model.PageCount, 10);
         }
+
+        // Facility booking and room application counts per student on this page, used in the Delete warning
+        var pageIds = model.Select(s => s.Id).ToList();
+        ViewBag.BookingCounts = db.FacilityBookings
+            .Where(b => pageIds.Contains(b.StudentId))
+            .GroupBy(b => b.StudentId)
+            .ToDictionary(g => g.Key, g => g.Count());
+        ViewBag.AppCounts = db.RoomApplications
+            .Where(a => pageIds.Contains(a.StudentId))
+            .GroupBy(a => a.StudentId)
+            .ToDictionary(g => g.Key, g => g.Count());
 
         if (Request.IsAjax())
         {
@@ -175,6 +186,7 @@ public class StudentController(DB db, Helper hp) : Controller
             NoShowCount = s.NoShowCount,
             BookingBannedUntil = s.BookingBannedUntil,
             PhotoURL = s.PhotoURL,
+            LockoutEnd = s.LockoutEnd,
         };
 
         return View(vm);
@@ -209,18 +221,12 @@ public class StudentController(DB db, Helper hp) : Controller
         {
             s.StudentNo = sno;
             s.Name = vm.Name.Trim();
-            s.Gender = vm.Gender;
+            // Gender is fixed after the account is created (block gender rules depend on it)
             s.GraduationDate = vm.GraduationDate;
             s.Phone = hp.FormatPhone(vm.PhoneCountry, vm.PhoneNumber);
             s.IsEmailVerified = vm.IsEmailVerified;
             s.IsActive = vm.IsActive;
             s.BookingBannedUntil = vm.BookingBannedUntil;
-
-            if (vm.ClearLockout)
-            {
-                s.FailedLoginCount = 0;
-                s.LockoutEnd = null;
-            }
 
             if (!string.IsNullOrWhiteSpace(vm.NewPassword))
             {
@@ -240,8 +246,10 @@ public class StudentController(DB db, Helper hp) : Controller
         }
 
         vm.Email = s.Email;
+        vm.Gender = s.Gender;
         vm.PhotoURL = s.PhotoURL;
         vm.NoShowCount = s.NoShowCount;
+        vm.LockoutEnd = s.LockoutEnd;
         return View(vm);
     }
 
@@ -263,7 +271,7 @@ public class StudentController(DB db, Helper hp) : Controller
     // POST: Student/Unlock/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Unlock(int id)
+    public IActionResult Unlock(int id, string? returnUrl)
     {
         var s = db.Students.Find(id);
         if (s != null)
@@ -273,7 +281,7 @@ public class StudentController(DB db, Helper hp) : Controller
             db.SaveChanges();
             TempData["Info"] = $"Student '{s.Name}' login lockout cleared.";
         }
-        return RedirectToAction(nameof(Index));
+        return Url.IsLocalUrl(returnUrl) ? Redirect(returnUrl) : RedirectToAction(nameof(Index));
     }
 
     // POST: Student/Delete/5
@@ -282,22 +290,54 @@ public class StudentController(DB db, Helper hp) : Controller
     public IActionResult Delete(int id)
     {
         var s = db.Students.Find(id);
-
-        // Added by Lai Zheng Xiang (Module 5): RoomApplication uses [DeleteBehavior(Restrict)],
-        // so a student with room applications can't be deleted. Deactivate them instead.
-        if (s != null && db.RoomApplications.Any(a => a.StudentId == id))
+        if (s == null)
         {
-            TempData["Info"] = $"Can't delete '{s.Name}': they have room application records. Deactivate the account instead.";
+            TempData["Info"] = "Student not found.";
             return RedirectToAction(nameof(Index));
         }
 
-        if (s != null)
+        // Added by Lai Zheng Xiang (Module 5): a student can only be deleted once their hostel
+        // stay is finished. While an application is pending or holds a bed, refuse and say why.
+        var open = db.RoomApplications.FirstOrDefault(a => a.StudentId == id && AppStatus.Active.Contains(a.Status));
+        if (open != null)
         {
-            hp.DeletePhoto(s.PhotoURL, "photos");
-            db.Students.Remove(s);
-            db.SaveChanges();
-            TempData["Info"] = $"Student '{s.Name}' deleted.";
+            TempData["Info"] = open.Status switch
+            {
+                AppStatus.Pending => $"Can't delete '{s.Name}': they have a pending application for room {open.RoomId}. Reject it first, then delete.",
+                AppStatus.CheckedIn or AppStatus.CheckOutRequested => $"Can't delete '{s.Name}': they are living in room {open.RoomId}. Check them out first, then delete.",
+                _ => $"Can't delete '{s.Name}': they have an approved place in room {open.RoomId}. Their application must be cancelled first, then delete.",
+            };
+            return RedirectToAction(nameof(Index));
         }
+
+        // Only finished history is left (Rejected / Cancelled / CheckedOut). These tables use
+        // [DeleteBehavior(Restrict)], so remove the student's records first (the admin was warned).
+        var apps = db.RoomApplications.Where(a => a.StudentId == id).ToList();
+        var appIds = apps.Select(a => a.Id).ToList();
+        db.ContractRenewals.RemoveRange(db.ContractRenewals.Where(r => appIds.Contains(r.ApplicationId)));
+        db.RoomSwaps.RemoveRange(db.RoomSwaps.Where(w => w.RequesterId == id || w.TargetStudentId == id));
+        db.RoomApplications.RemoveRange(apps);
+
+        var bookings = db.FacilityBookings.Where(b => b.StudentId == id).ToList();
+        db.FacilityBookings.RemoveRange(bookings);
+
+        db.Students.Remove(s);
+        db.SaveChanges();
+
+        // Delete their files only after the database delete worked
+        hp.DeletePhoto(s.PhotoURL, "photos");
+        foreach (var a in apps.Where(a => !string.IsNullOrEmpty(a.SignatureURL)))
+        {
+            var file = Path.Combine(env.ContentRootPath, "App_Data", "signatures", Path.GetFileName(a.SignatureURL!));
+            if (System.IO.File.Exists(file)) System.IO.File.Delete(file);
+        }
+
+        var extra = new List<string>();
+        if (apps.Count > 0) extra.Add($"{apps.Count} old room application(s)");
+        if (bookings.Count > 0) extra.Add($"{bookings.Count} facility booking(s)");
+        TempData["Info"] = extra.Count == 0
+            ? $"Student '{s.Name}' deleted."
+            : $"Student '{s.Name}' deleted, with their {string.Join(" and ", extra)}.";
         return RedirectToAction(nameof(Index));
     }
 }

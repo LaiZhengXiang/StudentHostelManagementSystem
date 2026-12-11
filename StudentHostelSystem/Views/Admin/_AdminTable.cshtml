@@ -3,6 +3,7 @@
     string SortDir(string col) => ViewBag.Sort == col && ViewBag.Dir == "asc" ? "des" : "asc";
     string SortIcon(string col) => ViewBag.Sort != col ? "" : ViewBag.Dir == "asc" ? " ↑" : " ↓";
     var currentUserId = User.GetUserId();
+    var annCounts = ViewBag.AnnouncementCounts as Dictionary<int, int> ?? new();
     var now = DateTime.Now;
 
     var pagerOptions = new PagedListRenderOptions
@@ -104,8 +105,20 @@
                         <a asp-action="Edit" asp-route-id="@a.Id" class="btn btn-sm btn-outline-primary" title="Edit">
                             <i class="bi bi-pencil"></i>
                         </a>
+                        @if (isLocked)
+                        {
+                            <form method="post" asp-action="Unlock" asp-route-id="@a.Id" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-info" title="Unlock Login">
+                                    <i class="bi bi-unlock"></i>
+                                </button>
+                            </form>
+                        }
                         @if (!isSelf)
                         {
+                            var posts = annCounts.GetValueOrDefault(a.Id);
+                            var deleteMsg = posts == 0
+                                ? $"Delete admin {a.Name}? This cannot be undone."
+                                : $"Admin {a.Name} has posted {posts} announcement(s). They will stay, shown as 'Posted by: Deleted admin'.\n\nDelete this admin? This cannot be undone.";
                             <form method="post" asp-action="ToggleStatus" asp-route-id="@a.Id" class="d-inline">
                                 <button type="submit" class="btn btn-sm @(a.IsActive ? "btn-outline-warning" : "btn-outline-success")"
                                         title="@(a.IsActive ? "Deactivate" : "Activate")">
@@ -113,7 +126,7 @@
                                 </button>
                             </form>
                             <form method="post" asp-action="Delete" asp-route-id="@a.Id" class="d-inline"
-                                  onsubmit="return confirm('Delete admin @a.Name? This cannot be undone.');">
+                                  data-confirm="@deleteMsg" onsubmit="return confirm(this.dataset.confirm);">
                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
                                     <i class="bi bi-trash"></i>
                                 </button>

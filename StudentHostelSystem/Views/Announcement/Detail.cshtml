@@ -18,7 +18,7 @@
                 {
                     <span><i class="bi bi-hourglass-split me-1"></i>Valid until: @Model.ExpireAt.Value.ToString("dd MMM yyyy, h:mm tt")</span>
                 }
-                <span><i class="bi bi-person me-1"></i>Posted by: @Model.Admin.Name</span>
+                <span><i class="bi bi-person me-1"></i>Posted by: @(Model.Admin?.Name ?? "Deleted admin")</span>
             </div>
 
             <div class="lh-lg" style="white-space: pre-line;">@Model.Content</div>

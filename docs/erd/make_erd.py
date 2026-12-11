@@ -15,7 +15,7 @@ HEADER_H, ROW_H, PAD = 54, 21, 12
 # name: (title, x, y, width, colour, rows)   - "[PK]" / "[FK]" are drawn in bold
 BOXES = {
     "Announcement": ("Announcement", 25, 40, 232, BLUE, [
-        "Id : int [PK]", "AdminId : int [FK]", "Title : string", "Content : string",
+        "Id : int [PK]", "AdminId : int? [FK]", "Title : string", "Content : string",
         "Category : string", "IsPublished : bool", "PublishAt : DateTime",
         "ExpireAt : DateTime?", "CreatedAt : DateTime"]),
     "Admin": ("Admin : User", 465, 100, 282, BLUE, [
@@ -86,7 +86,7 @@ def right(n): return BOXES[n][1] + BOXES[n][3]
 
 # (x1, y1, x2, y2, label near start, label near end, inheritance?)
 EDGES = [
-    (right("Announcement"), 151, left("Admin"), 151, "*", "1", False),
+    (right("Announcement"), 151, left("Admin"), 151, "*", "0..1", False),
     (right("Admin"), 151, left("User"), 151, "", "", True),
     (735, top("Student"), left("User"), bottom("User") - 40, "", "", True),
     (right("User"), 151, left("UserToken"), 151, "1", "*", False),

@@ -5,6 +5,13 @@ using System.ComponentModel.DataAnnotations;
 
 namespace StudentHostelSystem.Models;
 
+// Full email only: something@domain.ending (e.g. name@gmail.com, not name@gmail)
+public static class EmailRules
+{
+    public const string Pattern = @"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$";
+    public const string ErrorMessage = "Enter a full email address, e.g. name@gmail.com.";
+}
+
 public static class PasswordRules
 {
     public const string Pattern = @"^(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{8,100}$";
@@ -56,6 +63,7 @@ public class LoginVM
 public class RegisterVM
 {
     [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [RegularExpression(EmailRules.Pattern, ErrorMessage = EmailRules.ErrorMessage)]
     [Remote("CheckEmail", "Account", ErrorMessage = "Email is already registered.")]
     public string Email { get; set; } = "";
 
@@ -98,6 +106,7 @@ public class RegisterVM
 public class VerifyEmailVM
 {
     [Required(ErrorMessage = "{0} is required."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [RegularExpression(EmailRules.Pattern, ErrorMessage = EmailRules.ErrorMessage)]
     public string Email { get; set; } = "";
 
     [Required(ErrorMessage = "{0} is required."), RegularExpression(@"^\d{6}$", ErrorMessage = "Enter the 6-digit OTP code sent to your email.")]
@@ -108,6 +117,7 @@ public class VerifyEmailVM
 public class GoogleRegisterVM
 {
     [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [RegularExpression(EmailRules.Pattern, ErrorMessage = EmailRules.ErrorMessage)]
     public string Email { get; set; } = "";
 
     [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters.")]
@@ -189,12 +199,14 @@ public class UpdateProfileVM
 public class ResetPasswordVM
 {
     [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [RegularExpression(EmailRules.Pattern, ErrorMessage = EmailRules.ErrorMessage)]
     public string Email { get; set; } = "";
 }
 
 public class ResetPasswordConfirmVM
 {
     [Required(ErrorMessage = "{0} is required."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [RegularExpression(EmailRules.Pattern, ErrorMessage = EmailRules.ErrorMessage)]
     public string Email { get; set; } = "";
 
     [Required(ErrorMessage = "{0} is required.")]
@@ -221,6 +233,7 @@ public class ResetPasswordConfirmVM
 public class StudentCreateVM
 {
     [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [RegularExpression(EmailRules.Pattern, ErrorMessage = EmailRules.ErrorMessage)]
     [Remote("CheckEmail", "Account", ErrorMessage = "Email is already registered.")]
     public string Email { get; set; } = "";
 
@@ -304,8 +317,8 @@ public class StudentEditVM
     [DisplayName("Active Account")]
     public bool IsActive { get; set; } = true;
 
-    [DisplayName("Unlock Login Lockout")]
-    public bool ClearLockout { get; set; }
+    // Shown on the Edit page with an "Unlock Now" button while the account is locked
+    public DateTime? LockoutEnd { get; set; }
 
     public int NoShowCount { get; set; }
 
@@ -328,6 +341,7 @@ public class StudentEditVM
 public class AdminCreateVM
 {
     [Required(ErrorMessage = "{0} is required."), StringLength(100, ErrorMessage = "{0} can\'t be longer than {1} characters."), EmailAddress(ErrorMessage = "Enter a valid email address.")]
+    [RegularExpression(EmailRules.Pattern, ErrorMessage = EmailRules.ErrorMessage)]
     [Remote("CheckEmail", "Account", ErrorMessage = "Email is already registered.")]
     public string Email { get; set; } = "";
 
@@ -394,8 +408,8 @@ public class AdminEditVM
     [DisplayName("Active Account")]
     public bool IsActive { get; set; } = true;
 
-    [DisplayName("Unlock Login Lockout")]
-    public bool ClearLockout { get; set; }
+    // Shown on the Edit page with an "Unlock Now" button while the account is locked
+    public DateTime? LockoutEnd { get; set; }
 
     [StringLength(100, MinimumLength = 8, ErrorMessage = PasswordRules.ErrorMessage)]
     [RegularExpression(PasswordRules.Pattern, ErrorMessage = PasswordRules.ErrorMessage)]

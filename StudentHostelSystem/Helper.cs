@@ -107,33 +107,34 @@ public class Helper(IWebHostEnvironment en, IHttpContextAccessor ct, IConfigurat
     }
 
     // ------------------------------------------------------------------------
-    // Auto-Generated IDs (e.g. 26PMR15715 for Student, 26ADM15715 for Admin)
+    // Auto-Generated IDs, in order of creation:
+    // 26PMR10001, 26PMR10002, ... for Students and 26ADM10001, 26ADM10002, ... for Admins
+    // (26 = year, then the next number after the highest one used this year)
     // ------------------------------------------------------------------------
 
     public string GenerateStudentNo(DB db)
     {
         var prefix = $"{DateTime.Now:yy}PMR";
-        while (true)
-        {
-            var id = prefix + RandomNumberGenerator.GetInt32(10000, 100000);
-            if (!db.Students.Any(s => s.StudentNo == id))
-            {
-                return id;
-            }
-        }
+        var used = db.Students.Where(s => s.StudentNo.StartsWith(prefix)).Select(s => s.StudentNo).ToList();
+        return prefix + NextNumber(used, prefix);
     }
 
     public string GenerateAdminNo(DB db)
     {
         var prefix = $"{DateTime.Now:yy}ADM";
-        while (true)
+        var used = db.Admins.Where(a => a.StaffNo != null && a.StaffNo.StartsWith(prefix)).Select(a => a.StaffNo!).ToList();
+        return prefix + NextNumber(used, prefix);
+    }
+
+    // Highest number after the prefix + 1 (starts at 10001)
+    private static int NextNumber(List<string> used, string prefix)
+    {
+        var max = 10000;
+        foreach (var no in used)
         {
-            var id = prefix + RandomNumberGenerator.GetInt32(10000, 100000);
-            if (!db.Admins.Any(a => a.StaffNo == id))
-            {
-                return id;
-            }
+            if (int.TryParse(no[prefix.Length..], out var n) && n > max) max = n;
         }
+        return max + 1;
     }
 
     public string GenerateOtp()

@@ -60,12 +60,9 @@
                 {
                     <div class="row g-3 mb-4">
                         <div class="col-sm-6">
-                            <label asp-for="Gender" class="form-label"></label>
-                            <select asp-for="Gender" class="form-select">
-                                <option value="M">Male</option>
-                                <option value="F">Female</option>
-                            </select>
-                            <span asp-validation-for="Gender" class="text-danger small"></span>
+                            <label class="form-label">Gender</label>
+                            <input value="@(Model.Gender == "F" ? "Female" : "Male")" class="form-control" disabled />
+                            <div class="form-text">Gender can&#39;t be changed.</div>
                         </div>
                         <div class="col-sm-6">
                             <label asp-for="GraduationDate" class="form-label"></label>

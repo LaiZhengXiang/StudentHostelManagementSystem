@@ -60,15 +60,22 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfi
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginVM vm, string? returnURL)
     {
-        var input = vm.EmailOrStudentId.Trim();
+        var input = (vm.EmailOrStudentId ?? "").Trim();
         User? u = null;
         if (input.Contains('@'))
         {
             var normEmail = input.ToLowerInvariant();
             u = db.Users.FirstOrDefault(x => x.Email == normEmail);
         }
+        else if (Regex.IsMatch(input, @"^\d{2}PMR\d{5}$", RegexOptions.IgnoreCase))
+        {
+            // Full student ID, e.g. 26PMR10001
+            var fullNo = input.ToUpperInvariant();
+            u = db.Students.FirstOrDefault(s => s.StudentNo == fullNo);
+        }
         else if (Regex.IsMatch(input, @"^\d{7}$"))
         {
+            // Short student ID without "PMR", e.g. 2610001 = 26PMR10001
             var fullNo = $"{input[..2]}PMR{input[2..]}";
             u = db.Students.FirstOrDefault(s => s.StudentNo == fullNo);
         }
@@ -89,7 +96,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfi
         {
             ModelState.AddModelError("", "This account signs in with Google. Use \"Continue with Google\", or reset your password to create one.");
         }
-        else if (!hp.VerifyPassword(u.PasswordHash, vm.Password))
+        else if (!hp.VerifyPassword(u.PasswordHash, vm.Password ?? ""))
         {
             if (u.LockoutEnd.HasValue && u.LockoutEnd.Value <= DateTime.Now)
             {
@@ -672,10 +679,6 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfi
 
         if (u is Student)
         {
-            if (string.IsNullOrEmpty(vm.Gender))
-            {
-                ModelState.AddModelError(nameof(UpdateProfileVM.Gender), "Please select Gender.");
-            }
             if (!vm.GraduationDate.HasValue)
             {
                 ModelState.AddModelError(nameof(UpdateProfileVM.GraduationDate), "Expected Graduation Date is required.");
@@ -690,7 +693,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfi
             if (u is Student s)
             {
                 s.Phone = formattedPhone;
-                if (vm.Gender is "M" or "F") s.Gender = vm.Gender;
+                // Gender can't be changed here: it decides which hostel blocks the student may live in
                 if (vm.GraduationDate.HasValue) s.GraduationDate = vm.GraduationDate.Value;
             }
             else if (u is Admin a)
@@ -719,6 +722,7 @@ public class AccountController(DB db, Helper hp, IWebHostEnvironment env, IConfi
         {
             vm.IdentifierLabel = "Student ID";
             vm.IdentifierValue = st.StudentNo;
+            vm.Gender = st.Gender;
         }
         else if (u is Admin ad)
         {

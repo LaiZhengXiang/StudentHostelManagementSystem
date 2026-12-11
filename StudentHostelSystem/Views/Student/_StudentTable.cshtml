@@ -3,6 +3,8 @@
     string SortDir(string col) => ViewBag.Sort == col && ViewBag.Dir == "asc" ? "des" : "asc";
     string SortIcon(string col) => ViewBag.Sort != col ? "" : ViewBag.Dir == "asc" ? " ↑" : " ↓";
     var now = DateTime.Now;
+    var bookingCounts = ViewBag.BookingCounts as Dictionary<int, int> ?? new();
+    var appCounts = ViewBag.AppCounts as Dictionary<int, int> ?? new();
 
     var pagerOptions = new PagedListRenderOptions
     {
@@ -124,8 +126,18 @@
                                 <i class="bi @(s.IsActive ? "bi-person-slash" : "bi-person-check")"></i>
                             </button>
                         </form>
+                        @{
+                            var bookings = bookingCounts.GetValueOrDefault(s.Id);
+                            var apps = appCounts.GetValueOrDefault(s.Id);
+                            var records = new List<string>();
+                            if (apps > 0) records.Add($"{apps} room application(s)");
+                            if (bookings > 0) records.Add($"{bookings} facility booking(s)");
+                            var deleteMsg = records.Count == 0
+                                ? $"Delete student {s.Name}? This cannot be undone."
+                                : $"Student {s.Name} has {string.Join(" and ", records)}. They will be deleted too (not allowed while the student still has an active room application).\n\nDelete this student? This cannot be undone.";
+                        }
                         <form method="post" asp-action="Delete" asp-route-id="@s.Id" class="d-inline"
-                              onsubmit="return confirm('Delete student @s.Name? This cannot be undone.');">
+                              data-confirm="@deleteMsg" onsubmit="return confirm(this.dataset.confirm);">
                             <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete">
                                 <i class="bi bi-trash"></i>
                             </button>
