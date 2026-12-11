@@ -298,6 +298,8 @@ static void LoadDotEnv(ConfigurationManager config, string contentRoot)
         ["EMAIL_PASSWORD"] = "Email:Password",
         ["EMAIL_FROM"] = "Email:FromEmail",
         ["EMAIL_FROM_NAME"] = "Email:FromName",
+        ["PAYPAL_CLIENT_ID"] = "PayPal:ClientId",
+        ["PAYPAL_SECRET"] = "PayPal:Secret",
     };
 
     string[] candidates =

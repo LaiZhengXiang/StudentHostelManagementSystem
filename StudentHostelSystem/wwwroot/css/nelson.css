@@ -1,7 +1,4 @@
-body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
-
+/* (no body font here: the site font is set once in site.css) */
 .w-35 {
     width: 35%;
 }

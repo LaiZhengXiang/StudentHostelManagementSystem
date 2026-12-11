@@ -126,7 +126,7 @@ public class BillingController(
 
         if (!payPal.IsConfigured)
         {
-            TempData["Error"] = "PayPal Sandbox credentials are not configured in appsettings.json.";
+            TempData["Error"] = "PayPal Sandbox is not set up yet (add PAYPAL_CLIENT_ID and PAYPAL_SECRET to the .env file).";
             return RedirectToAction("Pay", new { id });
         }
 
@@ -202,7 +202,7 @@ public class BillingController(
             return BadRequest(new { error = "Invalid or already paid bill." });
 
         if (!payPal.IsConfigured)
-            return BadRequest(new { error = "PayPal Sandbox credentials are not configured in appsettings.json." });
+            return BadRequest(new { error = "PayPal Sandbox is not set up yet (add PAYPAL_CLIENT_ID and PAYPAL_SECRET to the .env file)." });
 
         try
         {
@@ -264,6 +264,14 @@ public class BillingController(
         {
             TempData["Info"] = "This bill is already paid.";
             return RedirectToAction("Detail", new { id = bill.Id });
+        }
+
+        // Simulated payment is only a fallback for when PayPal Sandbox keys are not set up.
+        // Once PayPal is configured, the bill must be paid through PayPal.
+        if (payPal.IsConfigured)
+        {
+            TempData["Error"] = "Please pay through PayPal.";
+            return RedirectToAction("Pay", new { id = bill.Id });
         }
 
         string txId = $"SB-MOCK-{Guid.NewGuid().ToString("N")[..10].ToUpper()}";
@@ -482,7 +490,9 @@ public class BillingController(
 
             var activeContracts = db.RoomApplications
                 .Include(a => a.Room)
-                .Where(a => a.Status == "CheckedIn" && a.StartDate <= monthEnd && a.EndDate >= monthStart)
+                // Everyone still living in the hostel that month (including students waiting for check-out approval)
+                .Where(a => (a.Status == AppStatus.CheckedIn || a.Status == AppStatus.CheckOutRequested)
+                            && a.StartDate <= monthEnd && a.EndDate >= monthStart)
                 .ToList();
 
             var existingBillAppIds = db.Bills

@@ -25,6 +25,13 @@ public class VisitorController(
         return (start, end, max);
     }
 
+    // Only students who currently live in the hostel can register visitors
+    private bool LivesInHostel(int studentId) =>
+        db.RoomApplications.Any(a => a.StudentId == studentId &&
+            (a.Status == AppStatus.CheckedIn || a.Status == AppStatus.CheckOutRequested));
+
+    private const string NoRoomMessage = "You can register visitors only after you have checked in to a hostel room.";
+
     private void PopulateRuleHints(VisitRequestFormVM vm)
     {
         var (start, end, max) = GetVisitorRules();
@@ -131,6 +138,11 @@ public class VisitorController(
     public IActionResult Create()
     {
         int studentId = BillingVisitorHelper.GetUserId(User);
+        if (!LivesInHostel(studentId))
+        {
+            TempData["Error"] = NoRoomMessage;
+            return RedirectToAction("Index");
+        }
         var student = db.Students.Find(studentId);
         var vm = new VisitRequestFormVM
         {
@@ -147,6 +159,11 @@ public class VisitorController(
     public IActionResult Create(VisitRequestFormVM vm)
     {
         int studentId = BillingVisitorHelper.GetUserId(User);
+        if (!LivesInHostel(studentId))
+        {
+            TempData["Error"] = NoRoomMessage;
+            return RedirectToAction("Index");
+        }
         PopulateRuleHints(vm);
         var cleanedNames = ValidateVisitRequest(vm, studentId);
 

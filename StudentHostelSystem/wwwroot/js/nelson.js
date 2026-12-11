@@ -1,3 +1,23 @@
+// AJAX forms and links: data-ajax="true" data-ajax-update="#target" [data-ajax-loading="#loader"]
+// (replaces the jquery-unobtrusive-ajax library, so nothing has to load from the internet)
+function nelsonAjaxLoad(el, url, data) {
+    const target = $(el).data('ajax-update');
+    const loader = $(el).data('ajax-loading');
+    if (loader) $(loader).show();
+    $.get(url, data)
+        .done(html => $(target).html(html))
+        .fail(() => alert('Could not load the list. Please try again.'))
+        .always(() => { if (loader) $(loader).hide(); });
+}
+$(document).on('submit', 'form[data-ajax="true"]', function (e) {
+    e.preventDefault();
+    nelsonAjaxLoad(this, this.getAttribute('action') || location.pathname, $(this).serialize());
+});
+$(document).on('click', 'a[data-ajax="true"]', function (e) {
+    e.preventDefault();
+    nelsonAjaxLoad(this, this.href);
+});
+
 // Debounced AJAX search-as-you-type (Practical 03)
 let searchTimer = null;
 $(document).on('input', '.search-live', function () {
