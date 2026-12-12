@@ -14,6 +14,10 @@ public class RenewalController(DB db) : Controller
     // e.g. ends 31 Dec 2027, +6 months -> 30 Jun 2028
     public static DateOnly Extend(DateOnly end, int months) => end.AddDays(1).AddMonths(months).AddDays(-1);
 
+    // Same as Extend, but never past graduation day (a longer renewal just stops there)
+    public static DateOnly Extend(DateOnly end, int months, DateOnly graduation) =>
+        Extend(end, months) > graduation ? graduation : Extend(end, months);
+
     // ======================================================================
     // Student
     // ======================================================================
@@ -59,14 +63,11 @@ public class RenewalController(DB db) : Controller
             ModelState.AddModelError("Months", "Choose 6 or 12 months.");
         }
 
-        if (ModelState.IsValid)
+        // Nothing to renew if the contract already runs until graduation
+        if (ModelState.IsValid && a.EndDate >= a.Student.GraduationDate)
         {
-            var newEnd = Extend(a.EndDate, vm.Months!.Value);
-            if (newEnd > a.Student.GraduationDate)
-            {
-                ModelState.AddModelError("Months",
-                    $"Your contract would end on {newEnd:d MMM yyyy}, after your graduation date ({a.Student.GraduationDate:d MMM yyyy}).");
-            }
+            ModelState.AddModelError("Months",
+                $"Your contract already runs until your graduation date ({a.Student.GraduationDate:d MMM yyyy}).");
         }
 
         if (!ModelState.IsValid)
@@ -78,7 +79,7 @@ public class RenewalController(DB db) : Controller
         db.ContractRenewals.Add(new ContractRenewal
         {
             ApplicationId = a.Id,
-            NewEndDate = Extend(a.EndDate, vm.Months!.Value),
+            NewEndDate = Extend(a.EndDate, vm.Months!.Value, a.Student.GraduationDate),
             Status = "Pending",
             RequestedAt = DateTime.Now,
         });

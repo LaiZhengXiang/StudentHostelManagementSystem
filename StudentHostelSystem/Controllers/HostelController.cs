@@ -24,7 +24,7 @@ public class HostelController(DB db) : Controller
                 Rent = r.Rent,
                 PhotoURL = r.PhotoURL,
                 Capacity = r.Size == "Double" ? 2 : 1,
-                Taken = r.Applications.Count(a => AppStatus.TakesBed.Contains(a.Status)),
+                Taken = r.Applications.Count(a => AppStatus.Active.Contains(a.Status)),   // pending applications hold the bed too
             });
 
     // GET: Hostel/Rooms?blockId=A&size=Double&maxRent=400&freeOnly=true&sort=rent&page=1
@@ -151,7 +151,7 @@ public class HostelController(DB db) : Controller
                     PhotoURL = r.PhotoURL,
                     Status = r.Status,
                     Capacity = r.Size == "Double" ? 2 : 1,
-                    Taken = r.Applications.Count(a => AppStatus.TakesBed.Contains(a.Status)),
+                    Taken = r.Applications.Count(a => AppStatus.Active.Contains(a.Status)),   // pending applications hold the bed too
                 }).ToList(),
             })
             .ToList();

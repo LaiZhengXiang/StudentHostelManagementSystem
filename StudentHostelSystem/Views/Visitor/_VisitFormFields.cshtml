@@ -17,12 +17,14 @@
 <div class="row g-3 mb-3">
     <div class="col-md-4">
         <label asp-for="VisitDate" class="form-label fw-semibold"></label>
-        <input asp-for="VisitDate" min="@minDate" class="form-control" />
+        <input asp-for="VisitDate" min="@minDate" class="form-control" data-msg-min="Visit date must be today or later." />
         <span asp-validation-for="VisitDate" class="text-danger small"></span>
     </div>
     <div class="col-md-4">
         <label asp-for="ArrivalTime" class="form-label fw-semibold"></label>
-        <input asp-for="ArrivalTime" min="@startStr" max="@endStr" class="form-control" />
+        @{ var hoursMsg = $"Arrival time must be within visiting hours ({Model.VisitingStart.ToString("hh\\:mm tt")} - {Model.VisitingEnd.ToString("hh\\:mm tt")})."; }
+        <input asp-for="ArrivalTime" min="@startStr" max="@endStr" class="form-control"
+               data-msg-min="@hoursMsg" data-msg-max="@hoursMsg" />
         <span asp-validation-for="ArrivalTime" class="text-danger small"></span>
     </div>
     <div class="col-md-4">

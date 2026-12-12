@@ -44,10 +44,6 @@
                 <div class="d-flex gap-2">
                     <a class="btn btn-outline-secondary"
                        asp-action="@(User.IsInRole("Admin") ? "Manage" : "Index")">Back</a>
-                    @if (User.IsInRole("Student") && Model.Status == "Pending")
-                    {
-                        <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Id">Edit Request</a>
-                    }
                     @if (User.IsInRole("Student") && (Model.Status == "Pending" || Model.Status == "Approved"))
                     {
                         <form method="post" asp-action="Cancel" asp-route-id="@Model.Id"

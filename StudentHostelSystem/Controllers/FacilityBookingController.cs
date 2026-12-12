@@ -889,7 +889,7 @@ public class FacilityBookingController(
             return "Sorry, this time slot was just booked by another student.";
         }
 
-        // 2. Daily Limit per Facility (max 1 occupied booking per facility per day)
+        // 2. Daily Limit per Facility (max 3 occupied bookings per facility per day)
         var facilityBookingsToday = db.FacilityBookings.Count(b =>
             b.StudentId == student.Id
             && b.BookingDate == vm.BookingDate
@@ -898,7 +898,7 @@ public class FacilityBookingController(
 
         if (facilityBookingsToday >= FacilityService.MaxBookingsPerFacilityPerDay)
         {
-            return $"Daily limit reached: you can only book {FacilityService.MaxBookingsPerFacilityPerDay} slot per facility per day.";
+            return $"Daily limit reached: you can only book {FacilityService.MaxBookingsPerFacilityPerDay} slots per facility per day.";
         }
 
         // 3. No overlapping booking for the same student across any facility at the same time

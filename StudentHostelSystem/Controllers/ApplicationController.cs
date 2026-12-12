@@ -23,6 +23,10 @@ public class ApplicationController(DB db, Helper hp, IWebHostEnvironment env) : 
     // e.g. 1 Jan 2027 + 12 months -> 31 Dec 2027
     public static DateOnly EndDate(DateOnly start, int months) => start.AddMonths(months).AddDays(-1);
 
+    // Same as EndDate, but a contract never runs past the student's graduation day
+    public static DateOnly EndDate(DateOnly start, int months, DateOnly graduation) =>
+        EndDate(start, months) > graduation ? graduation : EndDate(start, months);
+
     // The student's open application (Pending ... CheckOutRequested), or null
     private RoomApplication? ActiveApplication(int studentId) =>
         db.RoomApplications.FirstOrDefault(a => a.StudentId == studentId && AppStatus.Active.Contains(a.Status));
@@ -108,15 +112,12 @@ public class ApplicationController(DB db, Helper hp, IWebHostEnvironment env) : 
             ModelState.AddModelError("Months", "Choose 6 or 12 months.");
         }
 
-        // Rule from the spec: the contract can't go past the graduation date
-        if (ModelState.IsValid)
+        // Rule from the spec: the contract can't go past the graduation date.
+        // A longer contract just stops on graduation day, but the stay must start before it.
+        if (ModelState.IsValid && vm.StartDate >= student.GraduationDate)
         {
-            var end = EndDate(vm.StartDate!.Value, vm.Months!.Value);
-            if (end > student.GraduationDate)
-            {
-                ModelState.AddModelError("Months",
-                    $"This contract would end on {end:d MMM yyyy}, after your graduation date ({student.GraduationDate:d MMM yyyy}). Choose a shorter contract or an earlier start date.");
-            }
+            ModelState.AddModelError("StartDate",
+                $"Start date must be before your graduation date ({student.GraduationDate:d MMM yyyy}).");
         }
 
         if (!ModelState.IsValid)
@@ -130,7 +131,7 @@ public class ApplicationController(DB db, Helper hp, IWebHostEnvironment env) : 
             StudentId = student.Id,
             RoomId = room!.Id,
             StartDate = vm.StartDate!.Value,
-            EndDate = EndDate(vm.StartDate.Value, vm.Months!.Value),
+            EndDate = EndDate(vm.StartDate.Value, vm.Months!.Value, student.GraduationDate),
             AppliedAt = DateTime.Now,
             Status = AppStatus.Pending,
         });

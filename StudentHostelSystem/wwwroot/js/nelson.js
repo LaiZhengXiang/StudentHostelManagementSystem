@@ -71,6 +71,21 @@ function initVisitorRows(maxPerDay) {
         updateButtons();
     });
 
+    // Check the names while typing, so a red message never stays after it has been fixed
+    const nameMsg = document.querySelector('[data-valmsg-for="VisitorNames"]');
+    function checkNames() {
+        const names = [...container.querySelectorAll('input[name="VisitorNames"]')]
+            .map(i => i.value.trim().toLowerCase()).filter(n => n);
+        let msg = '';
+        if (new Set(names).size !== names.length) msg = 'Duplicate visitor names in the same request are not allowed.';
+        else if (names.some(n => !/\p{L}/u.test(n))) msg = 'Visitor names must contain letters (full name as on their IC / passport).';
+        if (nameMsg) nameMsg.textContent = msg;
+        return msg === '';
+    }
+    container.addEventListener('input', checkNames);
+    const form = container.closest('form');
+    if (form) form.addEventListener('submit', e => { if (!checkNames()) e.preventDefault(); });
+
     container.addEventListener('click', e => {
         const btn = e.target.closest('.remove-visitor-btn');
         if (!btn) return;
@@ -78,6 +93,7 @@ function initVisitorRows(maxPerDay) {
         if (rows.length > 1) {
             btn.closest('.visitor-row').remove();
             updateButtons();
+            checkNames();
         }
     });
 

@@ -12,7 +12,7 @@ namespace StudentHostelSystem;
 // no-show suspension, and email reminders (PIC: Desmond Ong Li Heng).
 public class FacilityService(IConfiguration cfg)
 {
-    public const int MaxBookingsPerFacilityPerDay = 1;
+    public const int MaxBookingsPerFacilityPerDay = 3;   // e.g. 3 hours of badminton in one day
     public const int MaxAdvanceBookingDays = 14;
     public const int CheckInEarlyMinutes = 15;
     public const int NoShowSuspensionThreshold = 3;
