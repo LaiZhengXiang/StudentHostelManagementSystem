@@ -378,6 +378,7 @@ public class FacilityBookingController(
     // =====================================================================
 
     // GET: FacilityBooking/CheckIn  (student: today's booking QR passes)
+    [HttpGet]
     [Authorize(Roles = "Student")]
     public async Task<IActionResult> CheckIn()
     {
