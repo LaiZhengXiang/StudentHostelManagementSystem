@@ -24,7 +24,7 @@
 
                     <div class="mb-4">
                         <label asp-for="DueDate" class="form-label fw-semibold"></label>
-                        <input asp-for="DueDate" class="form-control" />
+                        <input asp-for="DueDate" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" data-msg-min="Due Date cannot be in the past." />
                         <span asp-validation-for="DueDate" class="text-danger small"></span>
                     </div>
 

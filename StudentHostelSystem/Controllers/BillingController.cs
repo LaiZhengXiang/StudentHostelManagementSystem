@@ -482,6 +482,11 @@ public class BillingController(
             var monthStart = DateOnly.ParseExact(vm.BillingMonth + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture);
             var monthEnd = monthStart.AddMonths(1).AddDays(-1);
 
+            if (vm.DueDate < DateOnly.FromDateTime(DateTime.Today))
+            {
+                ModelState.AddModelError("DueDate", "Due Date cannot be in the past.");
+                return View(vm);
+            }
             if (vm.DueDate < monthStart)
             {
                 ModelState.AddModelError("DueDate", "Due Date cannot be earlier than the billing month.");
