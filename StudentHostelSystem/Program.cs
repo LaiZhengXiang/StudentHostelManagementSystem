@@ -198,42 +198,42 @@ static void SeedDatabase(WebApplication app)
             new()
             {
                 Name = "Washing Machine 1",
-                Type = FacilityTypes.WashingMachine,
+                Type = FacilityTypes.Laundry,
                 Status = FacilityStatus.Available,
                 Description = "Front-load 8kg washing machine located at Block A Ground Floor Laundry Room.",
             },
             new()
             {
                 Name = "Washing Machine 2",
-                Type = FacilityTypes.WashingMachine,
+                Type = FacilityTypes.Laundry,
                 Status = FacilityStatus.Available,
                 Description = "Front-load 8kg washing machine located at Block B Ground Floor Laundry Room.",
             },
             new()
             {
                 Name = "Dryer 1",
-                Type = FacilityTypes.Dryer,
+                Type = FacilityTypes.Laundry,
                 Status = FacilityStatus.Available,
                 Description = "High-efficiency heat-pump clothes dryer at Ground Floor Laundry Room.",
             },
             new()
             {
                 Name = "Discussion Room 1",
-                Type = FacilityTypes.DiscussionRoom,
+                Type = FacilityTypes.StudyRoom,
                 Status = FacilityStatus.Available,
                 Description = "Air-conditioned group study room (max 6 students) with whiteboard and power outlets.",
             },
             new()
             {
                 Name = "Discussion Room 2",
-                Type = FacilityTypes.DiscussionRoom,
+                Type = FacilityTypes.StudyRoom,
                 Status = FacilityStatus.UnderMaintenance,
                 Description = "Air-conditioned study room (currently undergoing projector & AC servicing).",
             },
             new()
             {
                 Name = "Badminton Court 1",
-                Type = FacilityTypes.BadmintonCourt,
+                Type = FacilityTypes.SportsCourt,
                 Status = FacilityStatus.Available,
                 Description = "Indoor synthetic badminton court at the Hostel Sports Hall. Non-marking shoes required.",
             },
@@ -246,7 +246,7 @@ static void SeedDatabase(WebApplication app)
         {
             // Laundry: 45-min cycles on the hour (08:00-08:45 ... 21:00-21:45)
             // Study rooms & courts: 1-hour slots (08:00-09:00 ... 21:00-22:00)
-            var durationMins = fac.Type is FacilityTypes.WashingMachine or FacilityTypes.Dryer ? 45 : 60;
+            var durationMins = fac.Type == FacilityTypes.Laundry ? 45 : 60;
             for (var hour = 8; hour <= 21; hour++)
             {
                 var start = new TimeOnly(hour, 0);

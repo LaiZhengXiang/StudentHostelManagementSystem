@@ -67,6 +67,7 @@
                     <li><a class="@Active("Facility")" asp-controller="Facility" asp-action="Index">Facility Maintenance</a></li>
                     <li><a class="@Active("TimeSlot")" asp-controller="TimeSlot" asp-action="Index">Time Slots</a></li>
                     <li><a class="@ActiveAction("FacilityBooking", "Manage")" asp-controller="FacilityBooking" asp-action="Manage">All Bookings</a></li>
+                    <li><a class="@ActiveAction("FacilityBooking", "Scan")" asp-controller="FacilityBooking" asp-action="Scan">Check-In Scanner</a></li>
                     <li><a class="@ActiveAction("FacilityBooking", "PeakHours")" asp-controller="FacilityBooking" asp-action="PeakHours">Peak Hours Report</a></li>
                 </ul>
             </li>
@@ -128,7 +129,7 @@
                 <ul class="sidebar-sub collapse @Show("FacilityBooking")" id="sFacilities">
                     <li><a class="@ActiveAction("FacilityBooking", "Index", "Book")" asp-controller="FacilityBooking" asp-action="Index">Book a Facility</a></li>
                     <li><a class="@ActiveAction("FacilityBooking", "MyBookings")" asp-controller="FacilityBooking" asp-action="MyBookings">My Bookings</a></li>
-                    <li><a class="@ActiveAction("FacilityBooking", "CheckIn")" asp-controller="FacilityBooking" asp-action="CheckIn">QR Check-In</a></li>
+                    <li><a class="@ActiveAction("FacilityBooking", "CheckIn")" asp-controller="FacilityBooking" asp-action="CheckIn">My Check-In Pass</a></li>
                 </ul>
             </li>
             @* PIC: Nelson Henry - Visitor Management *@

@@ -39,10 +39,10 @@ else
                     {
                         var icon = f.Type switch
                         {
-                            FacilityTypes.WashingMachine => "bi-droplet-half",
-                            FacilityTypes.Dryer => "bi-wind",
-                            FacilityTypes.DiscussionRoom => "bi-people-fill",
-                            _ => "bi-trophy-fill",
+                            FacilityTypes.Laundry => "bi-droplet-half",
+                            FacilityTypes.StudyRoom => "bi-people-fill",
+                            FacilityTypes.SportsCourt => "bi-trophy-fill",
+                            _ => "bi-grid-fill",
                         };
                         <div class="room-card-img room-card-noimg">
                             <i class="bi @icon"></i>

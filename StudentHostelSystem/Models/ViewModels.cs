@@ -663,7 +663,7 @@ public class FacilityVM
 
     [Required(ErrorMessage = "Please choose a facility type.")]
     [DisplayName("Facility Type")]
-    public string Type { get; set; } = FacilityTypes.WashingMachine;
+    public string Type { get; set; } = FacilityTypes.Laundry;
 
     [Required(ErrorMessage = "Please choose a status.")]
     public string Status { get; set; } = FacilityStatus.Available;
@@ -741,7 +741,7 @@ public class BookSlotVM
 
 public class QrCheckInVM
 {
-    [Required(ErrorMessage = "Please scan a facility QR code or enter the code.")]
-    [DisplayName("Facility QR Code")]
+    [Required(ErrorMessage = "Please scan the student's booking pass or enter its code.")]
+    [DisplayName("Booking Pass Code")]
     public string Code { get; set; } = "";
 }

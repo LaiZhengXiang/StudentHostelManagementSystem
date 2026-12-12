@@ -8,7 +8,7 @@ using System.Text;
 
 namespace StudentHostelSystem;
 
-// Shared business logic for Facility QR codes, booking lifecycle sync,
+// Shared business logic for booking QR passes, booking lifecycle sync,
 // no-show suspension, and email reminders (PIC: Desmond Ong Li Heng).
 public class FacilityService(IConfiguration cfg)
 {
@@ -21,51 +21,28 @@ public class FacilityService(IConfiguration cfg)
 
     private string QrSecret => cfg["Facility:QrSecret"] ?? "SHMS-Facility-QR-Secret-2026";
 
-    // Generates deterministic signed QR payload: "SHMS-FAC:{facilityId}:{hmac12}"
-    public string GenerateQrPayload(int facilityId)
+    // Each booking gets its own signed QR pass: "SHMS-BKG:{bookingId}:{hmac12}".
+    // The student shows it to the hostel office, and the admin scans it to check them in
+    // (a fixed QR poster could be photographed once and used from anywhere).
+    public string GenerateBookingPass(int bookingId) => $"SHMS-BKG:{bookingId}:{ComputeSignature(bookingId)}";
+
+    public bool TryParseBookingPass(string? input, out int bookingId)
     {
-        var sig = ComputeSignature(facilityId);
-        return $"SHMS-FAC:{facilityId}:{sig}";
-    }
+        bookingId = 0;
+        var parts = (input ?? "").Trim().Split(':');
+        if (parts.Length != 3 || !parts[0].Equals("SHMS-BKG", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!int.TryParse(parts[1], out bookingId) || bookingId <= 0) return false;
 
-    public bool TryParseQrPayload(string? input, out int facilityId)
-    {
-        facilityId = 0;
-        if (string.IsNullOrWhiteSpace(input)) return false;
-
-        var raw = input.Trim();
-
-        // Also support full URL if scanned with an external QR reader (e.g. .../CheckIn?code=SHMS-FAC:1:abc)
-        if (Uri.TryCreate(raw, UriKind.Absolute, out var uri))
-        {
-            var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query);
-            if (query.TryGetValue("code", out var codeVal))
-            {
-                raw = codeVal.ToString().Trim();
-            }
-        }
-
-        var parts = raw.Split(':');
-        if (parts.Length != 3 || !parts[0].Equals("SHMS-FAC", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        if (!int.TryParse(parts[1], out facilityId) || facilityId <= 0)
-        {
-            return false;
-        }
-
-        var expected = ComputeSignature(facilityId);
+        // The signature proves the pass was made by SHMS (a typed-in booking number alone won't work)
         return CryptographicOperations.FixedTimeEquals(
             Encoding.UTF8.GetBytes(parts[2].ToUpperInvariant()),
-            Encoding.UTF8.GetBytes(expected));
+            Encoding.UTF8.GetBytes(ComputeSignature(bookingId)));
     }
 
-    private string ComputeSignature(int facilityId)
+    private string ComputeSignature(int bookingId)
     {
         using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(QrSecret));
-        var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes($"facility:{facilityId}"));
+        var hash = hmac.ComputeHash(Encoding.UTF8.GetBytes($"booking:{bookingId}"));
         return Convert.ToHexString(hash)[..12];
     }
 
@@ -249,7 +226,7 @@ public class FacilityService(IConfiguration cfg)
                     <tr><td style="padding:8px 12px;color:#6b7489;">Date</td><td style="padding:8px 12px;font-weight:600;">{b.BookingDate:ddd, d MMM yyyy}</td></tr>
                     <tr><td style="padding:8px 12px;color:#6b7489;">Time Slot</td><td style="padding:8px 12px;font-weight:600;">{b.TimeSlot.StartTime:h\:mm tt} – {b.TimeSlot.EndTime:h\:mm tt}</td></tr>
                 </table>
-                <p>Please remember to <strong>scan the facility QR code</strong> from the <em>QR Check-In</em> page when you arrive (check-in opens {CheckInEarlyMinutes} minutes before your slot). Failure to check in will be recorded as a <strong>No-Show</strong>.</p>
+                <p>When you arrive, show your <strong>booking QR pass</strong> (Facilities &rarr; My Check-In Pass) to the hostel office to check in. Check-in opens {CheckInEarlyMinutes} minutes before your slot. Failure to check in will be recorded as a <strong>No-Show</strong>.</p>
                 <p style="color:#6b7489;font-size:12px;margin-bottom:0;">Student Hostel Management System (SHMS)</p>
             </div>
             """;

@@ -1,8 +1,7 @@
-@* Facility Maintenance - Detail & Facility QR Code (PIC: Desmond Ong Li Heng) *@
+@* Facility Maintenance - Detail (PIC: Desmond Ong Li Heng) *@
 @model Facility
 @{
     ViewData["Title"] = Model.Name;
-    var qrPayload = (string)ViewBag.QrPayload;
     bool hasBookings = ViewBag.HasBookings;
 }
 
@@ -111,25 +110,15 @@
     <div class="col-lg-4">
         <div class="shms-card text-center">
             <div class="shms-card-title justify-content-center">
-                <i class="bi bi-qr-code"></i> Facility Check-In QR
+                <i class="bi bi-qr-code-scan"></i> Check-In
             </div>
             <p class="small text-muted">
-                Print and place this QR code at <strong>@Model.Name</strong>. Students scan it on arrival to check in.
+                Each booking has its own QR pass. When a student arrives at <strong>@Model.Name</strong>,
+                they show the pass and the hostel office scans it.
             </p>
-            <div class="p-3 bg-light rounded-3 border d-inline-block mb-3">
-                <img src="@Url.Action("QrImage", "Facility", new { id = Model.Id })" alt="QR Code for @Model.Name" style="width:200px;height:200px;" />
-            </div>
-            <div class="small text-muted mb-3">
-                Code: <code class="user-select-all">@qrPayload</code>
-            </div>
-            <div class="d-grid gap-2">
-                <a asp-action="QrPoster" asp-route-id="@Model.Id" target="_blank" class="btn btn-outline-primary btn-sm">
-                    <i class="bi bi-printer me-1"></i>Open Printable QR Poster
-                </a>
-                <a href="@Url.Action("QrImage", "Facility", new { id = Model.Id })" download="facility-@Model.Id-qr.png" class="btn btn-light border btn-sm">
-                    <i class="bi bi-download me-1"></i>Download QR PNG
-                </a>
-            </div>
+            <a asp-controller="FacilityBooking" asp-action="Scan" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-qr-code-scan me-1"></i>Open Check-In Scanner
+            </a>
         </div>
     </div>
 </div>
