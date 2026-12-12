@@ -375,19 +375,20 @@ public class RoomSwap
 // Facility Maintenance & Facility Booking (Desmond Ong Li Heng)
 // =====================================================================
 
+// Broad types, so any new facility fits (e.g. a Pickleball Court is a Sports Court)
 public static class FacilityTypes
 {
-    public const string WashingMachine = "Washing Machine";
-    public const string Dryer = "Dryer";
-    public const string DiscussionRoom = "Discussion Room";
-    public const string BadmintonCourt = "Badminton Court";
+    public const string Laundry = "Laundry Machine";            // washing machines, dryers
+    public const string SportsCourt = "Sports Court";           // badminton, pickleball, basketball ...
+    public const string StudyRoom = "Study / Discussion Room";
+    public const string Other = "Other";
 
     public static readonly string[] All =
     [
-        WashingMachine,
-        Dryer,
-        DiscussionRoom,
-        BadmintonCourt,
+        Laundry,
+        SportsCourt,
+        StudyRoom,
+        Other,
     ];
 }
 
@@ -421,7 +422,7 @@ public class Facility
     public string Name { get; set; } = "";
 
     [MaxLength(40)]
-    public string Type { get; set; } = FacilityTypes.WashingMachine;
+    public string Type { get; set; } = FacilityTypes.Laundry;
 
     [MaxLength(20)]
     public string Status { get; set; } = FacilityStatus.Available;

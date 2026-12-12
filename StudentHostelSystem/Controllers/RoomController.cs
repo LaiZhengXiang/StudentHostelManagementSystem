@@ -203,6 +203,7 @@ public class RoomController(DB db, Helper hp) : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        ViewBag.Students = db.RoomApplications.Count(a => a.RoomId == r.Id && AppStatus.Active.Contains(a.Status));
         return View(new RoomVM
         {
             UnitId = r.UnitId,
@@ -228,15 +229,17 @@ public class RoomController(DB db, Helper hp) : Controller
 
         ValidatePhoto(vm);
 
-        // A Double room with 2 students in it can't become Single (there would be 2 people in a 1-bed room)
-        if (ModelState.IsValid(nameof(RoomVM.Size)) && vm.Size == "Single" && r.Size == "Double")
+        // While a student lives in (or has applied for) this room, only the photo may change:
+        // a new size, rent or Maintenance status would break what they signed up for.
+        var students = db.RoomApplications.Count(a => a.RoomId == r.Id && AppStatus.Active.Contains(a.Status));
+        if (students > 0)
         {
-            var taken = db.RoomApplications.Count(a => a.RoomId == r.Id && AppStatus.TakesBed.Contains(a.Status));
-            if (taken > 1)
-            {
-                ModelState.AddModelError(nameof(RoomVM.Size), $"Can't change to Single: {taken} students have a bed in this room. Wait until one moves out.");
-            }
+            var why = $"{students} student(s) live in or have applied for this room. Check them out (or reject the application) first.";
+            if (vm.Size != r.Size) ModelState.AddModelError(nameof(RoomVM.Size), $"Can't change the size: {why}");
+            if (vm.Rent != null && vm.Rent != r.Rent) ModelState.AddModelError(nameof(RoomVM.Rent), $"Can't change the rent: {why}");
+            if (vm.Status != r.Status) ModelState.AddModelError(nameof(RoomVM.Status), $"Can't change the status: {why}");
         }
+        ViewBag.Students = students;
 
         // The ID (unit + room letter) can't change, so only these fields are saved
         if (ModelState.IsValid)

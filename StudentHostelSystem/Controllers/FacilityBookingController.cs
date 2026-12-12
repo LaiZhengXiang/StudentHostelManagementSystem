@@ -8,7 +8,7 @@ using X.PagedList.Extensions;
 
 namespace StudentHostelSystem.Controllers;
 
-// Facility Booking, Calendar, SignalR Live Slots, QR Check-In, No-Show Suspension & Peak Hours Report
+// Facility Booking, Calendar, SignalR Live Slots, QR Booking Pass Check-In, No-Show Suspension & Peak Hours Report
 // (PIC: Desmond Ong Li Heng)
 [Authorize]
 public class FacilityBookingController(
@@ -377,115 +377,106 @@ public class FacilityBookingController(
     // STUDENT: QR Code Check-In
     // =====================================================================
 
-    // GET: FacilityBooking/CheckIn?code=...
+    // GET: FacilityBooking/CheckIn  (student: today's booking QR passes)
+    [HttpGet]
     [Authorize(Roles = "Student")]
-    public async Task<IActionResult> CheckIn(string? code)
+    public async Task<IActionResult> CheckIn()
     {
         await FacilityService.SyncBookingsAsync(db, hp, hub);
 
-        var student = await db.Students.FindAsync(User.GetUserId());
-        if (student == null) return RedirectToAction("Index", "Home");
-
-        var todayBookings = await db.FacilityBookings
+        ViewBag.TodayBookings = await db.FacilityBookings
             .Include(b => b.TimeSlot).ThenInclude(t => t.Facility)
-            .Where(b => b.StudentId == student.Id
+            .Where(b => b.StudentId == User.GetUserId()
                         && b.BookingDate == Today
                         && (b.Status == BookingStatus.Booked || b.Status == BookingStatus.CheckedIn))
             .OrderBy(b => b.TimeSlot.StartTime)
             .ToListAsync();
 
-        ViewBag.TodayBookings = todayBookings;
-        ViewBag.Student = student;
-
-        return View(new QrCheckInVM { Code = code?.Trim() ?? "" });
+        return View();
     }
 
-    // POST: FacilityBooking/CheckIn
+    // GET: FacilityBooking/PassQr/5  (QR picture of the student's own booking pass)
+    [Authorize(Roles = "Student")]
+    public IActionResult PassQr(int id)
+    {
+        var mine = db.FacilityBookings.Any(b => b.Id == id && b.StudentId == User.GetUserId());
+        if (!mine) return NotFound();
+        return File(FacilityService.GenerateQrPng(fs.GenerateBookingPass(id)), "image/png");
+    }
+
+    // GET: FacilityBooking/Scan  (admin: scan a student's booking pass)
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Scan()
+    {
+        await FacilityService.SyncBookingsAsync(db, hp, hub);
+        await LoadScanPage();
+        return View(new QrCheckInVM());
+    }
+
+    // POST: FacilityBooking/Scan
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [Authorize(Roles = "Student")]
-    public async Task<IActionResult> CheckIn(QrCheckInVM vm)
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Scan(QrCheckInVM vm)
     {
         await FacilityService.SyncBookingsAsync(db, hp, hub);
 
-        var student = await db.Students.FindAsync(User.GetUserId());
-        if (student == null) return RedirectToAction("Index", "Home");
-
-        if (!ModelState.IsValid)
+        if (ModelState.IsValid)
         {
-            return await ReloadCheckInView(student, vm);
+            var error = await CheckInBooking(vm.Code);
+            if (error == null) return RedirectToAction(nameof(Scan));
+            ModelState.AddModelError(nameof(QrCheckInVM.Code), error);
         }
 
-        if (!fs.TryParseQrPayload(vm.Code, out var facilityId))
-        {
-            ModelState.AddModelError(nameof(QrCheckInVM.Code), "Invalid or unrecognized Facility QR Code.");
-            return await ReloadCheckInView(student, vm);
-        }
+        await LoadScanPage();
+        return View(vm);
+    }
 
-        var facility = await db.Facilities.FindAsync(facilityId);
-        if (facility == null)
-        {
-            ModelState.AddModelError(nameof(QrCheckInVM.Code), "Facility not found for this QR code.");
-            return await ReloadCheckInView(student, vm);
-        }
+    // Checks a scanned pass and checks the booking in. Returns null when OK, or the reason it was refused.
+    private async Task<string?> CheckInBooking(string? code)
+    {
+        if (!fs.TryParseBookingPass(code, out var bookingId)) return "This is not a valid SHMS booking pass.";
+
+        var b = await db.FacilityBookings
+            .Include(x => x.Student)
+            .Include(x => x.TimeSlot).ThenInclude(t => t.Facility)
+            .FirstOrDefaultAsync(x => x.Id == bookingId);
+        if (b == null) return "Booking not found.";
+
+        var who = $"{b.Student.Name}, {b.TimeSlot.Facility.Name} {b.TimeSlot.StartTime:h\\:mm tt} – {b.TimeSlot.EndTime:h\\:mm tt}";
+        if (b.Status == BookingStatus.CheckedIn) return $"Already checked in at {b.CheckedInAt:h\\:mm tt} ({who}).";
+        if (b.Status != BookingStatus.Booked) return $"This booking is {b.Status} ({who}).";
+        if (b.BookingDate != Today) return $"This pass is for {b.BookingDate:d MMM yyyy}, not today ({who}).";
 
         var now = DateTime.Now;
-        var bookingsToday = await db.FacilityBookings
-            .Include(b => b.TimeSlot)
-            .Where(b => b.StudentId == student.Id
-                        && b.BookingDate == Today
-                        && b.TimeSlot.FacilityId == facilityId
-                        && b.Status == BookingStatus.Booked)
-            .OrderBy(b => b.TimeSlot.StartTime)
-            .ToListAsync();
+        var opensAt = b.BookingDate.ToDateTime(b.TimeSlot.StartTime).AddMinutes(-FacilityService.CheckInEarlyMinutes);
+        if (now < opensAt) return $"Too early: check-in opens at {opensAt:h\\:mm tt} ({who}).";
+        if (now > b.BookingDate.ToDateTime(b.TimeSlot.EndTime)) return $"This slot has already ended ({who}).";
 
-        if (bookingsToday.Count == 0)
-        {
-            ModelState.AddModelError(nameof(QrCheckInVM.Code), $"You have no pending booking for {facility.Name} today.");
-            return await ReloadCheckInView(student, vm);
-        }
-
-        var eligible = bookingsToday.FirstOrDefault(b =>
-        {
-            var start = b.BookingDate.ToDateTime(b.TimeSlot.StartTime).AddMinutes(-FacilityService.CheckInEarlyMinutes);
-            var end = b.BookingDate.ToDateTime(b.TimeSlot.EndTime);
-            return now >= start && now <= end;
-        });
-
-        if (eligible == null)
-        {
-            var next = bookingsToday.First();
-            var opensAt = next.BookingDate.ToDateTime(next.TimeSlot.StartTime).AddMinutes(-FacilityService.CheckInEarlyMinutes);
-            ModelState.AddModelError(nameof(QrCheckInVM.Code),
-                $"Your booking for {facility.Name} is {next.TimeSlot.StartTime:h\\:mm tt} – {next.TimeSlot.EndTime:h\\:mm tt}. Check-in opens at {opensAt:h\\:mm tt}.");
-            return await ReloadCheckInView(student, vm);
-        }
-
-        eligible.Status = BookingStatus.CheckedIn;
-        eligible.CheckedInAt = now;
+        b.Status = BookingStatus.CheckedIn;
+        b.CheckedInAt = now;
         await db.SaveChangesAsync();
 
         await hub.Clients.All.SendAsync("SlotUpdated", new
         {
-            facilityId,
+            facilityId = b.TimeSlot.FacilityId,
             date = Today.ToString("yyyy-MM-dd"),
         });
 
-        TempData["Info"] = $"Checked in to {facility.Name} ({eligible.TimeSlot.StartTime:h\\:mm tt} – {eligible.TimeSlot.EndTime:h\\:mm tt})!";
-        return RedirectToAction(nameof(MyBookings));
+        TempData["Info"] = $"Checked in: {who}.";
+        return null;
     }
 
-    private async Task<IActionResult> ReloadCheckInView(Student student, QrCheckInVM vm)
+    // Today's bookings still waiting for check-in, listed next to the scanner
+    private async Task LoadScanPage()
     {
-        ViewBag.TodayBookings = await db.FacilityBookings
+        ViewBag.TodayBooked = await db.FacilityBookings
+            .Include(b => b.Student)
             .Include(b => b.TimeSlot).ThenInclude(t => t.Facility)
-            .Where(b => b.StudentId == student.Id
-                        && b.BookingDate == Today
-                        && (b.Status == BookingStatus.Booked || b.Status == BookingStatus.CheckedIn))
+            .Where(b => b.BookingDate == Today && b.Status == BookingStatus.Booked)
             .OrderBy(b => b.TimeSlot.StartTime)
             .ToListAsync();
-        ViewBag.Student = student;
-        return View(vm);
+        ViewBag.PassFor = (Func<int, string>)fs.GenerateBookingPass;
     }
 
     // =====================================================================
@@ -889,7 +880,7 @@ public class FacilityBookingController(
             return "Sorry, this time slot was just booked by another student.";
         }
 
-        // 2. Daily Limit per Facility (max 1 occupied booking per facility per day)
+        // 2. Daily Limit per Facility (max 3 occupied bookings per facility per day)
         var facilityBookingsToday = db.FacilityBookings.Count(b =>
             b.StudentId == student.Id
             && b.BookingDate == vm.BookingDate
@@ -898,7 +889,7 @@ public class FacilityBookingController(
 
         if (facilityBookingsToday >= FacilityService.MaxBookingsPerFacilityPerDay)
         {
-            return $"Daily limit reached: you can only book {FacilityService.MaxBookingsPerFacilityPerDay} slot per facility per day.";
+            return $"Daily limit reached: you can only book {FacilityService.MaxBookingsPerFacilityPerDay} slots per facility per day.";
         }
 
         // 3. No overlapping booking for the same student across any facility at the same time

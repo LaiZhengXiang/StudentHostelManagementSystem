@@ -48,7 +48,8 @@
                             <div class="form-check form-check-inline">
                                 <input asp-for="Months" type="radio" value="@m" id="ext@(m)" class="form-check-input" />
                                 <label for="ext@(m)" class="form-check-label">
-                                    @m months <span class="text-muted small">(until @StudentHostelSystem.Controllers.RenewalController.Extend(stay.EndDate, m).ToString("d MMM yyyy"))</span>
+                                    @{ var newEnd = StudentHostelSystem.Controllers.RenewalController.Extend(stay.EndDate, m, stay.Student.GraduationDate); }
+                                    @m months <span class="text-muted small">(until @newEnd.ToString("d MMM yyyy")@(newEnd == stay.Student.GraduationDate ? ", your graduation" : ""))</span>
                                 </label>
                             </div>
                         }

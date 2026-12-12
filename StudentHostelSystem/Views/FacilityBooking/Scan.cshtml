@@ -1,0 +1,95 @@
+@* Admin - scan a student's booking QR pass to check them in (PIC: Desmond Ong Li Heng) *@
+@model QrCheckInVM
+@{
+    ViewData["Title"] = "Facility Check-In Scanner";
+    var todayBooked = (List<FacilityBooking>)ViewBag.TodayBooked;
+    var passFor = (Func<int, string>)ViewBag.PassFor;
+}
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="shms-card">
+            <div class="shms-card-title"><i class="bi bi-qr-code-scan"></i> Scan Booking Pass</div>
+            <p class="small text-muted mb-3">
+                Ask the student to open <strong>Facilities &rarr; My Check-In Pass</strong> and point it at the webcam,
+                or type the code under their QR. Check-in opens @FacilityService.CheckInEarlyMinutes minutes before the slot.
+            </p>
+
+            <div id="qrReader" class="border rounded bg-light mb-3" style="min-height:240px;"></div>
+            <div class="d-flex gap-2 mb-3">
+                <button type="button" id="startCamBtn" class="btn btn-sm btn-outline-primary"><i class="bi bi-camera-video me-1"></i>Start Camera</button>
+                <button type="button" id="stopCamBtn" class="btn btn-sm btn-outline-secondary">Stop Camera</button>
+            </div>
+
+            <form id="scanForm" method="post" asp-action="Scan">
+                <label asp-for="Code" class="form-label"></label>
+                <div class="input-group">
+                    <input asp-for="Code" id="passCode" class="form-control" placeholder="e.g. SHMS-BKG:12:..." data-trim />
+                    <button type="submit" class="btn btn-success"><i class="bi bi-check-lg me-1"></i>Check In</button>
+                </div>
+                <span asp-validation-for="Code" class="text-danger small"></span>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="shms-card h-100">
+            <div class="shms-card-title"><i class="bi bi-calendar-event-fill"></i> Waiting for Check-In Today (@todayBooked.Count)</div>
+            @if (!todayBooked.Any())
+            {
+                <div class="text-muted small py-3">No bookings waiting for check-in today.</div>
+            }
+            else
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var b in todayBooked)
+                    {
+                        <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="fw-semibold">@b.Student.Name <span class="text-muted small">(@b.Student.StudentNo)</span></div>
+                                <div class="small text-muted">
+                                    @b.TimeSlot.Facility.Name &middot; @b.TimeSlot.StartTime.ToString("h\\:mm tt") – @b.TimeSlot.EndTime.ToString("h\\:mm tt")
+                                </div>
+                            </div>
+                            @* For a student whose phone is flat: the office checks the name, then checks them in *@
+                            <button type="button" class="btn btn-sm btn-success text-nowrap quick-check-in" data-code="@passFor(b.Id)" data-name="@b.Student.Name">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Check In
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/html5-qrcode/html5-qrcode.min.js" asp-append-version="true"></script>
+    <script>
+        document.querySelectorAll('.quick-check-in').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!confirm('Check in ' + btn.dataset.name + ' now?')) return;
+                document.getElementById('passCode').value = btn.dataset.code;
+                document.getElementById('scanForm').requestSubmit();
+            });
+        });
+
+        let scanner = null;
+        document.getElementById('startCamBtn').addEventListener('click', async () => {
+            if (!window.Html5Qrcode || scanner) return;
+            scanner = new Html5Qrcode('qrReader');
+            try {
+                await scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 200, height: 200 } }, text => {
+                    document.getElementById('passCode').value = text.trim();
+                    scanner.stop().catch(() => {}).finally(() => document.getElementById('scanForm').requestSubmit());
+                });
+            } catch (e) {
+                scanner = null;
+                alert('Unable to start the webcam: ' + e);
+            }
+        });
+        document.getElementById('stopCamBtn').addEventListener('click', () => {
+            if (scanner) scanner.stop().catch(() => {}).finally(() => scanner = null);
+        });
+    </script>
+}

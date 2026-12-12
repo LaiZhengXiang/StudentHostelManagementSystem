@@ -49,8 +49,8 @@
                         <div id="contractSummary" class="contract-summary mb-4" hidden>
                             <div class="d-flex justify-content-between"><span>Contract ends</span><b id="endText"></b></div>
                             <div class="d-flex justify-content-between"><span>Total rent</span><b id="totalText"></b></div>
-                            <div id="gradWarning" class="text-danger small mt-2" hidden>
-                                <i class="bi bi-exclamation-circle me-1"></i>This is after your graduation date. Choose a shorter contract or an earlier start date.
+                            <div id="gradNote" class="text-muted small mt-2" hidden>
+                                <i class="bi bi-mortarboard me-1"></i>Shortened to end on your graduation day.
                             </div>
                         </div>
 
@@ -100,12 +100,20 @@
             const months = Number($('input[name=Months]:checked').val());
             if (!start || !months) { $('#contractSummary').prop('hidden', true); return; }
 
-            const end = addMonths(new Date(start + 'T00:00:00'), months);
+            const begin = new Date(start + 'T00:00:00');
+            let end = addMonths(begin, months);
             end.setDate(end.getDate() - 1);                      // end = start + months - 1 day
 
+            // Never past graduation: the contract stops on graduation day (same rule as the server)
+            const capped = end > graduation;
+            if (capped) end = graduation;
+            const billMonths = capped
+                ? (end.getFullYear() - begin.getFullYear()) * 12 + end.getMonth() - begin.getMonth() + (end.getDate() >= begin.getDate() ? 1 : 0)
+                : months;
+
             $('#endText').text(fmt(end));
-            $('#totalText').text('RM ' + (rent * months).toLocaleString('en-MY', { minimumFractionDigits: 2 }));
-            $('#gradWarning').prop('hidden', end <= graduation);
+            $('#totalText').text('RM ' + (rent * Math.max(billMonths, 1)).toLocaleString('en-MY', { minimumFractionDigits: 2 }));
+            $('#gradNote').prop('hidden', !capped);
             $('#contractSummary').prop('hidden', false);
         }
 

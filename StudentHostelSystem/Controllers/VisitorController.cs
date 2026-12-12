@@ -76,6 +76,10 @@ public class VisitorController(
         {
             ModelState.AddModelError("VisitorNames", "Duplicate visitor names in the same request are not allowed.");
         }
+        else if (cleanedNames.Any(n => !n.Any(char.IsLetter)))
+        {
+            ModelState.AddModelError("VisitorNames", "Visitor names must contain letters (full name as on their IC / passport).");
+        }
 
         // 4. Max visitors per day check (active requests on that date for the student)
         if (cleanedNames.Count > 0)
@@ -195,85 +199,9 @@ public class VisitorController(
     }
 
     // =========================================================================
-    // STUDENT: Update & Cancel Visitor Request
+    // STUDENT: Cancel Visitor Request
     // =========================================================================
-    [Authorize(Roles = "Student")]
-    public IActionResult Edit(int id)
-    {
-        int studentId = BillingVisitorHelper.GetUserId(User);
-        var req = db.VisitRequests
-            .Include(v => v.Visitors)
-            .FirstOrDefault(v => v.Id == id && v.StudentId == studentId);
-
-        if (req == null)
-        {
-            TempData["Error"] = "Visitor request not found.";
-            return RedirectToAction("Index");
-        }
-
-        if (req.Status != "Pending")
-        {
-            TempData["Error"] = $"Only Pending requests can be edited (current status: {req.Status}).";
-            return RedirectToAction("Detail", new { id = req.Id });
-        }
-
-        var vm = new VisitRequestFormVM
-        {
-            Id = req.Id,
-            VisitDate = req.VisitDate,
-            ArrivalTime = req.ArrivalTime,
-            ContactPhone = req.ContactPhone,
-            VisitorNames = req.Visitors.Select(x => x.Name).ToList()
-        };
-        if (vm.VisitorNames.Count == 0) vm.VisitorNames.Add("");
-        PopulateRuleHints(vm);
-        return View(vm);
-    }
-
-    [Authorize(Roles = "Student")]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public IActionResult Edit(VisitRequestFormVM vm)
-    {
-        int studentId = BillingVisitorHelper.GetUserId(User);
-        PopulateRuleHints(vm);
-
-        var req = db.VisitRequests
-            .Include(v => v.Visitors)
-            .FirstOrDefault(v => v.Id == vm.Id && v.StudentId == studentId);
-
-        if (req == null)
-        {
-            TempData["Error"] = "Visitor request not found.";
-            return RedirectToAction("Index");
-        }
-
-        if (req.Status != "Pending")
-        {
-            TempData["Error"] = $"Only Pending requests can be edited (current status: {req.Status}).";
-            return RedirectToAction("Detail", new { id = req.Id });
-        }
-
-        var cleanedNames = ValidateVisitRequest(vm, studentId, excludeRequestId: req.Id);
-        if (vm.VisitorNames == null || vm.VisitorNames.Count == 0)
-            vm.VisitorNames = [""];
-
-        if (ModelState.IsValid)
-        {
-            req.VisitDate = vm.VisitDate;
-            req.ArrivalTime = vm.ArrivalTime;
-            req.ContactPhone = vm.ContactPhone.Trim();
-
-            db.Visitors.RemoveRange(req.Visitors);
-            req.Visitors = cleanedNames.Select(n => new Visitor { Name = n }).ToList();
-
-            db.SaveChanges();
-            TempData["Info"] = $"Visitor request #{req.Id} updated.";
-            return RedirectToAction("Detail", new { id = req.Id });
-        }
-
-        return View(vm);
-    }
+    // A request can't be edited after it is sent: cancel it and send a new one instead.
 
     [Authorize(Roles = "Student")]
     [HttpPost]

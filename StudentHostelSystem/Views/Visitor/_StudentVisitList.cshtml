@@ -48,10 +48,6 @@
                                 <a class="btn btn-sm btn-outline-secondary" asp-action="Detail" asp-route-id="@v.Id">
                                     @(v.Status == "Approved" ? "QR Pass" : "Detail")
                                 </a>
-                                @if (v.Status == "Pending")
-                                {
-                                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@v.Id">Edit</a>
-                                }
                                 @if (v.Status == "Pending" || v.Status == "Approved")
                                 {
                                     <form method="post" asp-action="Cancel" asp-route-id="@v.Id"

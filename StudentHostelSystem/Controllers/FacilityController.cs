@@ -117,34 +117,7 @@ public class FacilityController(
             return RedirectToAction(nameof(Index));
         }
 
-        ViewBag.QrPayload = fs.GenerateQrPayload(facility.Id);
         ViewBag.HasBookings = db.FacilityBookings.Any(b => b.TimeSlot.FacilityId == id);
-        return View(facility);
-    }
-
-    // GET: Facility/QrImage/5
-    public IActionResult QrImage(int id)
-    {
-        var facility = db.Facilities.Find(id);
-        if (facility == null) return NotFound();
-
-        var checkInUrl = Url.Action("CheckIn", "FacilityBooking", new { code = fs.GenerateQrPayload(id) }, Request.Scheme);
-        var payload = string.IsNullOrEmpty(checkInUrl) ? fs.GenerateQrPayload(id) : checkInUrl;
-        var png = FacilityService.GenerateQrPng(payload);
-        return File(png, "image/png");
-    }
-
-    // GET: Facility/QrPoster/5
-    public IActionResult QrPoster(int id)
-    {
-        var facility = db.Facilities.Find(id);
-        if (facility == null)
-        {
-            TempData["Info"] = "Facility not found.";
-            return RedirectToAction(nameof(Index));
-        }
-
-        ViewBag.QrPayload = fs.GenerateQrPayload(id);
         return View(facility);
     }
 

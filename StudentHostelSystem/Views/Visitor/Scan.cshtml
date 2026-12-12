@@ -75,8 +75,8 @@
                                         @item.ArrivalTime.ToString("hh\\:mm tt") &middot; @string.Join(", ", item.Visitors.Select(v => v.Name))
                                     </div>
                                 </div>
-                                <button type="button" class="btn btn-sm btn-outline-success quick-fill-token" data-token="@item.QRToken">
-                                    Use Token
+                                <button type="button" class="btn btn-sm btn-success quick-fill-token text-nowrap ms-2" data-token="@item.QRToken">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i>Check In
                                 </button>
                             </div>
                         }
@@ -92,7 +92,10 @@
     <script>
         document.querySelectorAll('.quick-fill-token').forEach(btn => {
             btn.addEventListener('click', () => {
+                // Same as typing the token and pressing Verify & Check In (for visitors who can't show the QR)
+                if (!confirm('Check in this visitor pass now?')) return;
                 document.getElementById('qrTokenInput').value = btn.dataset.token;
+                document.getElementById('scanForm').requestSubmit();
             });
         });
 
