@@ -247,7 +247,7 @@ public class FacilityService(IConfiguration cfg)
                 <table style="width:100%;border-collapse:collapse;margin:16px 0;background:#f4f7fc;border-radius:8px;">
                     <tr><td style="padding:8px 12px;color:#6b7489;">Facility</td><td style="padding:8px 12px;font-weight:600;">{fac} ({type})</td></tr>
                     <tr><td style="padding:8px 12px;color:#6b7489;">Date</td><td style="padding:8px 12px;font-weight:600;">{b.BookingDate:ddd, d MMM yyyy}</td></tr>
-                    <tr><td style="padding:8px 12px;color:#6b7489;">Time Slot</td><td style="padding:8px 12px;font-weight:600;">{b.TimeSlot.StartTime:h\\:mm tt} – {b.TimeSlot.EndTime:h\\:mm tt}</td></tr>
+                    <tr><td style="padding:8px 12px;color:#6b7489;">Time Slot</td><td style="padding:8px 12px;font-weight:600;">{b.TimeSlot.StartTime:h\:mm tt} – {b.TimeSlot.EndTime:h\:mm tt}</td></tr>
                 </table>
                 <p>Please remember to <strong>scan the facility QR code</strong> from the <em>QR Check-In</em> page when you arrive (check-in opens {CheckInEarlyMinutes} minutes before your slot). Failure to check in will be recorded as a <strong>No-Show</strong>.</p>
                 <p style="color:#6b7489;font-size:12px;margin-bottom:0;">Student Hostel Management System (SHMS)</p>
@@ -267,7 +267,7 @@ public class FacilityService(IConfiguration cfg)
             <div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e4e9f2;border-radius:12px;padding:24px;">
                 <h2 style="color:#c92a2a;margin-top:0;">Facility Booking No-Show Notice</h2>
                 <p>Hi <strong>{name}</strong>,</p>
-                <p>You did not check in for your booked slot at <strong>{fac}</strong> on <strong>{date:d MMM yyyy}</strong> ({start:h\\:mm tt}), so it has been marked as <strong>No-Show</strong>.</p>
+                <p>You did not check in for your booked slot at <strong>{fac}</strong> on <strong>{date:d MMM yyyy}</strong> ({start:h\:mm tt}), so it has been marked as <strong>No-Show</strong>.</p>
                 {banBlock}
                 <p style="color:#6b7489;font-size:12px;margin-bottom:0;">Student Hostel Management System (SHMS)</p>
             </div>

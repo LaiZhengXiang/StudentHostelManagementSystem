@@ -431,7 +431,7 @@ public class VisitorController(
             <p>Your visitor registration <b>#{req.Id}</b> has been <b style='color:#1e8449;'>APPROVED</b>.</p>
             <ul>
                 <li>Visit Date: <b>{req.VisitDate:dd MMM yyyy}</b></li>
-                <li>Expected Arrival Time: <b>{req.ArrivalTime:hh\\:mm tt}</b></li>
+                <li>Expected Arrival Time: <b>{req.ArrivalTime:hh\:mm tt}</b></li>
                 <li>Pass Token: <b>{req.QRToken}</b></li>
             </ul>
             <p><b>Registered Visitors:</b></p>
